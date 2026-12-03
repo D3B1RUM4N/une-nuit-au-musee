@@ -51,8 +51,16 @@ function baseUrl(req) {
   return `${proto}://${req.headers['x-forwarded-host'] ?? req.headers.host}`;
 }
 
+// En-têtes de sécurité et de confidentialité communs à toutes les réponses.
+const ENTETES = {
+  'x-content-type-options': 'nosniff',
+  'referrer-policy': 'no-referrer',
+  'permissions-policy': 'camera=(), microphone=(), geolocation=(), interest-cohort=()',
+  'x-frame-options': 'SAMEORIGIN',
+};
+
 function envoyer(res, statut, corps, type) {
-  res.writeHead(statut, { 'content-type': type, 'cache-control': 'no-store' });
+  res.writeHead(statut, { ...ENTETES, 'content-type': type, 'cache-control': 'no-store' });
   res.end(corps);
 }
 
@@ -66,11 +74,11 @@ function servirStatique(res, chemin) {
     if (fichier.endsWith('.html')) {
       // Mesure d'audience Umami (sans cookie) injectée seulement si configurée.
       const html = readFileSync(fichier, 'utf8').replace('<!-- UMAMI -->', scriptUmami());
-      res.writeHead(200, { 'content-type': TYPES['.html'] });
+      res.writeHead(200, { ...ENTETES, 'content-type': TYPES['.html'] });
       res.end(html);
       return true;
     }
-    res.writeHead(200, { 'content-type': TYPES[extname(fichier)] ?? 'application/octet-stream' });
+    res.writeHead(200, { ...ENTETES, 'content-type': TYPES[extname(fichier)] ?? 'application/octet-stream', 'cache-control': 'public, max-age=300' });
     createReadStream(fichier).pipe(res);
     return true;
   }
