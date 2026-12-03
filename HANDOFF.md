@@ -6,9 +6,11 @@
 
 Workflow et `Dockerfile` adaptés à pnpm par Matthieu ; `dev` fusionnée dans `main`.
 
-**À régler (humain)** : l'étape « Webhook de déploiement » échouait sur `main`
-avant la fusion (`curl: option : blank argument`) : vérifier les secrets GitHub
-`DEPLOY_WEBHOOK_URL` et `DEPLOY_WEBHOOK_TOKEN`.
+**À vérifier (humain)** : run `main` 47208569538 entièrement vert (image publiée,
+webhook accepté), mais https://ndi26.cnampagnon.fr servait encore l'ancienne
+version quelques minutes après (`/main.js`, `/mentions-legales.html` en 404).
+Vérifier sur le serveur que le webhook retire bien la nouvelle image `latest` et
+recrée le conteneur.
 
 Décisions de l'équipe : TypeScript partout, Fastify, découpage SOLID,
 monorepo pnpm (apps/server, apps/client, packages/shared).
@@ -46,7 +48,7 @@ monorepo pnpm (apps/server, apps/client, packages/shared).
 
 ### RESTE À FAIRE
 
-1. Humain : secrets du webhook, puis vérifier le site déployé.
+1. Humain : côté serveur, faire redémarrer le conteneur sur la nouvelle image.
 2. `pnpm lint` échoue : pas de `eslint.config.js` (il faudra `typescript-eslint`).
 3. Vérifier `pnpm build` / `pnpm start` sur un Ubuntu propre.
 4. Bundle client de 567 Ko (Three.js) : découpage possible.
