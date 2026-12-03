@@ -1,10 +1,12 @@
-# Cahier des Charges Fonctionnel (V4) — Une nuit au musée (2046)
+# Cahier des Charges Fonctionnel (V5) — Une nuit au musée (2046)
 
 > Copie du cahier des charges de l'équipe (doc partagé, version du 3 décembre 2026),
 > pour donner le contexte aux Claude qui travaillent en relais.
 > En cas de doute, les décisions récentes notées dans HANDOFF.md et CLAUDE.md priment.
 > Les éléments marqués **[V4]** sont des ajouts ou corrections par rapport à la V3.
 > Les éléments marqués **[À DÉCIDER]** étaient des questions ouvertes au moment de la rédaction.
+> **[V5]** (4 décembre 2026) : décisions prises pendant le développement et état
+> d'avancement de chaque exigence (section 10).
 
 ## 1. Contexte et objectif du projet
 
@@ -21,12 +23,14 @@
 - **Collectibles (Souvenirs) :** effigies d'exploits futurs de l'humanité ou de mèmes d'internet, datées entre 2026 et 2046, définies par un titre, un visuel/texte, un niveau de rareté et une valeur fixe en neurones.
 - **Gestion des doublons :** tout souvenir obtenu en double est automatiquement détruit et converti en neurones à hauteur de 50 % de sa valeur, plafonné à 50 % du prix payé pour ce souvenir (sinon racheter des caisses pleines de doublons rapporterait des neurones). Caisses : Bronze 1 souvenir (35), Argent 3 souvenirs (100), Or 6 souvenirs (240).
 - **[V4] Mises :** mise minimale et mise maximale définies pour chaque mini-jeu. [À DÉCIDER : autoriser le « tout miser » ou non]
+- **[V5] Mises :** une mise minimale (10) et une maximale (1000) communes aux 4 jeux. Pas de bouton « tout miser » : on peut miser tout son solde s'il est sous 1000.
 - **[V4] Équilibrage :** la victoire doit être atteignable en 10 à 15 minutes, mais le joueur doit passer au moins une fois par la mise d'un souvenir (F4). Pistes :
   - Prix des caisses réglés pour que la faillite soit probable, sans être forcée ni systématique (taux cible fixé par simulation).
   - Garantie anti-doublons : après N doublons d'affilée, la caisse suivante donne forcément un souvenir manquant, pour que la fin reste atteignable.
   - Un script de simulation pour vérifier la durée moyenne d'une partie.
   - L'écran de vérité (F7) révèle ces réglages au joueur.
 - **[V4] Contenu :** la liste des souvenirs (titres, raretés, valeurs, visuels) est définie à part, par l'équipe.
+- **[V5] Contenu :** 40 souvenirs écrits par l'équipe, en 7 catégories (ajout de « écologie » et « société »). Répartition 16 communs, 12 rares, 8 épiques, 4 légendaires. Les valeurs suivent des fourchettes par rareté : commun 50-99, rare 100-249, épique 250-499, légendaire 500-1000. Chaque souvenir a une illustration SVG originale, générée par `pnpm illustrer` et remplaçable (`docs/images-souvenirs.md`).
 
 ### [V4] Format des souvenirs (textes générés avec Gemini, images choisies par l'équipe)
 
@@ -80,12 +84,14 @@ Format initial, 40 souvenirs :
 - Grille d'exposition affichant les souvenirs débloqués et les emplacements manquants (visuellement grisés ou verrouillés pour stimuler l'envie de complétion).
 - Jauge de progression globale (ex. : X / Y souvenirs retrouvés).
 - **[V4] Présentation des souvenirs :** chaque souvenir est un tableau accroché dans le musée 3D. Son cadre et sa décoration dépendent de la rareté (ex. cadre simple pour un commun, cadre doré éclairé et particules pour un légendaire).
+- **[V5]** Les 40 tableaux sont accrochés sur un mur courbe au fond du hall. Un emplacement vide affiche un « ? ». Le cadre prend la couleur de la rareté et s'illumine à partir de rare. Un clic sur un tableau ouvre sa fiche.
 
 ### F2. Boutique et ouverture de caisses (loot boxes)
 
 - Catalogue de caisses réparties par paliers de rareté (coût croissant, probabilités de loot rare plus élevées).
 - Séquence d'ouverture addictive : défilement façon roulette des récompenses possibles, ralentissement progressif, flashs lumineux, effets de particules et montée sonore crescendo.
 - **[V4] Offres limitées :** caisses « exclusives » avec compte à rebours pour créer une fausse urgence.
+  - **[V5] Pas encore fait.** Piste : une caisse « exclusive » à durée limitée au comptoir, dont l'écran de vérité révèle qu'elle a exactement les mêmes probabilités qu'une caisse normale.
 - (Le bonus quotidien a été retiré : le jeu n'a pas vocation à être rejoué le lendemain.)
 
 ### F3. Espace Casino / Gambling (4 mini-jeux)
@@ -117,6 +123,7 @@ Le joueur mise un montant de neurones (entre la mise minimale et la mise maximal
 - Exploite les biais cognitifs : flatterie lors des gains, minimisation des pertes (« C'était si proche, retente »), incitation explicite à parier ses souvenirs en cas de faillite.
 - **[V4] Biais supplémentaires :** coût irrécupérable (« tu as déjà dépensé 800 neurones, ce serait dommage d'arrêter »), erreur du joueur (« la roue va forcément tomber sur rouge maintenant »).
 - **[V4] Garde-fous :** prompt système qui maintient le croupier dans son rôle de personnage fictif, sans propos réellement blessants ni hors sujet.
+- **[V5]** Chaque souvenir a sa propre réplique, écrite par l'équipe, que le croupier dit quand il sort d'une caisse. Le client 3D affiche d'abord la réplique écrite, puis la remplace par celle de l'IA quand elle arrive : le jeu n'attend jamais l'API.
 
 **Rôle 2 — L'Analyste Comportemental (fin de partie)**
 
@@ -151,20 +158,29 @@ Le joueur mise un montant de neurones (entre la mise minimale et la mise maximal
 - Indique ce que la collection complète aurait coûté en moyenne en neurones.
 - Compare la situation finale du joueur avec celle qu'il aurait eue sans jouer au casino.
 - Mentionne une ressource d'aide réelle (Joueurs Info Service).
+- **[V5]** Le coût moyen de la collection se calcule sur la valeur moyenne de chaque rareté. La comparaison « sans casino » (ce que le joueur aurait eu en n'achetant que des caisses) n'est **pas encore affichée**.
 
 ## 4. Exigences non fonctionnelles : design « addictif » (UX/UI)
 
 - **Stimulation sensorielle (juice) :** néons, lumières clignotantes, vibrations d'écran, effets de presque-gain (near-miss sur la roue ou les rouleaux), feedbacks sonores permanents.
 - **Direction artistique :** ambiance sombre futuriste/casino (2046) mettant en valeur les couleurs vives des raretés et des alertes de gain.
 - **Performance IA :** les réponses du croupier doivent être rapides (ou affichées de manière asynchrone) pour ne jamais casser le rythme du jeu.
+- **[V5] Direction artistique retenue : « casino moderne »**, plus sobre que les néons. Palette : velours bordeaux, feutre vert, laiton doré et ivoire. Les titres utilisent les polices à empattements du système (aucune police téléchargée).
+  - La scène est un **hall circulaire**. Au centre, le podium des caisses, surmonté de l'hologramme « 2046 ».
+  - Les 4 jeux sont en taille réelle autour du podium, chacun sur son socle : table de roulette avec cylindre, grande roue, machine à sous à levier, pupitre de ticket à gratter. Une borne d'arcade mène au casse-briques.
+  - Quand on choisit un jeu, la caméra s'y déplace en arc. Le jeu reste visible pendant que le panneau de mise s'ouvre à côté.
+  - Les animations 3D montrent le résultat décidé par le serveur : la bille tombe dans la bonne case, les rouleaux s'arrêtent un par un, le dernier traînant en cas de presque-gain, et les cases du ticket se découvrent.
+  - Effets « bling-bling » : bandes LED dorées, lustres, projecteurs, paillettes. Pluie d'or et lumières qui s'emballent sur un gain, une caisse épique ou une victoire.
 
 ## [V4] 5. Exigences non fonctionnelles : sécurité, éthique et technique
 
 - **Photosensibilité :** avertissement au lancement et option pour réduire flashs, vibrations et sons.
+  - **[V5]** Bouton « Réduire les effets », dès l'accueil et pendant la partie. Il coupe projecteurs, paillettes, flashs et animations, et rend les déplacements de caméra instantanés. Le réglage système « réduire les animations » est respecté. Les clignotements restent sous 3 par seconde.
 - **Avertissement de départ :** court écran expliquant qu'il s'agit d'un jeu sérieux sur l'addiction, sans argent réel.
 - **[V4] Plateforme et gameplay :** jeu en 3D, jouable dans le navigateur, en point and click.
-  - Une seule scène 3D : le hall du musée en 2046, avec les souvenirs d'un côté et le casino de l'autre.
+  - Une seule scène 3D : le hall du musée en 2046, avec les souvenirs d'un côté et le casino de l'autre. **[V5]** Hall circulaire : les souvenirs au fond, le casino au centre et autour.
   - Tout se fait à la souris : clic sur un tableau pour voir un souvenir, sur une machine pour jouer, sur le comptoir pour acheter une caisse.
+  - **[V5]** Une barre de navigation en bas (Hall, Caisses, jeux, Mon musée, Arcade) offre les mêmes actions au clavier et au lecteur d'écran. Le jeu est aussi jouable sur mobile : le tir du casse-briques se fait au doigt.
   - Le croupier est un personnage ou un hologramme dans la scène ; ses répliques s'affichent en bulle.
   - Les mises, les menus et les résultats restent en 2D par-dessus la 3D.
   - Moteur : Three.js.
@@ -224,3 +240,45 @@ Conséquence : toute la logique du jeu vit sur le serveur, pas dans le navigateu
 - Images : libres de droits, cherchées par l'équipe.
 - Cette version est « figée », mais elle peut encore évoluer légèrement.
 - Architecture technique décidée ensuite : TypeScript, Fastify, découpage SOLID, monorepo pnpm (voir CLAUDE.md).
+
+## [V5] 10. État d'avancement (4 décembre 2026)
+
+Site en ligne : https://ndi26.cnampagnon.fr. Chaque fusion dans `main` est déployée automatiquement.
+
+### Fonctionnalités
+
+| Exigence | État | Remarque |
+| --- | --- | --- |
+| F1 Musée, grille, jauge | Fait | Mur courbe 3D, compteur dans l'en-tête, panneau « Mon musée » |
+| F2 Caisses et ouverture | Fait | Défilement qui ralentit, flashs, particules, sons |
+| F2 Offres limitées | **À faire** | Voir F2 |
+| F3 Les 4 mini-jeux | Fait | Animés en 3D, avantage de la maison dans `/verite` |
+| F4 Mise de souvenirs, mise mixte | Fait | Seule issue sous la mise minimale |
+| F5 Croupier IA | Fait | Répliques écrites en secours ; **à essayer avec une vraie clé API en ligne** |
+| F5 Analyste IA | Fait | Indicateurs de la V4, un seul appel ; repli écrit sans clé |
+| F6 Fins (victoire, défaite, abandon) | Fait | Mise en scène 3D : pluie d'or ou musée qui s'éteint |
+| F7 Écran de vérité | Presque | Manque la comparaison « sans casino » |
+| Avertissement et photosensibilité | Fait | Voir section 5 |
+| Mobile | Fait | Vérifié seulement en émulation : **à essayer sur de vrais téléphones** |
+
+### Défis partenaires
+
+| Défi | État | Reste à faire |
+| --- | --- | --- |
+| CGI — All in sur l'UX | Fait | Démo en ligne disponible |
+| Capgemini — Casse-site | Fait | « Casse-mémoire » : les briques libèrent des souvenirs à rattraper. Page `/casse-briques` et tir en un coup au terminal |
+| Othila — curl-moi ça | Fait | Partie complète au terminal (`apps/server/scripts/partie-curl.sh`) |
+| Cyberg — IA qu'à demander | Fait | Serveur MCP sur `/mcp`, avec les tools de la V4 et un README |
+| Conforme by design | Presque | Compléter les `[À COMPLÉTER]` des mentions légales, puis écrire le PDF de 4 pages (brouillon : `docs/rgpd-brouillon.md`) |
+
+### Technique (ajouts depuis la V4)
+
+- Les parties sont recopiées dans **Postgres** si `DATABASE_URL` est défini. Elles survivent donc à un redéploiement. Sans base, elles restent en mémoire, et elles sont purgées au bout de 10 minutes.
+- **Événements Umami** anonymes : partie commencée, caisse ouverte, pari, faillite, fin de partie. Aucun identifiant n'est transmis.
+- Politique de sécurité du contenu (CSP), compression, cache des fichiers. Three.js n'est chargé qu'après l'accueil.
+
+### Décisions encore ouvertes
+
+- **Capital de départ.** Aujourd'hui 2200, soit ~84 % de victoires et ~57 % de parties passées par la faillite, d'après les simulations. 2000 est conseillé (80 % / 69 %) pour que la mise de souvenirs (F4) soit plus souvent vécue.
+- **Offres limitées (F2) et comparaison « sans casino » (F7)** : à faire, ou à retirer du périmètre.
+- **Clé API Claude** à poser sur le serveur (`ANTHROPIC_API_KEY`). En ligne, le croupier ne répond pour l'instant qu'avec ses répliques écrites.
