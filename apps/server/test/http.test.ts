@@ -1,0 +1,64 @@
+import { afterAll, describe, expect, it } from 'vitest';
+import { creerConteneur } from '../src/application/conteneur.ts';
+import { construireApp } from '../src/http/app.ts';
+
+const app = await construireApp(creerConteneur({ env: {} }), { dossierClient: '/inexistant', dossierImages: '/inexistant' });
+afterAll(() => app.close());
+const curl = { 'user-agent': 'curl/8' };
+
+describe('HTTP', () => {
+  it('curl reçoit du texte de 80 colonnes, le client du JSON', async () => {
+    const t = await app.inject({ url: '/nouvelle', headers: curl });
+    expect(t.headers['content-type']).toMatch(/text\/plain/);
+    expect(t.body.split('\n').every((l) => [...l].length <= 80)).toBe(true);
+    const j = await app.inject({ url: '/nouvelle?format=json' });
+    expect(j.json().id).toMatch(/^[a-f0-9]{6}$/);
+  });
+
+  it('partie complète en JSON (POST, comme le client 3D)', async () => {
+    const { id } = (await app.inject({ method: 'POST', url: '/nouvelle', headers: { accept: 'application/json' } })).json();
+    const c = await app.inject({ method: 'POST', url: `/p/${id}/caisse/argent`, payload: { ia: 'async' }, headers: { accept: 'application/json' } });
+    expect(c.json().tirages).toHaveLength(3);
+    const j = await app.inject({ method: 'POST', url: `/p/${id}/jouer/roulette`, payload: { mise: 20, couleur: 'noir' }, headers: { accept: 'application/json' } });
+    expect(j.statusCode).toBe(200);
+    const f = await app.inject({ method: 'POST', url: `/p/${id}/arreter`, headers: { accept: 'application/json' } });
+    expect(f.json().bilan.resume.fin).toBe('abandon');
+  });
+
+  it('erreurs : 400 pour une entrée invalide, 404 pour une partie inconnue', async () => {
+    expect((await app.inject({ url: '/p/abcdef?format=json' })).statusCode).toBe(404);
+    const { id } = (await app.inject({ url: '/nouvelle?format=json' })).json();
+    const r = await app.inject({ url: `/p/${id}/jouer/roulette?mise=50&couleur=bleu`, headers: curl });
+    expect(r.statusCode).toBe(400);
+    expect(r.body).toMatch(/OUPS/);
+  });
+
+  it('casse-briques en un coup au terminal', async () => {
+    const r = await app.inject({ url: '/casse-briques?angle=70&force=8', headers: curl });
+    expect(r.body).toMatch(/CASSE-MÉMOIRE/);
+    expect(r.body.split('\n').every((l) => [...l].length <= 80)).toBe(true);
+  });
+
+  it('en-têtes de confidentialité', async () => {
+    const r = await app.inject({ url: '/verite?format=json' });
+    expect(r.headers['referrer-policy']).toBe('no-referrer');
+  });
+});
+
+describe('MCP', () => {
+  const appel = async (method: string, params?: unknown) =>
+    (await app.inject({
+      method: 'POST', url: '/mcp',
+      headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
+      payload: { jsonrpc: '2.0', id: 1, method, params },
+    })).json();
+
+  it('liste les tools et joue une partie', async () => {
+    const liste = await appel('tools/list');
+    expect(liste.result.tools.length).toBeGreaterThanOrEqual(3);
+    const r = await appel('tools/call', { name: 'nouvelle_partie', arguments: {} });
+    const id = JSON.parse(r.result.content[0].text).id;
+    const c = await appel('tools/call', { name: 'ouvrir_caisse', arguments: { partie_id: id, type: 'bronze' } });
+    expect(c.result.isError).toBeUndefined();
+  });
+});

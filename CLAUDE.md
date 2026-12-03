@@ -27,28 +27,27 @@ en garde l'essentiel technique.
 - Avant de passer la main, tester soi-même : `npm test`, puis une partie complète
   avec curl (`npm start` puis `scripts/partie-curl.sh`).
 
-## Architecture
+## Architecture (TypeScript, Fastify, SOLID, monorepo pnpm)
 
-Toute la logique est sur le serveur. Trois clients utilisent les mêmes URL :
-
-1. Client 3D (Three.js, point and click) dans `client/` — reçoit du JSON.
-2. Terminal : `curl` reçoit du `text/plain` sur 80 colonnes.
-3. Serveur MCP (`server/mcp.js`, `POST /mcp`) : expose les actions en tools.
+Toute la logique est sur le serveur. Trois clients utilisent les mêmes URL et les
+mêmes cas d'usage : client 3D (JSON), terminal curl (texte 80 col.), serveur MCP.
 
 ```
-server/
-  index.js          serveur HTTP (node:http, sans framework), routes, négociation
-  game/config.js    TOUS les réglages d'économie (prix, probas, mises)
-  game/rng.js       aléatoire (seedable pour les tests)
-  game/engine.js    logique pure : caisses, mini-jeux, mise mixte, fins, télémétrie
-  game/store.js     parties en mémoire (Map), expiration
-  render/text.js    rendu texte 80 colonnes pour curl
-  ai/croupier.js    répliques du croupier (API Claude + repli écrit)
-  data/souvenirs.json  les 40 souvenirs (fournis par l'équipe, format ci-dessous)
-client/             front 3D (servi en statique, Three.js servi localement)
-scripts/            outils (validation des souvenirs, simulation, partie curl)
-test/               tests node:test
+packages/shared/      contrat d'API : schémas zod + types (serveur ET client)
+apps/server/src/
+  domain/             règles pures : Partie, minijeux/ (interface MiniJeu + registre),
+                      config.ts (TOUS les réglages d'économie), verite, casse, rng
+  application/        ports.ts (interfaces), cas-usage.ts (une classe par action),
+                      conteneur.ts (racine de composition : branche les implémentations)
+  infrastructure/     dépôt mémoire, catalogue fichier, IA (Claude + repli écrit)
+  http/               app.ts (Fastify), routes/, mcp.ts, negociation.ts, rendus/texte.ts
+apps/server/data/     souvenirs.json, images/
+apps/client/          Vite + TS + Three.js (src/scene, src/ui, src/api.ts)
 ```
+
+Principes : le domaine ne fait aucune E/S ; les cas d'usage dépendent
+d'interfaces (ports) ; on ajoute un mini-jeu ou un stockage sans modifier
+l'existant (nouvelle classe + enregistrement dans le registre ou le conteneur).
 
 ### Négociation de format
 
@@ -108,7 +107,7 @@ test/               tests node:test
 - Télémétrie : liée à une partie anonyme, en mémoire, effacée à la fin.
 - Tout ajout de service externe doit être signalé dans HANDOFF.md (registre).
 
-## Format des souvenirs (`server/data/souvenirs.json`)
+## Format des souvenirs (`apps/server/data/souvenirs.json`, schéma `Souvenir` de `@musee/shared`)
 
 Liste d'objets : `id`, `titre` (≤ 60 car.), `annee` (2026-2046), `categorie`
 (exploit, decouverte, invention, culture, meme), `rarete` (commun, rare, epique,
@@ -116,9 +115,11 @@ legendaire), `valeur` (50 / 150 / 400 / 1000), `description` (≤ 280 car.),
 `replique_croupier`, `image` (chemin local), `ascii` (≤ 10 lignes × 40 col.).
 Répartition : 20 / 12 / 6 / 2. Vérifier avec `npm run valider-souvenirs`.
 
-## Commandes
+## Commandes (pnpm, à la racine)
 
-- `npm start` — serveur sur le port 3000 (`PORT` pour changer)
-- `npm test` — tests
-- `npm run valider-souvenirs` — vérifie le JSON des souvenirs
-- `npm run simuler` — simule des parties pour régler l'économie
+- `pnpm install`
+- `pnpm dev` — serveur (tsx watch, port 3000) + client Vite
+- `pnpm start` — serveur ; il sert `apps/client/dist` (faire `pnpm build` avant)
+- `pnpm test` / `pnpm typecheck`
+- `pnpm valider-souvenirs` / `pnpm simuler`
+- `apps/server/scripts/partie-curl.sh [URL]` — partie complète au terminal

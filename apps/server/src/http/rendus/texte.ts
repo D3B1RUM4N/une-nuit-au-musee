@@ -35,16 +35,16 @@ const barre = (n: number, total: number, largeur = 40) => {
 const croupier = (r: Replique | null) => (r ? ['', `CROUPIER > « ${r.texte} »`] : []);
 
 function aide(base: string, id: string): string[] {
-  const p = `curl -sL "${base}/p/${id}`;
   return [
-    '', 'COMMANDES',
-    `  ${p}"                       état du musée`,
-    `  ${p}/caisses"               catalogue des caisses`,
-    `  ${p}/caisse/bronze"         ouvrir une caisse (bronze, argent, or)`,
-    `  ${p}/jouer/roulette?mise=50&couleur=rouge"`,
-    `  ${p}/jouer/machine?mise=50"    (aussi : roue, grattage)`,
-    `  ${p}/jouer/roulette?souvenirs=ID1,ID2&couleur=noir"   miser des souvenirs`,
-    `  ${p}/arreter"               arrêter et partir`,
+    '', 'COMMANDES (copie d\'abord la ligne P=... dans ton terminal)',
+    `  P="${base}/p/${id}"`,
+    '  curl -sL "$P"                                  état du musée',
+    '  curl -sL "$P/caisses"                          catalogue des caisses',
+    '  curl -sL "$P/caisse/bronze"                    ouvrir une caisse',
+    '  curl -sL "$P/jouer/roulette?mise=50&couleur=rouge"',
+    '  curl -sL "$P/jouer/machine?mise=50"            aussi : roue, grattage',
+    '  curl -sL "$P/jouer/roue?souvenirs=ID1,ID2"     miser des souvenirs',
+    '  curl -sL "$P/arreter"                          arrêter et partir',
   ];
 }
 
@@ -74,7 +74,7 @@ export function etat(e: EtatPartie, catalogue: readonly Souvenir[], base: string
     ...(possedes.length ? ['', 'TES SOUVENIRS (id : titre, valeur)', ...possedes.map((s) => `  ${s.id} : ${s.titre} (${s.valeur})`)] : []),
     ...(e.faillite ? ['', `!! Moins de ${e.miseMin} neurones : seule une mise de souvenirs te permet de continuer.`] : []),
     ...croupier(replique),
-    ...(e.fin ? ['', `PARTIE TERMINÉE (${e.fin}) : curl -sL "${base}/p/${e.id}/fin"`] : aide(base, e.id)),
+    ...(e.fin ? ['', `PARTIE TERMINÉE (${e.fin}) :`, `  curl -sL "${base}/p/${e.id}/fin"`] : aide(base, e.id)),
   ]);
 }
 
@@ -98,7 +98,7 @@ export function caisse(r: ResultatCaisse, base: string): string {
     ...(r.tirages.some((t) => t.garanti) ? ['(garantie anti-doublons activée)'] : []),
     ...croupier(r.croupier), '',
     `Neurones : ${e.neurones}   Musée : ${barre(e.progression.obtenus, e.progression.total, 20)}`,
-    e.fin ? `PARTIE TERMINÉE : curl -sL "${base}/p/${e.id}/fin"` : `Suite : curl -sL "${base}/p/${e.id}"`,
+    e.fin ? 'PARTIE TERMINÉE : curl -sL "$P/fin"' : 'Suite : curl -sL "$P"',
   ]);
 }
 
@@ -122,7 +122,7 @@ export function jeu(r: ResultatJeu, base: string): string {
     ...(r.perdus.length ? [`Souvenirs PERDUS : ${r.perdus.join(', ')}`] : []),
     ...croupier(r.croupier), '',
     `Neurones : ${e.neurones}   Musée : ${barre(e.progression.obtenus, e.progression.total, 20)}`,
-    e.fin ? `PARTIE TERMINÉE : curl -sL "${base}/p/${e.id}/fin"` : `Suite : curl -sL "${base}/p/${e.id}"`,
+    e.fin ? 'PARTIE TERMINÉE : curl -sL "$P/fin"' : 'Suite : curl -sL "$P"',
   ]);
 }
 
