@@ -4,6 +4,7 @@ const L = 78;
 export function couper(texte, largeur = L) {
   const lignes = [];
   for (const para of String(texte).split('\n')) {
+    if (para.length <= largeur) { lignes.push(para); continue; }
     let ligne = '';
     for (const mot of para.split(' ')) {
       if ((ligne + ' ' + mot).trim().length > largeur) {
