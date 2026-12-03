@@ -194,32 +194,23 @@ export class MuseeScene {
   /** Bling-bling : enseigne, guirlandes, lustres, projecteurs, paillettes. */
   private illuminer(): void {
     const d = this.decor;
-    d.guirlande(chapelet([[-10.2, 2.65, -7.7], [-10.2, 10.65, -7.7], [10.2, 10.65, -7.7], [10.2, 2.65, -7.7], [-10.2, 2.65, -7.7]], 0.46), 0.085);
-    // Machines : contour lumineux de la façade.
-    for (const x of [-6, -2.7, 2.7, 6]) {
-      d.guirlande(chapelet([[x - 0.84, 0.2, 1.1], [x - 0.84, 2.42, 1.1], [x + 0.84, 2.42, 1.1], [x + 0.84, 0.2, 1.1]], 0.2), 0.04);
-    }
-    // Comptoir des caisses et allée qui y mène.
-    d.guirlande(chapelet([[-1.58, 0.1, 4.68], [-1.58, 1.04, 4.68], [1.58, 1.04, 4.68], [1.58, 0.1, 4.68]], 0.2), 0.035);
-    for (const x of [-2.5, 2.5]) d.guirlande(chapelet([[x * 1.6, 0.05, 1.6], [x, 0.05, 7.5]], 0.55), 0.05);
-    // Colonnes.
-    for (const x of [-11, 11]) d.guirlande(chapelet([[x, 0.3, -7], [x, 12.8, -7]], 0.5), 0.07);
-    // Lustres : anneaux d'ampoules superposés.
+    // Bandes LED dorées : cadre du mur, colonnes, machines, comptoir.
+    d.ruban([[-10.2, 2.6, -7.75], [-10.2, 10.7, -7.75], [10.2, 10.7, -7.75], [10.2, 2.6, -7.75], [-10.2, 2.6, -7.75]], 0.035);
+    for (const x of [-11, 11]) for (const dx of [-0.36, 0.36]) d.ruban([[x + dx, 0.2, -7.3], [x + dx, 13.6, -7.3]], 0.025);
+    for (const x of [-6, -2.7, 2.7, 6]) d.ruban([[x - 0.82, 0.16, 1.06], [x - 0.82, 2.33, 1.06], [x + 0.82, 2.33, 1.06], [x + 0.82, 0.16, 1.06]], 0.022);
+    d.ruban([[-1.57, 1.0, 4.66], [1.57, 1.0, 4.66]], 0.025);
+    // Lustres : anneaux de LED étagés et pampilles.
     for (const x of [-8.2, 8.2]) {
-      for (const [rayon, y] of [[1.1, 11.6], [0.75, 12.1], [0.4, 12.5]] as const) {
-        const anneau = Array.from({ length: Math.round(rayon * 16) }, (_, i, ) => {
-          const a = (i / Math.round(rayon * 16)) * Math.PI * 2;
-          return [x + Math.cos(a) * rayon, y, -5.5 + Math.sin(a) * rayon] as [number, number, number];
-        });
-        d.guirlande(anneau, 0.07);
-      }
+      for (const [rayon, y] of [[1.1, 11.6], [0.75, 12.05], [0.4, 12.45]] as const) d.anneau(x, y, -5.5, rayon);
+      d.guirlande(Array.from({ length: 12 }, (_, i) => [x + Math.cos((i / 12) * Math.PI * 2) * 1.1, 11.35, -5.5 + Math.sin((i / 12) * Math.PI * 2) * 1.1] as [number, number, number]), 0.035);
     }
     // Enseigne au-dessus du mur.
     const enseigne = etiquette('★ JACKPOT DES SOUVENIRS ★', 1.15);
     enseigne.position.set(0, 11.65, -7.4);
     (enseigne.material as THREE.SpriteMaterial).fog = false;
     this.scene.add(enseigne);
-    d.guirlande(chapelet([[-4.4, 11.08, -7.3], [-4.4, 12.22, -7.3], [4.4, 12.22, -7.3], [4.4, 11.08, -7.3], [-4.4, 11.08, -7.3]], 0.3), 0.06);
+    // Seule l'enseigne garde des ampoules, petites et serrées, comme un vrai fronton.
+    d.guirlande(chapelet([[-4.4, 11.08, -7.3], [-4.4, 12.22, -7.3], [4.4, 12.22, -7.3], [4.4, 11.08, -7.3], [-4.4, 11.08, -7.3]], 0.2), 0.04);
     for (const [x, couleur] of [[-7.5, 0xffd070], [-2.5, 0xff6a7a], [2.5, 0x7ab8ff], [7.5, 0xffd070]] as const) d.faisceau(x, couleur);
     d.semerPaillettes(240);
   }
