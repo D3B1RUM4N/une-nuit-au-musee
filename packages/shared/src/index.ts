@@ -5,7 +5,7 @@ import { z } from 'zod';
 z.config(z.locales.fr());
 
 export const RARETES = ['commun', 'rare', 'epique', 'legendaire'] as const;
-export const CATEGORIES = ['exploit', 'decouverte', 'invention', 'culture', 'meme'] as const;
+export const CATEGORIES = ['exploit', 'decouverte', 'invention', 'culture', 'meme', 'ecologie', 'societe'] as const;
 export const JEUX = ['roulette', 'machine', 'roue', 'grattage'] as const;
 export const TYPES_CAISSE = ['bronze', 'argent', 'or'] as const;
 export const FINS = ['victoire', 'defaite', 'abandon'] as const;

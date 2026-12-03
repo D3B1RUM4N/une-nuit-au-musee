@@ -56,8 +56,11 @@ monorepo pnpm (apps/server, apps/client, packages/shared).
 
 ## Toujours à faire côté équipe (humains)
 
-- Fichier des 40 souvenirs (format : `packages/shared` schéma `Souvenir`)
-  dans `apps/server/data/souvenirs.json`, images dans `apps/server/data/images/`.
+- 40 souvenirs : FAIT. Images à déposer dans `apps/server/data/images/`
+  (liste des noms : `docs/images-souvenirs.md`).
+- Économie à trancher avec les vrais souvenirs : simulation 84 % de victoires,
+  57 % de parties avec faillite (capital 2200) ; 80 % / 69 % à 2000 ; 75 % / 81 %
+  à 1800.
 - Compléter les [À COMPLÉTER] de `apps/client/mentions-legales.html` et
   `docs/rgpd-brouillon.md`, clé API sur le serveur.
 - Événements de jeu envoyés à Umami (`apps/client/src/mesure.ts`) : à relire
