@@ -11,7 +11,8 @@ assets, partie curl complète).
 
 Fait ensuite : ESLint (`pnpm lint`), compression HTTP et cache des assets,
 textures 3D libérées, affichage mobile (390 px : en-tête, raccourcis en bas, caméra
-reculée en portrait, casse-briques au doigt).
+reculée en portrait, casse-briques au doigt), politique de contenu (CSP, origine
+Umami ajoutée si configurée), nombre de parties en mémoire borné à 5000.
 
 Décisions de l'équipe : TypeScript partout, Fastify, découpage SOLID,
 monorepo pnpm (apps/server, apps/client, packages/shared).
@@ -50,9 +51,8 @@ monorepo pnpm (apps/server, apps/client, packages/shared).
 ### RESTE À FAIRE
 
 1. Essai du croupier et de l'analyste avec une vraie clé API.
-2. CSP stricte (plus d'import map, donc possible sans hash).
-3. Vérifier `pnpm build` / `pnpm start` sur un Ubuntu propre.
-4. Essai sur de vrais téléphones (testé seulement en émulation Chromium).
+2. Vérifier `pnpm build` / `pnpm start` sur un Ubuntu propre.
+3. Essai sur de vrais téléphones (testé seulement en émulation Chromium).
 
 ## Toujours à faire côté équipe (humains)
 
