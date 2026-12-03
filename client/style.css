@@ -57,3 +57,8 @@ body.calme #scene { animation: none !important; }
 /* Panneau de jeu sur le côté, pour voir la machine pendant l'animation. */
 #panneau.lateral { left: auto; right: 1.2rem; transform: translateY(-50%); width: min(94vw, 400px); }
 @media (max-width: 700px) { #panneau.lateral { right: 3vw; } }
+
+/* Raccourcis : accès au clavier et au lecteur d'écran, en plus du clic 3D. */
+#raccourcis { position: fixed; left: .8rem; bottom: .8rem; display: flex; flex-direction: column; gap: .3rem; z-index: 5; }
+#raccourcis button { font-size: .8rem; padding: .25rem .6rem; background: #0b0718cc; }
+@media (max-width: 700px) { #raccourcis { flex-direction: row; flex-wrap: wrap; right: .8rem; bottom: auto; top: 3rem; } }

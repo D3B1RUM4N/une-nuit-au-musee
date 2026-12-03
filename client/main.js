@@ -219,9 +219,9 @@ ecranBorne.position.set(0, 1.55, 0.46);
 const labelBorne = etiquette('ARCADE', '#22e6ff', 0.45);
 labelBorne.position.y = 2.55;
 borne.add(caisson, ecranBorne, labelBorne);
-borne.position.set(-3.3, 0, 5.2);
+borne.position.set(3.4, 0, 5.2);
 borne.scale.setScalar(0.65);
-borne.rotation.y = 0.35;
+borne.rotation.y = -0.35;
 scene.add(borne);
 cliquable(borne, { type: 'arcade' });
 
@@ -471,6 +471,23 @@ async function afficherFin() {
     ${htmlPartage(`J'ai fini « Une nuit au musée » avec ${b.souvenirs}/${b.totalSouvenirs} souvenirs.`)}
     <div class="actions"><button class="principal" onclick="location.reload()">Rejouer</button></div>`);
 }
+
+// Raccourcis accessibles au clavier (mêmes actions que le clic dans la scène).
+function panneauMusee() {
+  const possedes = etat.catalogue.filter((s) => etat.partie.musee.includes(s.id));
+  ouvrirPanneau(`<h2>Mon musée (${possedes.length}/${etat.catalogue.length})</h2>
+    ${possedes.length ? `<ul>${possedes.map((s) => `<li><button data-souvenir="${s.id}" class="discret">${echapper(s.titre)}</button> <span class="r-${s.rarete}">${RARETE_NOM[s.rarete]}</span>, ${s.valeur}</li>`).join('')}</ul>` : '<p>Aucun souvenir pour l\'instant.</p>'}
+    <div class="actions"><button data-fermer>Fermer</button></div>`);
+  document.querySelectorAll('[data-souvenir]').forEach((b) => b.addEventListener('click', () => panneauSouvenir(b.dataset.souvenir)));
+}
+document.querySelectorAll('[data-aller]').forEach((b) => b.addEventListener('click', () => {
+  if (!etat.partie) return;
+  const a = b.dataset.aller;
+  if (a === 'caisses') panneauCaisses();
+  else if (a === 'musee') panneauMusee();
+  else if (a === 'arcade') location.href = '/casse-briques';
+  else panneauJeu(a);
+}));
 
 // ---------- Partage : simples liens, aucun script tiers chargé (RGPD) ----------
 function liensPartage(message) {
