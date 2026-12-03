@@ -84,6 +84,27 @@ export function ouvrirCaisse(partie, type) {
   partie.telemetrie.caisses++;
   partie.telemetrie.neuronesDepensesCaisses += caisse.prix;
 
+  // Défilement façon roulette : quelques souvenirs « presque » obtenus pour le client.
+  const defilement = Array.from({ length: 12 }, () => choisir(partie.rng, partie.catalogue).id);
+  const evenements = [];
+  const tirages = [];
+  for (let n = 0; n < (caisse.quantite ?? 1); n++) tirages.push(tirerUnSouvenir(partie, caisse, evenements));
+  verifierFin(partie, evenements);
+  // Le souvenir mis en avant : le plus rare des nouveaux, sinon le premier.
+  const ordre = (t) => (t.doublon ? -1 : RARETES.indexOf(t.souvenir.rarete));
+  const meilleur = [...tirages].sort((a, b) => ordre(b) - ordre(a))[0];
+  return {
+    caisse: type,
+    ...meilleur,
+    remboursement: tirages.reduce((t, x) => t + x.remboursement, 0),
+    doublon: tirages.every((x) => x.doublon),
+    tirages,
+    defilement,
+    evenements,
+  };
+}
+
+function tirerUnSouvenir(partie, caisse, evenements) {
   const manquants = partie.catalogue.filter((s) => !partie.musee.has(s.id));
   let souvenir;
   let garanti = false;
@@ -102,15 +123,14 @@ export function ouvrirCaisse(partie, type) {
     souvenir = choisir(partie.rng, partie.catalogue.filter((s) => s.rarete === rarete));
   }
 
-  // Défilement façon roulette : quelques souvenirs « presque » obtenus pour le client.
-  const defilement = Array.from({ length: 12 }, () => choisir(partie.rng, partie.catalogue).id);
-
-  const evenements = [];
   let doublon = false;
   let remboursement = 0;
   if (partie.musee.has(souvenir.id)) {
     doublon = true;
-    remboursement = Math.floor(souvenir.valeur * partie.config.remboursementDoublon);
+    // 50 % de la valeur, plafonné à la moitié du prix payé pour ce souvenir :
+    // sinon racheter des caisses pleines de doublons rapporterait des neurones.
+    const plafond = (caisse.prix / (caisse.quantite ?? 1)) * partie.config.plafondRemboursement;
+    remboursement = Math.floor(Math.min(souvenir.valeur * partie.config.remboursementDoublon, plafond));
     partie.neurones += remboursement;
     partie.doublonsDAffilee++;
     evenements.push(evenement(partie, 'doublon', { souvenir: souvenir.id, remboursement }));
@@ -120,8 +140,7 @@ export function ouvrirCaisse(partie, type) {
     const rare = souvenir.rarete === 'epique' || souvenir.rarete === 'legendaire';
     evenements.push(evenement(partie, rare ? 'caisse_rare' : 'caisse', { souvenir: souvenir.id }));
   }
-  verifierFin(partie, evenements);
-  return { caisse: type, souvenir, doublon, remboursement, garanti, defilement, evenements };
+  return { souvenir, doublon, remboursement, garanti };
 }
 
 // ---------- Mini-jeux ----------

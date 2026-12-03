@@ -141,7 +141,7 @@ async function router(req, res) {
 
     if (action === '') { const e = etat(partie); return repondre(e, txt.etatTexte(e, catalogue, base)); }
     if (action === 'caisses') {
-      return repondre(Object.entries(partie.config.caisses).map(([type, c]) => ({ type, nom: c.nom, prix: c.prix })), txt.caissesTexte(partie.config));
+      return repondre(Object.entries(partie.config.caisses).map(([type, c]) => ({ type, nom: c.nom, prix: c.prix, quantite: c.quantite ?? 1 })), txt.caissesTexte(partie.config));
     }
     if (action === 'caisse' && morceaux[3]) {
       const r = ouvrirCaisse(partie, morceaux[3]);

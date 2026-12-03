@@ -58,8 +58,8 @@ export function verite(catalogue, config = CONFIG) {
     const probas = Object.fromEntries(RARETES.map((r) => [r, c.poids[r] / somme]));
     const valeurMoyenne = RARETES.reduce((t, r) => t + probas[r] * valeurs[r], 0);
     return {
-      type, nom: c.nom, prix: c.prix, probas,
-      valeurMoyenne: Math.round(valeurMoyenne),
+      type, nom: c.nom, prix: c.prix, probas, quantite: c.quantite ?? 1,
+      valeurMoyenne: Math.round(valeurMoyenne * (c.quantite ?? 1)),
       coutMoyenCollection: coutMoyenCollection(catalogue, config, type),
     };
   });

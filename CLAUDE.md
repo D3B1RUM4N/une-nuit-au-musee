@@ -77,8 +77,10 @@ test/               tests node:test
 ## Règles de jeu (résumé)
 
 - Monnaie : neurones. Capital initial dans `config.js`.
-- Doublon : détruit, remboursé à 50 % de sa valeur. Garantie anti-doublons après
-  N doublons d'affilée.
+- Caisses : bronze 1 souvenir, argent 3, or 6 (`quantite` dans config.js).
+- Doublon : détruit, remboursé à 50 % de sa valeur, plafonné à 50 % du prix payé
+  pour ce souvenir (sinon les caisses pleines de doublons rapporteraient de
+  l'argent). Garantie anti-doublons après N doublons d'affilée.
 - Mise mixte : on peut ajouter des souvenirs à une mise. Ils sont convertis en
   neurones (valeur) et le gain se calcule sur la mise totale. À la fin du jeu,
   pour chaque souvenir misé : si le solde couvre sa valeur, elle est déduite et

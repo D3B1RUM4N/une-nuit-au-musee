@@ -31,10 +31,10 @@
 
 ## À faire (dans l'ordre)
 
-1. **Économie** : avec le joueur simulé réaliste et un capital de 2600, ~38 %
-   de victoires mais il faut ~105 actions (trop pour 15 min) et la faillite
-   reste à ~87 %. Piste à faire valider par l'équipe : des caisses Argent/Or
-   qui donnent plusieurs souvenirs, pour réduire le nombre d'actions.
+1. **Économie** : FAIT (caisses à plusieurs souvenirs, remboursement des
+   doublons plafonné, capital 2200). Joueur simulé : ~71 % de victoires en ~41
+   actions, faillite dans ~58 % des parties. À revalider avec les vrais
+   souvenirs et des parties jouées par l'équipe.
 2. **RGPD (humains)** : compléter les [À COMPLÉTER] de
    `client/mentions-legales.html` et `docs/rgpd-brouillon.md` (base du PDF de
    4 pages), renseigner `UMAMI_SCRIPT_URL` et `UMAMI_WEBSITE_ID` sur le serveur.

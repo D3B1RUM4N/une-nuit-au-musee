@@ -87,7 +87,7 @@ export function etatTexte(e, catalogue, base) {
 
 export function caissesTexte(config) {
   return cadre('BOUTIQUE', Object.entries(config.caisses).map(([type, c]) =>
-    `${type.padEnd(8)} ${c.nom.padEnd(16)} ${String(c.prix).padStart(5)} neurones`));
+    `${type.padEnd(8)} ${c.nom.padEnd(16)} ${String(c.prix).padStart(5)} neurones   ${c.quantite ?? 1} souvenir(s)`));
 }
 
 export function caisseTexte(r, e, base, replique) {
@@ -98,8 +98,11 @@ export function caisseTexte(r, e, base, replique) {
     ...String(s.ascii ?? '').split('\n'),
     `>> ${s.titre} (${s.annee}) — ${s.rarete.toUpperCase()}, ${s.valeur} neurones`,
     s.description,
-    r.doublon ? `DOUBLON : détruit, remboursé ${r.remboursement} neurones.` : 'NOUVEAU ! Ajouté au musée.',
-    ...(r.garanti ? ['(garantie anti-doublons activée)'] : []),
+    ...(r.tirages.length > 1
+      ? ['', `CONTENU DE LA CAISSE (${r.tirages.length} souvenirs)`, ...r.tirages.map((t) =>
+        `  ${t.doublon ? 'doublon' : 'NOUVEAU'}  ${t.souvenir.titre} (${t.souvenir.rarete})${t.doublon ? ` +${t.remboursement}` : ''}`)]
+      : [r.doublon ? `DOUBLON : détruit, remboursé ${r.remboursement} neurones.` : 'NOUVEAU ! Ajouté au musée.']),
+    ...(r.tirages.some((t) => t.garanti) ? ['(garantie anti-doublons activée)'] : []),
     ...croupier(replique),
     '',
     `Neurones : ${e.neurones}   Musée : ${barre(e.progression.obtenus, e.progression.total, 20)}`,

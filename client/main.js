@@ -359,7 +359,7 @@ function panneauSouvenir(id) {
 async function panneauCaisses() {
   const caisses = await api(`/p/${etat.partie.id}/caisses`);
   ouvrirPanneau(`<h2>Comptoir des caisses</h2>
-    <div class="actions">${caisses.map((c) => `<button class="principal" data-caisse="${c.type}">${echapper(c.nom)} — ${c.prix}</button>`).join('')}</div>
+    <div class="actions">${caisses.map((c) => `<button class="principal" data-caisse="${c.type}">${echapper(c.nom)} — ${c.prix} (${c.quantite} souvenir${c.quantite > 1 ? 's' : ''})</button>`).join('')}</div>
     <p id="res-caisse" class="resultat" aria-live="polite"></p>
     <div class="actions"><button data-fermer>Fermer</button></div>`);
   document.querySelectorAll('[data-caisse]').forEach((b) => b.addEventListener('click', () => ouvrir(b.dataset.caisse)));
@@ -377,8 +377,8 @@ async function ouvrir(type) {
       await new Promise((ok) => setTimeout(ok, etat.calme ? 20 : 40 + i * i * 4));
     }
     const s = r.souvenir;
-    zone.innerHTML = `<span class="r-${s.rarete}">${echapper(s.titre)} (${RARETE_NOM[s.rarete]})</span><br>
-      ${r.doublon ? `Doublon détruit : +${r.remboursement} neurones` : 'Nouveau souvenir !'}`;
+    zone.innerHTML = r.tirages.map((t) => `<span class="r-${t.souvenir.rarete}">${echapper(t.souvenir.titre)} (${RARETE_NOM[t.souvenir.rarete]})</span>
+      ${t.doublon ? `<small>doublon détruit : +${t.remboursement}</small>` : '<small>nouveau !</small>'}`).join('<br>');
     if (!r.doublon) {
       jingle();
       gerbe(new THREE.Vector3(0, 1.6, 4), RARETE_COULEUR[s.rarete], s.rarete === 'legendaire' ? 300 : s.rarete === 'commun' ? 60 : 150);
