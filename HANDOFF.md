@@ -59,7 +59,12 @@ monorepo pnpm (apps/server, apps/client, packages/shared).
 - Fichier des 40 souvenirs (format : `packages/shared` schéma `Souvenir`)
   dans `apps/server/data/souvenirs.json`, images dans `apps/server/data/images/`.
 - Compléter les [À COMPLÉTER] de `apps/client/mentions-legales.html` et
-  `docs/rgpd-brouillon.md`, variables Umami et clé API sur le serveur.
+  `docs/rgpd-brouillon.md`, clé API sur le serveur.
+- Événements de jeu envoyés à Umami (`apps/client/src/mesure.ts`) : à relire
+  côté RGPD (exemption CNIL).
+- Umami : branché et vérifié en ligne (`script.js` et `api/send` en 200, 3 pages,
+  aucun cookie). Reste : lien de partage des statistiques et durée de conservation
+  pour `docs/rgpd-brouillon.md` et les mentions légales.
 
 ## Décisions prises
 

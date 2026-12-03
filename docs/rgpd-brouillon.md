@@ -18,7 +18,7 @@ Les [À COMPLÉTER] sont des informations que seul l'équipe connaît.
 | Partie de jeu | Faire fonctionner le jeu, bilan de fin | Identifiant aléatoire, solde, souvenirs, actions de jeu | Intérêt légitime (service demandé) | Mémoire vive ; détail effacé en fin de partie ; partie supprimée sous 2 h | Équipe | Non |
 | Identifiant de partie dans le navigateur | Retrouver sa partie au rechargement | Identifiant aléatoire (`sessionStorage`) | Strictement nécessaire (art. 82 loi Informatique et Libertés) | Fermeture de l'onglet | Aucun | Non |
 | Croupier et analyste IA | Générer les textes du jeu | Événements et statistiques chiffrées, sans donnée personnelle | Intérêt légitime | [À COMPLÉTER : conditions de conservation de l'API] | Anthropic (API Claude) | [À COMPLÉTER : oui (États-Unis) ? garanties] |
-| Mesure d'audience | Statistiques de fréquentation | Pages vues, référent, navigateur, appareil, pays ; sans cookie | Intérêt légitime ; exemptée de consentement | [À COMPLÉTER : rétention Umami] | Instance Umami de l'équipe, hébergée par [À COMPLÉTER] | [À COMPLÉTER] |
+| Mesure d'audience | Statistiques de fréquentation et d'usage du jeu | Pages vues, référent, navigateur, appareil, pays, événements de jeu (voir ci-dessous) ; sans cookie | Intérêt légitime ; exemptée de consentement | [À COMPLÉTER : rétention Umami] | Instance Umami de l'équipe, hébergée par [À COMPLÉTER] | [À COMPLÉTER] |
 | Journaux serveur | Sécurité, diagnostic | [À COMPLÉTER : IP, date, URL ?] | Intérêt légitime | [À COMPLÉTER] | Équipe, hébergeur | [À COMPLÉTER] |
 
 Le serveur MCP (`/mcp`) et la version terminal (`curl`) utilisent les mêmes
@@ -35,6 +35,22 @@ traitements « Partie de jeu » : aucune donnée supplémentaire.
   et la configuration réelle de l'instance : anonymisation IP, durée.]
 - Preuve : aucun cookie déposé (onglet Stockage du navigateur vide hors
   `sessionStorage`), attribut `data-do-not-track` actif. [À COMPLÉTER : capture.]
+
+Événements envoyés par le client 3D uniquement (pas par `curl` ni MCP), définis
+dans `apps/client/src/mesure.ts` :
+
+| Événement | Propriétés |
+| --- | --- |
+| `partie-commencee` | aucune |
+| `caisse-ouverte` | type de caisse, nombre de nouveaux souvenirs |
+| `pari` | jeu, résultat, nombre de souvenirs misés et perdus |
+| `faillite` | nombre de souvenirs au musée |
+| `fin-de-partie` | issue, souvenirs, paris, caisses, durée en minutes |
+
+Aucun identifiant de partie, aucun texte saisi. Umami rattache ces événements à la
+visite comme les pages vues. Avec « Ne pas me pister », rien n'est envoyé.
+[À COMPLÉTER : relire les conditions d'exemption de la CNIL en tenant compte de
+ces événements.]
 
 ## 4. Choix de partage : sans traceur
 
