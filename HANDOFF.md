@@ -40,9 +40,10 @@
    4 pages), renseigner `UMAMI_SCRIPT_URL` et `UMAMI_WEBSITE_ID` sur le serveur.
 3. Remplacer les 40 souvenirs PROVISOIRES par le fichier de l'équipe
    (`npm run valider-souvenirs`), images dans `server/data/images/`.
-4. Finitions possibles : particules 3D sur caisse rare, sons plus riches,
-   écran de victoire/défaite plus mis en scène, tester avec une vraie clé API
-   (`ANTHROPIC_API_KEY`) pour vérifier ton et coût du croupier.
+4. Finitions possibles : tester avec une vraie clé API (`ANTHROPIC_API_KEY`)
+   pour vérifier le ton et le coût du croupier ; jouer des parties complètes
+   dans le navigateur et ajuster les durées d'animation ; vérifier le rendu
+   mobile ; CSP stricte (l'import map inline demande un hash).
 
 ## Fait aussi (relais n°1, suite)
 
@@ -62,6 +63,11 @@
   raccourcis clavier vers chaque lieu + liste « Mon musée » (accessibilité).
 - Le croupier reprend la `replique_croupier` du souvenir obtenu.
 - Brouillon du dossier RGPD : `docs/rgpd-brouillon.md`.
+- Croupier IA en différé côté client 3D (`ia=async` puis `/p/:id/croupier`) :
+  le jeu n'attend plus l'API. Plafond `CLAUDE_APPELS_PAR_MINUTE`.
+- Particules 3D sur nouveau souvenir et gain ; mise en scène de la victoire
+  (gerbes sur tous les tableaux) et de la défaite (le musée s'éteint).
+- En-têtes HTTP de sécurité (nosniff, no-referrer, permissions-policy).
 
 ## Décisions prises
 
