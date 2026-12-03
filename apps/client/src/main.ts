@@ -164,11 +164,13 @@ $('#url-curl').textContent = location.origin;
   $<HTMLAnchorElement>('#partage-bluesky').href = l.bluesky;
   $<HTMLAnchorElement>('#partage-mastodon').href = l.mastodon;
 }
-$('#btn-calme').addEventListener('click', () => {
-  etat.calme = !etat.calme;
-  document.body.classList.toggle('calme', etat.calme);
-  $('#btn-calme').setAttribute('aria-pressed', String(etat.calme));
-});
+function reglerCalme(calme: boolean): void {
+  etat.calme = calme;
+  document.body.classList.toggle('calme', calme);
+  for (const b of document.querySelectorAll('#btn-calme, #btn-calme-accueil')) b.setAttribute('aria-pressed', String(calme));
+}
+reglerCalme(etat.calme);
+for (const id of ['#btn-calme', '#btn-calme-accueil']) $(id).addEventListener('click', () => reglerCalme(!etat.calme));
 $('#btn-arreter').addEventListener('click', () => void arreter());
 $<HTMLButtonElement>('#btn-jouer').addEventListener('click', async (e) => {
   const bouton = e.currentTarget as HTMLButtonElement;

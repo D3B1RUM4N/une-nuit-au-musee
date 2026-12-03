@@ -67,6 +67,34 @@ body.calme #scene { animation: none !important; }
 @media (prefers-reduced-motion: reduce) { body #scene { animation: none !important; } }
 [hidden] { display: none !important; }
 
+/* ---------- Bling-bling ---------- */
+/* Fronton de casino autour de l'accueil : deux rangs d'ampoules en alternance. */
+#accueil::before, #accueil::after { content: ""; position: absolute; inset: 14px; pointer-events: none; padding: 12px;
+  background: radial-gradient(circle, #fff6d8 0 3px, #ffc457 4px, #ffc45700 8px) 0 0 / 26px 26px round;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+  animation: ampoules 1.2s steps(1) infinite; }
+#accueil::after { background-position: 13px 13px; animation-delay: -.6s; }
+@keyframes ampoules { 50% { opacity: .35; } }
+.ecran h1 { background: linear-gradient(100deg, #b58d38 20%, #fff7d6 40%, #e3c577 50%, #fff7d6 60%, #b58d38 80%) 0 0 / 250% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none;
+  filter: drop-shadow(0 0 14px #ffc45788); animation: reflet 4s linear infinite; }
+@keyframes reflet { from { background-position: 100% 0; } to { background-position: -150% 0; } }
+button.principal, #btn-jouer { position: relative; overflow: hidden; box-shadow: 0 0 16px #ffc45777; animation: halo 1.8s ease-in-out infinite; }
+button.principal::after, #btn-jouer::after { content: ""; position: absolute; top: 0; bottom: 0; width: 35%; left: -60%;
+  background: linear-gradient(100deg, #fff0, #fffc, #fff0); transform: skewX(-20deg); animation: eclat 2.6s ease-in-out infinite; }
+@keyframes halo { 50% { box-shadow: 0 0 30px #ffd778cc; } }
+@keyframes eclat { 55%, 100% { left: 140%; } }
+#btn-calme-accueil { margin-top: .7rem; font-size: .85rem; background: #1b1613; border-color: #c9a24b80; color: var(--texte); font-weight: 400; padding: .4rem .9rem; }
+#panneau { border-width: 2px; box-shadow: 0 0 0 4px #0c0a09, 0 0 0 5px #c9a24b88, 0 0 45px #ffc45755, 0 24px 60px #000c; }
+#panneau::before { content: ""; display: block; height: 8px; margin: -.6rem 0 .6rem;
+  background: radial-gradient(circle, #fff6d8 0 2px, #ffc457 3px, #ffc45700 4px) 0 0 / 18px 8px repeat-x; animation: defile 1.5s steps(3) infinite; }
+@keyframes defile { to { background-position: 54px 0; } }
+#hud .titre, #hud b { text-shadow: 0 0 10px #ffc45799; }
+.resultat { text-shadow: 0 0 14px #ffc45788; }
+/* Mode calme et préférence système : plus aucune animation décorative. */
+body.calme *, body.calme *::before, body.calme *::after { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; } }
+
 /* Panneau de jeu sur le côté, pour voir la table pendant l'animation. */
 #panneau.lateral { left: auto; right: 1.2rem; transform: translateY(-50%); width: min(94vw, 400px); }
 
