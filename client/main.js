@@ -168,6 +168,20 @@ croupier.position.set(-2.6, 1.3, 2.6);
 scene.add(croupier);
 cliquable(croupier, { type: 'croupier' });
 
+// Borne d'arcade : le casse-briques, à part (sans effet sur la partie).
+const borne = new THREE.Group();
+const caisson = new THREE.Mesh(new THREE.BoxGeometry(1.2, 2.2, 0.9), new THREE.MeshStandardMaterial({ color: 0x0d2a33, emissive: 0x062026 }));
+caisson.position.y = 1.1;
+const ecranBorne = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.7), new THREE.MeshStandardMaterial({ color: 0x22e6ff, emissive: 0x22e6ff, emissiveIntensity: 0.9 }));
+ecranBorne.position.set(0, 1.55, 0.46);
+const labelBorne = etiquette('ARCADE', '#22e6ff', 0.45);
+labelBorne.position.y = 2.55;
+borne.add(caisson, ecranBorne, labelBorne);
+borne.position.set(-4.6, 0, 3.4);
+borne.rotation.y = 0.5;
+scene.add(borne);
+cliquable(borne, { type: 'arcade' });
+
 // ---------- Interaction point and click ----------
 const raycaster = new THREE.Raycaster();
 const souris = new THREE.Vector2();
@@ -188,6 +202,7 @@ canvas.addEventListener('click', (e) => {
   if (a.type === 'jeu') panneauJeu(a.jeu);
   else if (a.type === 'caisses') panneauCaisses();
   else if (a.type === 'souvenir') panneauSouvenir(a.id);
+  else if (a.type === 'arcade') location.href = '/casse-briques';
   else if (a.type === 'croupier') dire(etat.partie.faillite ? 'Plus de neurones ? Tes souvenirs valent de l\'or...' : 'Une petite partie ? La chance tourne ce soir.');
 });
 
@@ -337,11 +352,33 @@ async function afficherFin() {
     <p>Pour 100 neurones misés, tu récupères en moyenne : ${Object.entries(v.retourAuJoueur).map(([j, x]) => `${j} ${x}`).join(', ')}.
       La maison gagne toujours.</p>
     <p class="petit">${echapper(v.aide)}</p>
+    ${htmlPartage(`J'ai fini « Une nuit au musée » avec ${b.souvenirs}/${b.totalSouvenirs} souvenirs.`)}
     <div class="actions"><button class="principal" onclick="location.reload()">Rejouer</button></div>`);
+}
+
+// ---------- Partage : simples liens, aucun script tiers chargé (RGPD) ----------
+function liensPartage(message) {
+  const url = encodeURIComponent(location.origin);
+  const texte = encodeURIComponent(`${message} ${location.origin}`);
+  return {
+    linkedin: `https://www.linkedin.com/sharing/share-offsite/?url=${url}`,
+    bluesky: `https://bsky.app/intent/compose?text=${texte}`,
+    mastodon: `https://mastodonshare.com/?text=${texte}`,
+  };
+}
+function htmlPartage(message) {
+  const l = liensPartage(message);
+  return `<p class="petit">Partager : <a href="${l.linkedin}" target="_blank" rel="noopener noreferrer">LinkedIn</a> ·
+    <a href="${l.bluesky}" target="_blank" rel="noopener noreferrer">Bluesky</a> ·
+    <a href="${l.mastodon}" target="_blank" rel="noopener noreferrer">Mastodon</a></p>`;
 }
 
 // ---------- Démarrage ----------
 $('#url-curl').textContent = location.origin;
+{
+  const l = liensPartage("Une nuit au musée : reconstitue les souvenirs de l'humanité... sans te faire avoir par le casino.");
+  $('#partage-linkedin').href = l.linkedin; $('#partage-bluesky').href = l.bluesky; $('#partage-mastodon').href = l.mastodon;
+}
 $('#btn-calme').addEventListener('click', (e) => {
   etat.calme = !etat.calme;
   document.body.classList.toggle('calme', etat.calme);

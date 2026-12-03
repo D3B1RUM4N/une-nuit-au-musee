@@ -11,6 +11,7 @@ import { verite } from './game/verite.js';
 import { repliqueCroupier, bilanAnalyste } from './ai/croupier.js';
 import * as txt from './render/text.js';
 import { gererMcp } from './mcp.js';
+import { tirer, casseTexte } from './game/casse.js';
 
 const RACINE = fileURLToPath(new URL('..', import.meta.url));
 const catalogue = JSON.parse(readFileSync(join(RACINE, 'server/data/souvenirs.json'), 'utf8'));
@@ -27,6 +28,13 @@ const TYPES = {
   '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp',
   '.svg': 'image/svg+xml', '.glb': 'model/gltf-binary', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.woff2': 'font/woff2',
 };
+
+function scriptUmami() {
+  const { UMAMI_SCRIPT_URL: src, UMAMI_WEBSITE_ID: id } = process.env;
+  if (!src || !id) return '';
+  const attr = (v) => String(v).replace(/[^\w:/.\-?=&]/g, '');
+  return `<script defer src="${attr(src)}" data-website-id="${attr(id)}" data-do-not-track="true"></script>`;
+}
 
 function format(req, url) {
   if (url.searchParams.get('format') === 'json') return 'json';
@@ -55,6 +63,13 @@ function servirStatique(res, chemin) {
     if (!fichier.startsWith(dossier)) return false;
     if (existsSync(fichier) && statSync(fichier).isDirectory()) fichier = join(fichier, 'index.html');
     if (!existsSync(fichier)) continue;
+    if (fichier.endsWith('.html')) {
+      // Mesure d'audience Umami (sans cookie) injectée seulement si configurée.
+      const html = readFileSync(fichier, 'utf8').replace('<!-- UMAMI -->', scriptUmami());
+      res.writeHead(200, { 'content-type': TYPES['.html'] });
+      res.end(html);
+      return true;
+    }
     res.writeHead(200, { 'content-type': TYPES[extname(fichier)] ?? 'application/octet-stream' });
     createReadStream(fichier).pipe(res);
     return true;
@@ -103,6 +118,11 @@ async function router(req, res) {
   if (morceaux[0] === 'verite' && morceaux.length === 1) {
     const v = verite(catalogue);
     return repondre(v, txt.veriteTexte(v));
+  }
+  if (morceaux[0] === 'casse-briques' && morceaux.length === 1 && fmt === 'html' && servirStatique(res, '/casse-briques.html')) return;
+  if (morceaux[0] === 'casse-briques' && morceaux.length === 1) {
+    const r = tirer(params);
+    return repondre({ ...r, briques: undefined, restantes: r.briques.flat().filter(Boolean).length }, casseTexte(r, catalogue, base));
   }
   if (morceaux[0] === 'souvenirs' && morceaux.length === 1) {
     return repondre(catalogue.map(({ ascii, ...s }) => s), catalogue.map((s) => `${s.id} : ${s.titre}`).join('\n') + '\n');

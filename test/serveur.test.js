@@ -26,3 +26,9 @@ test('MCP : liste des tools et partie', async () => {
   const c = await appel('tools/call', { name: 'ouvrir_caisse', arguments: { partie_id: id, type: 'bronze' } });
   assert.equal(c.result.isError, undefined);
 });
+
+test('casse-briques en un coup au terminal', async () => {
+  const t = await (await fetch(`${base}/casse-briques?angle=70&force=8`, { headers: { 'user-agent': 'curl/8' } })).text();
+  assert.match(t, /CASSE-MÉMOIRE/);
+  assert.ok(t.split('\n').every((l) => l.length <= 80));
+});
