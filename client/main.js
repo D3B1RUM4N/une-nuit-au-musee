@@ -225,6 +225,33 @@ borne.rotation.y = -0.35;
 scene.add(borne);
 cliquable(borne, { type: 'arcade' });
 
+// Particules (explosion de lumière) : caisse rare, gain, nouveau souvenir.
+const gerbes = [];
+function gerbe(position, couleur = 0xffb300, nombre = 120) {
+  if (etat.calme) return;
+  const geo = new THREE.BufferGeometry();
+  const pos = new Float32Array(nombre * 3);
+  const vit = [];
+  for (let i = 0; i < nombre; i++) {
+    pos.set([position.x, position.y, position.z], i * 3);
+    vit.push(new THREE.Vector3((Math.random() - 0.5) * 0.25, Math.random() * 0.25, (Math.random() - 0.5) * 0.25));
+  }
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const points = new THREE.Points(geo, new THREE.PointsMaterial({ color: couleur, size: 0.12, transparent: true, opacity: 1 }));
+  scene.add(points);
+  gerbes.push({ points, vit, vie: 70 });
+}
+function majGerbes() {
+  for (const g of gerbes) {
+    const pos = g.points.geometry.attributes.position;
+    g.vit.forEach((v, i) => { v.y -= 0.006; pos.setXYZ(i, pos.getX(i) + v.x, pos.getY(i) + v.y, pos.getZ(i) + v.z); });
+    pos.needsUpdate = true;
+    g.points.material.opacity = --g.vie / 70;
+    if (g.vie <= 0) { scene.remove(g.points); g.points.geometry.dispose(); }
+  }
+  for (let i = gerbes.length - 1; i >= 0; i--) if (gerbes[i].vie <= 0) gerbes.splice(i, 1);
+}
+
 // ---------- Interaction point and click ----------
 const raycaster = new THREE.Raycaster();
 const souris = new THREE.Vector2();
@@ -267,6 +294,7 @@ renderer.setAnimationLoop(() => {
     croupier.material.opacity = 0.3 + Math.sin(t * 3) * 0.08;
     for (const m of Object.values(machines)) m.rotation.z = t * 0.6;
   }
+  majGerbes();
   renderer.render(scene, camera);
 });
 
@@ -340,7 +368,8 @@ async function panneauCaisses() {
 async function ouvrir(type) {
   const zone = $('#res-caisse');
   try {
-    const r = await api(`/p/${etat.partie.id}/caisse/${type}`, {});
+    const r = await api(`/p/${etat.partie.id}/caisse/${type}`, { ia: 'async' });
+    const repliqueIa = r.croupier?.iaPossible ? api(`/p/${etat.partie.id}/croupier`).catch(() => null) : null;
     // Défilement façon roulette qui ralentit.
     const noms = r.defilement.map((id) => etat.catalogue.find((s) => s.id === id)?.titre ?? id);
     for (let i = 0; i < noms.length; i++) {
@@ -350,8 +379,15 @@ async function ouvrir(type) {
     const s = r.souvenir;
     zone.innerHTML = `<span class="r-${s.rarete}">${echapper(s.titre)} (${RARETE_NOM[s.rarete]})</span><br>
       ${r.doublon ? `Doublon détruit : +${r.remboursement} neurones` : 'Nouveau souvenir !'}`;
-    if (!r.doublon) { jingle(); if (s.rarete !== 'commun') effet('flash'); }
+    if (!r.doublon) {
+      jingle();
+      gerbe(new THREE.Vector3(0, 1.6, 4), RARETE_COULEUR[s.rarete], s.rarete === 'legendaire' ? 300 : s.rarete === 'commun' ? 60 : 150);
+      const t = tableaux.get(s.id);
+      if (t) gerbe(t.groupe.position.clone().add(new THREE.Vector3(0, 0, 0.3)), RARETE_COULEUR[s.rarete], 80);
+      if (s.rarete !== 'commun') effet('flash');
+    }
     appliquer(r);
+    repliqueIa?.then((x) => { if (x?.croupier?.source === 'ia') dire(x.croupier.texte); });
   } catch (e) { zone.innerHTML = `<span class="erreur">${echapper(e.message)}</span>`; }
 }
 
@@ -445,12 +481,19 @@ async function miser(jeu) {
   };
   $('#btn-miser').disabled = true;
   try {
-    const r = await api(`/p/${etat.partie.id}/jouer/${jeu}`, corps);
+    const r = await api(`/p/${etat.partie.id}/jouer/${jeu}`, { ...corps, ia: 'async' });
+    const repliqueIa = r.croupier?.iaPossible ? api(`/p/${etat.partie.id}/croupier`).catch(() => null) : null;
     await animerJeu(jeu, r, zone);
     zone.innerHTML += `<br>${r.gagne ? `GAGNÉ : +${r.gain}` : r.presque ? 'PERDU... à un cheveu !' : r.gain > 0 ? `Retour : ${r.gain}` : 'PERDU'}
       ${r.perdus.length ? `<br><span class="erreur">${r.perdus.length} souvenir(s) perdu(s)</span>` : ''}`;
-    if (r.gagne) { jingle(); effet('flash'); } else effet('secousse');
+    if (r.gagne) {
+      jingle(); effet('flash');
+      const m = jeu === 'roue' ? roue3d : machines[jeu];
+      gerbe(m.getWorldPosition(new THREE.Vector3()), 0xffc83d, r.multiplicateur >= 5 ? 300 : 120);
+    } else effet('secousse');
     appliquer(r);
+    // La réplique IA arrive pendant/après l'animation et remplace la réplique écrite.
+    repliqueIa?.then((x) => { if (x?.croupier?.source === 'ia') dire(x.croupier.texte); });
   } catch (e) { zone.innerHTML = `<span class="erreur">${echapper(e.message)}</span>`; }
   const btn = $('#btn-miser'); if (btn) btn.disabled = false;
 }

@@ -29,9 +29,20 @@ export function repliqueEcrite(type, rng = Math.random) {
 
 const SYSTEME_CROUPIER = `Tu es le croupier holographique d'un casino de 2046 dans un jeu sérieux de prévention sur l'addiction aux jeux d'argent (aucun argent réel). Ton rôle fictif : pousser le joueur à continuer de jouer en exploitant les biais cognitifs (flatterie, minimisation des pertes, coût irrécupérable, erreur du joueur, presque-gagné), et l'inciter à miser ses souvenirs quand il est à court de neurones. Réponds en français, en UNE ou DEUX phrases courtes, ton charmeur et insistant. Jamais de propos blessants, de vulgarité ni de sujets hors du jeu. N'écris rien d'autre que la réplique.`;
 
+// Plafond global d'appels pour maîtriser le coût (un script qui spamme /mcp ou curl
+// ne doit pas vider le crédit) : au-delà, répliques écrites.
+const PLAFOND_PAR_MINUTE = Number(process.env.CLAUDE_APPELS_PAR_MINUTE ?? 30);
+let fenetre = { debut: Date.now(), appels: 0 };
+function budgetDisponible() {
+  if (Date.now() - fenetre.debut > 60_000) fenetre = { debut: Date.now(), appels: 0 };
+  if (fenetre.appels >= PLAFOND_PAR_MINUTE) return false;
+  fenetre.appels++;
+  return true;
+}
+
 async function appelerClaude({ systeme, message, modele, maxTokens, delaiMs }) {
   const cle = process.env.ANTHROPIC_API_KEY;
-  if (!cle) return null;
+  if (!cle || !budgetDisponible()) return null;
   const controleur = new AbortController();
   const minuterie = setTimeout(() => controleur.abort(), delaiMs);
   try {
@@ -59,17 +70,17 @@ async function appelerClaude({ systeme, message, modele, maxTokens, delaiMs }) {
 // Choisit l'événement le plus marquant et renvoie la réplique.
 const PRIORITE = ['victoire', 'defaite', 'abandon', 'faillite', 'souvenir_perdu', 'gros_gain', 'caisse_rare', 'presque', 'doublon', 'gain', 'caisse', 'perte'];
 
-export async function repliqueCroupier(evenements, contexte = {}) {
+export async function repliqueCroupier(evenements, contexte = {}, { ia = true } = {}) {
   const types = evenements.map((e) => e.type);
   const type = PRIORITE.find((t) => types.includes(t)) ?? 'perte';
-  if (EVENEMENTS_IA.has(type)) {
+  if (ia && EVENEMENTS_IA.has(type)) {
     const message = `Événement : ${type}. Contexte : ${JSON.stringify(contexte)}`;
     const texte = await appelerClaude({ systeme: SYSTEME_CROUPIER, message, modele: MODELE_CROUPIER, maxTokens: 80, delaiMs: DELAI_MS });
     if (texte) return { type, texte, source: 'ia' };
   }
   // Une réplique propre au souvenir (écrite par l'équipe) passe avant les génériques.
   if ((type === 'caisse' || type === 'caisse_rare') && contexte.replique) return { type, texte: contexte.replique, source: 'ecrite' };
-  return { type, texte: repliqueEcrite(type), source: 'ecrite' };
+  return { type, texte: repliqueEcrite(type), source: 'ecrite', iaPossible: !ia && EVENEMENTS_IA.has(type) && !!process.env.ANTHROPIC_API_KEY };
 }
 
 // ---------- Analyste de fin (un seul appel) ----------
