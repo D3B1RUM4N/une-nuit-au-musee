@@ -31,18 +31,18 @@
 
 ## À faire (dans l'ordre)
 
-1. **Client 3D** : animations propres à chaque machine (roue qui tourne,
-   rouleaux, grattage case par case), presque-gagné visible, alerte de faillite
-   qui pousse à miser un souvenir, images des souvenirs sur les tableaux.
-2. **Économie** : avec le joueur simulé réaliste et un capital de 2600, ~38 %
+1. **Économie** : avec le joueur simulé réaliste et un capital de 2600, ~38 %
    de victoires mais il faut ~105 actions (trop pour 15 min) et la faillite
    reste à ~87 %. Piste à faire valider par l'équipe : des caisses Argent/Or
    qui donnent plusieurs souvenirs, pour réduire le nombre d'actions.
-3. **RGPD** : compléter les [À COMPLÉTER] de `client/mentions-legales.html`
-   (humain), renseigner `UMAMI_SCRIPT_URL` et `UMAMI_WEBSITE_ID` sur le serveur,
-   PDF de 4 pages (humain, Claude peut rédiger un brouillon).
-4. Remplacer les 40 souvenirs PROVISOIRES par le fichier de l'équipe
+2. **RGPD (humains)** : compléter les [À COMPLÉTER] de
+   `client/mentions-legales.html` et `docs/rgpd-brouillon.md` (base du PDF de
+   4 pages), renseigner `UMAMI_SCRIPT_URL` et `UMAMI_WEBSITE_ID` sur le serveur.
+3. Remplacer les 40 souvenirs PROVISOIRES par le fichier de l'équipe
    (`npm run valider-souvenirs`), images dans `server/data/images/`.
+4. Finitions possibles : particules 3D sur caisse rare, sons plus riches,
+   écran de victoire/défaite plus mis en scène, tester avec une vraie clé API
+   (`ANTHROPIC_API_KEY`) pour vérifier ton et coût du croupier.
 
 ## Fait aussi (relais n°1, suite)
 
@@ -55,6 +55,13 @@
   de partage simples (LinkedIn, Bluesky, Mastodon) sans script tiers,
   brouillon détaillé des mentions légales.
 - 13 tests (`npm test`), dont serveur, MCP et casse-briques.
+- Client 3D : animations par jeu (roue 3D qui s'arrête sur le bon segment,
+  rouleaux un par un avec presque-gagné qui traîne, grattage case par case,
+  roulette), panneau de jeu sur le côté, alerte de faillite qui pousse à miser
+  un souvenir, images des souvenirs sur les tableaux (champ `image`),
+  raccourcis clavier vers chaque lieu + liste « Mon musée » (accessibilité).
+- Le croupier reprend la `replique_croupier` du souvenir obtenu.
+- Brouillon du dossier RGPD : `docs/rgpd-brouillon.md`.
 
 ## Décisions prises
 
