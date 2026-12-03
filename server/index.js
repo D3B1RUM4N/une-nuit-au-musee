@@ -11,6 +11,7 @@ import { verite } from './game/verite.js';
 import { repliqueCroupier, bilanAnalyste } from './ai/croupier.js';
 import * as txt from './render/text.js';
 import { gererMcp } from './mcp.js';
+import { tirer, casseTexte } from './game/casse.js';
 
 const RACINE = fileURLToPath(new URL('..', import.meta.url));
 const catalogue = JSON.parse(readFileSync(join(RACINE, 'server/data/souvenirs.json'), 'utf8'));
@@ -117,6 +118,11 @@ async function router(req, res) {
   if (morceaux[0] === 'verite' && morceaux.length === 1) {
     const v = verite(catalogue);
     return repondre(v, txt.veriteTexte(v));
+  }
+  if (morceaux[0] === 'casse-briques' && morceaux.length === 1 && fmt === 'html' && servirStatique(res, '/casse-briques.html')) return;
+  if (morceaux[0] === 'casse-briques' && morceaux.length === 1) {
+    const r = tirer(params);
+    return repondre({ ...r, briques: undefined, restantes: r.briques.flat().filter(Boolean).length }, casseTexte(r, catalogue, base));
   }
   if (morceaux[0] === 'souvenirs' && morceaux.length === 1) {
     return repondre(catalogue.map(({ ascii, ...s }) => s), catalogue.map((s) => `${s.id} : ${s.titre}`).join('\n') + '\n');
