@@ -4,7 +4,8 @@
 
 ## Dernier relais
 
-- Relais n°1 — socle complet et jouable de bout en bout (navigateur et curl).
+- Relais n°1 — socle jouable, serveur MCP, casse-briques, bases RGPD.
+  Branche de travail : `dev` ; `main` = ce qui est déployé.
 
 ## Fait
 
@@ -30,23 +31,30 @@
 
 ## À faire (dans l'ordre)
 
-1. **Économie** : la faillite est encore trop systématique pour le joueur simulé
-   (objectif : probable, pas forcée). Rendre le joueur simulé plus réaliste
-   (il joue aussi au casino quand il a de l'argent) puis réajuster.
-2. **Client 3D** : animations propres à chaque machine (roue qui tourne,
-   rouleaux, grattage case par case), particules, presque-gagné visible,
-   alerte de faillite qui pousse à miser un souvenir, images des souvenirs
-   sur les tableaux (champ `image`).
-3. **Serveur MCP** (défi Cyberg) : au moins 3 tools (voir musée, ouvrir une
-   caisse, jouer) branchés sur la même logique, transport HTTP, README.
-4. **Casse-briques** à part (défi Capgemini) : souvenirs qui tombent, sans
-   effet sur la partie ; version terminal résolue en un coup.
-5. **RGPD** (défi Conforme by design) : `client/mentions-legales.html` est un
-   brouillon à rédiger ; script Umami (sans cookie) via `UMAMI_SCRIPT_URL` et
-   `UMAMI_WEBSITE_ID` ; boutons de partage en simples liens ; PDF de 4 pages.
-6. Remplacer `server/data/souvenirs.json` (40 souvenirs PROVISOIRES) par le
-   fichier de l'équipe, puis `npm run valider-souvenirs`. Images dans
-   `server/data/images/` (servies sur `/images/...`).
+1. **Client 3D** : animations propres à chaque machine (roue qui tourne,
+   rouleaux, grattage case par case), presque-gagné visible, alerte de faillite
+   qui pousse à miser un souvenir, images des souvenirs sur les tableaux.
+2. **Économie** : avec le joueur simulé réaliste et un capital de 2600, ~38 %
+   de victoires mais il faut ~105 actions (trop pour 15 min) et la faillite
+   reste à ~87 %. Piste à faire valider par l'équipe : des caisses Argent/Or
+   qui donnent plusieurs souvenirs, pour réduire le nombre d'actions.
+3. **RGPD** : compléter les [À COMPLÉTER] de `client/mentions-legales.html`
+   (humain), renseigner `UMAMI_SCRIPT_URL` et `UMAMI_WEBSITE_ID` sur le serveur,
+   PDF de 4 pages (humain, Claude peut rédiger un brouillon).
+4. Remplacer les 40 souvenirs PROVISOIRES par le fichier de l'équipe
+   (`npm run valider-souvenirs`), images dans `server/data/images/`.
+
+## Fait aussi (relais n°1, suite)
+
+- Serveur MCP sur `POST /mcp` (`server/mcp.js`) : 6 tools, validation zod,
+  confirmation obligatoire pour arrêter une partie. Doc de branchement dans README.
+- Casse-mémoire (`/casse-briques`) : jeu canvas dans le navigateur (borne
+  d'arcade cliquable dans le musée) et tir en un coup au terminal
+  (`curl -sL ".../casse-briques?angle=70&force=8"`).
+- RGPD : script Umami injecté seulement si les variables sont définies, liens
+  de partage simples (LinkedIn, Bluesky, Mastodon) sans script tiers,
+  brouillon détaillé des mentions légales.
+- 13 tests (`npm test`), dont serveur, MCP et casse-briques.
 
 ## Décisions prises
 

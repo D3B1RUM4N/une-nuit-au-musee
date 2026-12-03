@@ -84,6 +84,17 @@ function cliquable(objet, action) {
 
 // Tableaux du musée : 40 emplacements sur le mur du fond (4 rangées de 10).
 const tableaux = new Map();
+const images = new Map(); // id -> Image chargée (servie par notre serveur, RGPD)
+function chargerImage(s) {
+  if (!s.image || images.has(s.id)) return;
+  const img = new Image();
+  img.onload = () => {
+    images.set(s.id, img);
+    const t = tableaux.get(s.id);
+    if (t?.obtenu) { t.toile.material.map = textureTableau(s, true); t.toile.material.needsUpdate = true; }
+  };
+  img.src = `/${s.image}`;
+}
 function textureTableau(s, obtenu) {
   const c = document.createElement('canvas');
   c.width = 256; c.height = 320;
@@ -91,7 +102,14 @@ function textureTableau(s, obtenu) {
   g.fillStyle = obtenu ? '#10162a' : '#1b1b1f'; g.fillRect(0, 0, 256, 320);
   g.textAlign = 'center'; g.fillStyle = obtenu ? '#fff' : '#555';
   if (!obtenu) { g.font = 'bold 140px system-ui'; g.fillText('?', 128, 200); }
-  else {
+  else if (images.has(s.id)) {
+    const img = images.get(s.id);
+    const ratio = Math.max(256 / img.width, 250 / img.height);
+    g.drawImage(img, (256 - img.width * ratio) / 2, (250 - img.height * ratio) / 2, img.width * ratio, img.height * ratio);
+    g.fillStyle = '#000c'; g.fillRect(0, 250, 256, 70);
+    g.fillStyle = '#fff'; g.font = 'bold 20px system-ui'; g.fillText(s.titre.slice(0, 22), 128, 280);
+    g.font = '18px system-ui'; g.fillStyle = '#aaa'; g.fillText(String(s.annee), 128, 306);
+  } else {
     g.font = 'bold 26px system-ui';
     const mots = s.titre.split(' '); let ligne = ''; let y = 120;
     for (const m of mots) {
@@ -124,6 +142,7 @@ function majTableaux() {
     const obtenu = possedes.has(t.s.id);
     if (obtenu === t.obtenu) continue;
     t.obtenu = obtenu;
+    if (obtenu) chargerImage(t.s);
     t.toile.material.map = textureTableau(t.s, obtenu);
     t.toile.material.needsUpdate = true;
     // Le cadre et sa lumière dépendent de la rareté.
@@ -150,6 +169,29 @@ const machines = {};
   machines[jeu] = ecran;
   cliquable(g, { type: 'jeu', jeu });
 });
+// Roue de la fortune en 3D, posée sur la machine « roue ». 20 segments comme sur le serveur.
+const SEGMENTS_ROUE = [0, 5, 0, 1.5, 0, 0.5, 2, 0, 1.5, 0, 3, 0, 0.5, 0, 2, 1.5, 0, 0, 0, 0];
+function textureRoue() {
+  const c = document.createElement('canvas'); c.width = c.height = 512;
+  const g = c.getContext('2d'); const n = SEGMENTS_ROUE.length;
+  SEGMENTS_ROUE.forEach((m, i) => {
+    const a0 = (i / n) * Math.PI * 2 - Math.PI / 2 - Math.PI / n, a1 = a0 + (Math.PI * 2) / n;
+    g.beginPath(); g.moveTo(256, 256); g.arc(256, 256, 250, a0, a1); g.closePath();
+    g.fillStyle = m === 0 ? '#1b1b25' : m >= 3 ? '#ffb300' : i % 2 ? '#ff2bd6' : '#22e6ff'; g.fill();
+    g.save(); g.translate(256, 256); g.rotate(a0 + Math.PI / n + Math.PI / 2);
+    g.fillStyle = m === 0 ? '#777' : '#000'; g.font = 'bold 30px system-ui'; g.textAlign = 'center';
+    g.fillText(m === 0 ? '✗' : `x${m}`, 0, -190); g.restore();
+  });
+  return new THREE.CanvasTexture(c);
+}
+const roue3d = new THREE.Mesh(new THREE.CircleGeometry(0.62, 48), new THREE.MeshBasicMaterial({ map: textureRoue() }));
+roue3d.position.set(-2.2, 1.7, 1.07);
+scene.add(roue3d);
+machines.roue.visible = false;
+const aiguille = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.22, 12), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+aiguille.position.set(-2.2, 2.38, 1.1); aiguille.rotation.z = Math.PI;
+scene.add(aiguille);
+
 const comptoir = new THREE.Group();
 const bloc = new THREE.Mesh(new THREE.BoxGeometry(3, 1.1, 1.2), new THREE.MeshStandardMaterial({ color: 0x3a2a08, emissive: 0x332200 }));
 bloc.position.y = 0.55;
@@ -164,7 +206,7 @@ cliquable(comptoir, { type: 'caisses' });
 
 const croupier = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.5, 2.2, 24, 1, true),
   new THREE.MeshStandardMaterial({ color: 0x22e6ff, emissive: 0x22e6ff, emissiveIntensity: 0.8, transparent: true, opacity: 0.35, side: THREE.DoubleSide }));
-croupier.position.set(-2.6, 1.3, 2.6);
+croupier.position.set(4.1, 1.3, 1.4);
 scene.add(croupier);
 cliquable(croupier, { type: 'croupier' });
 
@@ -177,8 +219,9 @@ ecranBorne.position.set(0, 1.55, 0.46);
 const labelBorne = etiquette('ARCADE', '#22e6ff', 0.45);
 labelBorne.position.y = 2.55;
 borne.add(caisson, ecranBorne, labelBorne);
-borne.position.set(-4.6, 0, 3.4);
-borne.rotation.y = 0.5;
+borne.position.set(-3.3, 0, 5.2);
+borne.scale.setScalar(0.65);
+borne.rotation.y = 0.35;
 scene.add(borne);
 cliquable(borne, { type: 'arcade' });
 
@@ -241,9 +284,10 @@ function dire(texte) {
   clearTimeout(minuterieBulle);
   minuterieBulle = setTimeout(() => { b.hidden = true; }, 6000);
 }
-function ouvrirPanneau(html) {
+function ouvrirPanneau(html, lateral = false) {
   const p = $('#panneau');
   p.innerHTML = html; p.hidden = false;
+  p.classList.toggle('lateral', lateral);
   p.querySelector('[data-fermer]')?.addEventListener('click', fermerPanneau);
   p.querySelector('button, input')?.focus();
 }
@@ -251,10 +295,26 @@ function fermerPanneau() { $('#panneau').hidden = true; }
 addEventListener('keydown', (e) => { if (e.key === 'Escape') fermerPanneau(); });
 
 function appliquer(rep) {
+  const etaitEnFaillite = etat.partie?.faillite;
   if (rep.etat) etat.partie = rep.etat;
   if (rep.croupier) dire(rep.croupier.texte);
   majHud();
   if (etat.partie.fin) setTimeout(afficherFin, 1800);
+  else if (etat.partie.faillite && !etaitEnFaillite) setTimeout(alerteFaillite, 1800);
+}
+
+// Faillite : le croupier pousse à miser un souvenir (mécanique F4).
+function alerteFaillite() {
+  if (!$('#panneau').hidden && $('#panneau').classList.contains('lateral')) fermerPanneau();
+  effet('secousse');
+  ouvrirPanneau(`<h2>Plus assez de neurones</h2>
+    <p>Il te reste ${etat.partie.neurones} neurones, moins que la mise minimale (${etat.partie.miseMin}).</p>
+    <p><b>« Tes souvenirs valent de l'or. Un seul pari et tu repars. »</b> — le croupier</p>
+    <p>Mise un souvenir sur un jeu : si tu gagnes, tu le gardes et tu empoches sa valeur. Si tu perds, il disparaît du musée.</p>
+    <div class="actions">${['roulette', 'machine', 'roue', 'grattage'].map((j) => `<button class="principal" data-jeu="${j}">${j}</button>`).join('')}</div>
+    <div class="actions"><button id="btn-partir">Arrêter et partir</button><button data-fermer>Regarder le musée</button></div>`);
+  document.querySelectorAll('[data-jeu]').forEach((b) => b.addEventListener('click', () => panneauJeu(b.dataset.jeu)));
+  $('#btn-partir').addEventListener('click', () => $('#btn-arreter').click());
 }
 
 function panneauSouvenir(id) {
@@ -301,15 +361,79 @@ function panneauJeu(jeu) {
   const nom = { roulette: 'Roulette', machine: 'Machine à sous', roue: 'Roue de la fortune', grattage: 'Ticket à gratter' }[jeu];
   ouvrirPanneau(`<h2>${nom}</h2>
     <label for="mise">Mise en neurones (min ${p.miseMin}, max ${p.miseMax})</label>
-    <input id="mise" type="number" min="0" max="${Math.min(p.neurones, p.miseMax)}" value="${Math.min(p.neurones, 50)}">
+    <input id="mise" type="number" min="0" max="${Math.min(p.neurones, p.miseMax)}" value="${p.faillite ? 0 : Math.min(p.neurones, 50)}">
     ${jeu === 'roulette' ? `<label>Couleur</label><div class="actions">
       <label><input type="radio" name="couleur" value="rouge" checked> Rouge</label>
       <label><input type="radio" name="couleur" value="noir"> Noir</label></div>` : ''}
     ${possedes.length ? `<label>Ajouter des souvenirs à la mise</label><div class="souvenirs">${possedes.map((s) =>
       `<label><input type="checkbox" value="${s.id}"> <span class="r-${s.rarete}">${echapper(s.titre)}</span> (${s.valeur})</label>`).join('')}</div>` : ''}
     <p id="res-jeu" class="resultat" aria-live="polite"></p>
-    <div class="actions"><button class="principal" id="btn-miser">Jouer</button><button data-fermer>Fermer</button></div>`);
+    <div class="actions"><button class="principal" id="btn-miser">Jouer</button><button data-fermer>Fermer</button></div>`, true);
   $('#btn-miser').addEventListener('click', () => miser(jeu));
+}
+
+// ---------- Animations propres à chaque jeu ----------
+const attendre = (ms) => new Promise((ok) => setTimeout(ok, etat.calme ? Math.min(ms, 30) : ms));
+const SYMB = { NEURONE: '🧠', CERISE: '🍒', ETOILE: '⭐', CLOCHE: '🔔', '7': '7️⃣' };
+
+async function animerJeu(jeu, r, zone) {
+  const d = r.details;
+  if (jeu === 'roulette') {
+    // La bille passe sur des numéros de plus en plus lentement.
+    for (let i = 0; i < 22; i++) {
+      const n = i === 21 ? d.numero : Math.floor(Math.random() * 37);
+      const c = n === 0 ? '#1f9d55' : [1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36].includes(n) ? '#d62839' : '#222';
+      zone.innerHTML = `<span style="display:inline-block;min-width:3.5rem;padding:.3rem;border-radius:50%;background:${c}">${n}</span>`;
+      bip(500 + (i % 2) * 120, 0.02); machines.roulette.rotation.z += 0.6;
+      await attendre(25 + i * i * 0.7);
+    }
+    zone.innerHTML += ` ${d.tombe.toUpperCase()}`;
+  } else if (jeu === 'machine') {
+    // Les rouleaux s'arrêtent un par un ; le dernier traîne (presque-gagné).
+    const affiche = ['❔', '❔', '❔'];
+    const cles = Object.keys(SYMB);
+    for (let rouleau = 0; rouleau < 3; rouleau++) {
+      const tours = rouleau === 2 && r.presque ? 18 : 10;
+      for (let i = 0; i < tours; i++) {
+        affiche[rouleau] = SYMB[cles[Math.floor(Math.random() * cles.length)]];
+        zone.innerHTML = `<span style="font-size:2.2rem;letter-spacing:.6rem">${affiche.join('')}</span>`;
+        bip(350 + i * 15, 0.02); machines.machine.rotation.z += 0.5;
+        await attendre(rouleau === 2 && r.presque ? 40 + i * 6 : 45);
+      }
+      affiche[rouleau] = SYMB[d.rouleaux[rouleau]];
+      zone.innerHTML = `<span style="font-size:2.2rem;letter-spacing:.6rem">${affiche.join('')}</span>`;
+      bip(220, 0.08, 'sawtooth');
+    }
+  } else if (jeu === 'roue') {
+    // La roue 3D tourne et s'arrête sur le bon segment.
+    const n = d.segments.length;
+    const pas = (Math.PI * 2) / n;
+    const cible = roue3d.rotation.z - (roue3d.rotation.z % (Math.PI * 2)) + Math.PI * 2 * 5 + d.index * pas;
+    const depart = roue3d.rotation.z; const duree = etat.calme ? 200 : 2600; const t0 = performance.now();
+    let dernier = -1;
+    await new Promise((ok) => {
+      (function tourner() {
+        const t = Math.min(1, (performance.now() - t0) / duree);
+        roue3d.rotation.z = depart + (cible - depart) * (1 - (1 - t) ** 3);
+        const seg = Math.round(roue3d.rotation.z / pas) % n;
+        if (seg !== dernier) { dernier = seg; bip(700, 0.015); }
+        zone.textContent = `🎡 x${d.segments[seg]}`;
+        if (t < 1) requestAnimationFrame(tourner); else ok();
+      })();
+    });
+    zone.innerHTML = `🎡 La roue s'arrête sur <b>x${d.segments[d.index]}</b>`;
+  } else if (jeu === 'grattage') {
+    // Le ticket se gratte case par case.
+    const cases = d.grille.map(() => '▒▒');
+    const rendre = () => {
+      zone.innerHTML = `<div style="display:grid;grid-template-columns:repeat(3,4rem);gap:.3rem;justify-content:center">${cases.map((c) =>
+        `<span style="background:#2a1a40;border:1px solid #ff2bd6;padding:.4rem">${c}</span>`).join('')}</div>`;
+    };
+    for (let i = 0; i < 9; i++) {
+      cases[i] = d.grille[i]; rendre(); bip(900 - i * 40, 0.03, 'triangle');
+      await attendre(i === 8 && r.presque ? 700 : 160);
+    }
+  }
 }
 
 async function miser(jeu) {
@@ -322,16 +446,8 @@ async function miser(jeu) {
   $('#btn-miser').disabled = true;
   try {
     const r = await api(`/p/${etat.partie.id}/jouer/${jeu}`, corps);
-    // Suspense : la machine tourne vite pendant un instant.
-    for (let i = 0; i < 14; i++) {
-      zone.textContent = ['🎲', '✨', '💫', '⭐'][i % 4].repeat(3); bip(300 + i * 30, 0.03);
-      machines[jeu].rotation.z += 0.8;
-      await new Promise((ok) => setTimeout(ok, etat.calme ? 15 : 50 + i * 8));
-    }
-    const d = r.details;
-    const detail = jeu === 'roulette' ? `${d.numero} ${d.tombe}` : jeu === 'machine' ? d.rouleaux.join(' | ')
-      : jeu === 'roue' ? `x${d.segments[d.index]}` : d.grille.join(' ');
-    zone.innerHTML = `${echapper(detail)}<br>${r.gagne ? `GAGNÉ : +${r.gain}` : r.presque ? 'PERDU... à un cheveu !' : r.gain > 0 ? `Retour : ${r.gain}` : 'PERDU'}
+    await animerJeu(jeu, r, zone);
+    zone.innerHTML += `<br>${r.gagne ? `GAGNÉ : +${r.gain}` : r.presque ? 'PERDU... à un cheveu !' : r.gain > 0 ? `Retour : ${r.gain}` : 'PERDU'}
       ${r.perdus.length ? `<br><span class="erreur">${r.perdus.length} souvenir(s) perdu(s)</span>` : ''}`;
     if (r.gagne) { jingle(); effet('flash'); } else effet('secousse');
     appliquer(r);
