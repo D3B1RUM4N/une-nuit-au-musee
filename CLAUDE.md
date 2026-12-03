@@ -39,7 +39,7 @@ apps/server/src/
                       config.ts (TOUS les réglages d'économie), verite, casse, rng
   application/        ports.ts (interfaces), cas-usage.ts (une classe par action),
                       conteneur.ts (racine de composition : branche les implémentations)
-  infrastructure/     dépôt mémoire, catalogue fichier, IA (Claude + repli écrit)
+  infrastructure/     dépôts mémoire et Postgres, catalogue fichier, IA (Claude + repli écrit)
   http/               app.ts (Fastify), routes/, mcp.ts, negociation.ts, rendus/texte.ts
 apps/server/data/     souvenirs.json, images/
 apps/client/          Vite + TS + Three.js (src/scene, src/ui, src/api.ts)

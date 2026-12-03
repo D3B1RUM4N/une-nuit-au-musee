@@ -15,7 +15,7 @@ Les [À COMPLÉTER] sont des informations que seul l'équipe connaît.
 
 | Traitement | Finalité | Données | Base légale | Durée | Destinataires / sous-traitants | Transfert hors UE |
 | --- | --- | --- | --- | --- | --- | --- |
-| Partie de jeu | Faire fonctionner le jeu, bilan de fin | Identifiant aléatoire, solde, souvenirs, actions de jeu | Intérêt légitime (service demandé) | Mémoire vive ; détail effacé en fin de partie ; partie supprimée sous 2 h | Équipe | Non |
+| Partie de jeu | Faire fonctionner le jeu, bilan de fin | Identifiant aléatoire, solde, souvenirs, actions de jeu | Intérêt légitime (service demandé) | Mémoire vive et, si activée, base PostgreSQL de l'équipe ; détail effacé en fin de partie ; partie supprimée environ 2 h après sa création (purge toutes les 10 min) | Équipe | Non |
 | Identifiant de partie dans le navigateur | Retrouver sa partie au rechargement | Identifiant aléatoire (`sessionStorage`) | Strictement nécessaire (art. 82 loi Informatique et Libertés) | Fermeture de l'onglet | Aucun | Non |
 | Croupier et analyste IA | Générer les textes du jeu | Événements et statistiques chiffrées, sans donnée personnelle | Intérêt légitime | [À COMPLÉTER : conditions de conservation de l'API] | Anthropic (API Claude) | [À COMPLÉTER : oui (États-Unis) ? garanties] |
 | Mesure d'audience | Statistiques de fréquentation et d'usage du jeu | Pages vues, référent, navigateur, appareil, pays, événements de jeu (voir ci-dessous) ; sans cookie | Intérêt légitime ; exemptée de consentement | [À COMPLÉTER : rétention Umami] | Instance Umami de l'équipe, hébergée par [À COMPLÉTER] | [À COMPLÉTER] |

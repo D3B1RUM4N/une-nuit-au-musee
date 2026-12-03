@@ -8,7 +8,10 @@ export default defineConfig({
   build: {
     rolldownOptions: {
       input: [page('index.html'), page('casse-briques.html'), page('mentions-legales.html')],
+      // Three.js à part : il reste en cache quand seul le code du jeu change.
+      output: { codeSplitting: { groups: [{ name: 'three', test: /node_modules.*three/ }] } },
     },
+    chunkSizeWarningLimit: 600,
   },
   server: {
     proxy: {

@@ -3,11 +3,13 @@
 import type { Bilan, ResumePartie, Replique, Souvenir } from '@musee/shared';
 import type { Partie, Evenement } from '../domain/Partie.ts';
 
-/** Stockage des parties : en mémoire aujourd'hui, Postgres demain. */
+/** Stockage des parties : en mémoire, ou en mémoire avec sauvegarde Postgres. */
 export interface DepotParties {
   creer(fabrique: (id: string) => Partie): Partie;
   trouver(id: string): Partie | null;
   supprimerExpirees(): void;
+  /** Sauvegarde une partie après modification. Ne lève jamais : le jeu continue. */
+  enregistrer(partie: Partie): Promise<void>;
 }
 
 /** Source du catalogue des souvenirs. */

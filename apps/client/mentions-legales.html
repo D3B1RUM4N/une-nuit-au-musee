@@ -27,7 +27,7 @@ Contact : [À COMPLÉTER : adresse e-mail].</p>
   <tr><th>Traitement</th><th>Données</th><th>Finalité</th><th>Base légale</th><th>Durée</th><th>Destinataires</th></tr>
   <tr><td>Partie en cours</td><td>Identifiant de partie aléatoire, solde, souvenirs, actions de jeu (nombre de paris, mises)</td>
     <td>Faire fonctionner le jeu et produire le bilan de fin de partie</td><td>Exécution du service demandé (intérêt légitime)</td>
-    <td>En mémoire sur le serveur ; détail des actions effacé à la fin de la partie, partie supprimée au plus tard 2 h après sa création</td>
+    <td>En mémoire sur notre serveur et, lorsqu'elle est activée, dans notre base PostgreSQL ; détail des actions effacé à la fin de la partie, partie supprimée environ 2 h après sa création (purge toutes les 10 minutes)</td>
     <td>Équipe</td></tr>
   <tr><td>Identifiant de partie dans le navigateur</td><td>Identifiant aléatoire en <code>sessionStorage</code></td>
     <td>Retrouver sa partie en cas de rechargement de la page</td><td>Stockage strictement nécessaire au service (exempté de consentement)</td>

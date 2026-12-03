@@ -1,6 +1,6 @@
 // Cas d'usage : une classe par action du joueur. Les routes HTTP, la version curl
 // et le serveur MCP appellent exactement les mêmes cas d'usage.
-import type { Bilan, EtatPartie, NomJeu, ResultatCaisse, ResultatFin, ResultatJeu, TypeCaisse, Verite } from '@musee/shared';
+import type { EtatPartie, NomJeu, ResultatCaisse, ResultatFin, ResultatJeu, TypeCaisse, Verite } from '@musee/shared';
 import type { ConfigEconomie } from '../domain/config.ts';
 import { ErreurJeu } from '../domain/erreurs.ts';
 import type { RegistreMiniJeux } from '../domain/minijeux/registre.ts';
@@ -14,6 +14,9 @@ export class MemoireCroupier {
   private readonly derniers = new Map<string, { evenements: Evenement[]; contexte: ContexteCroupier }>();
   retenir(id: string, evenements: Evenement[], contexte: ContexteCroupier): void {
     this.derniers.set(id, { evenements, contexte });
+    // Borne la mémoire : les parties abandonnées sans bilan ne s'accumulent pas.
+    const plusAncien = this.derniers.keys().next().value;
+    if (this.derniers.size > 5000 && plusAncien !== undefined) this.derniers.delete(plusAncien);
   }
   lire(id: string) {
     return this.derniers.get(id) ?? null;
@@ -61,6 +64,7 @@ export class OuvrirCaisse {
   async executer(id: string, type: TypeCaisse, options: { iaDifferee?: boolean } = {}): Promise<ResultatCaisse> {
     const partie = trouver(this.depot, id);
     const r = partie.ouvrirCaisse(type);
+    await this.depot.enregistrer(partie);
     const etat = partie.etat();
     const contexte = {
       souvenir: r.souvenir.titre, rarete: r.souvenir.rarete, neurones: etat.neurones,
@@ -86,6 +90,7 @@ export class Jouer {
   ): Promise<ResultatJeu> {
     const partie = trouver(this.depot, id);
     const r = partie.jouer(jeu, entree.mise, entree.souvenirs, { couleur: entree.couleur });
+    await this.depot.enregistrer(partie);
     const etat = partie.etat();
     const contexte = { jeu, mise: r.total, gain: r.gain, neurones: etat.neurones, souvenirsRestants: etat.musee.length };
     this.memoire.retenir(id, r.evenements, contexte);
@@ -114,7 +119,6 @@ export class ConsulterVerite {
 
 /** Bilan de fin : calculé une fois, puis la télémétrie détaillée est effacée (RGPD). */
 export class TerminerPartie {
-  private readonly bilans = new Map<string, Bilan>();
   constructor(
     private readonly depot: DepotParties,
     private readonly analyste: Analyste,
@@ -130,13 +134,14 @@ export class TerminerPartie {
   async bilan(id: string): Promise<ResultatFin> {
     const partie = trouver(this.depot, id);
     if (!partie.fin) throw new ErreurJeu('La partie est encore en cours.');
-    let bilan = this.bilans.get(id);
+    let bilan = partie.bilan;
     if (!bilan) {
       const resume = partie.resume();
       bilan = { resume, analyse: await this.analyste.analyser(resume) };
-      this.bilans.set(id, bilan);
+      partie.bilan = bilan;
       partie.effacerTelemetrie();
       this.memoire.oublier(id);
+      await this.depot.enregistrer(partie);
     }
     return { etat: partie.etat(), bilan, verite: this.verite.executer() };
   }
