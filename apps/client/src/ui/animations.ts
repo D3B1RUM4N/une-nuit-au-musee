@@ -73,18 +73,69 @@ const grattage: Animation = async (scene, r, zone) => {
   }
 };
 
+/** Palier d'un gain : 1 petit, 2 beau, 3 gros, 4 jackpot. */
+export function palierGain(r: ResultatJeu): number {
+  if (r.multiplicateur >= 15 || r.gain >= 2000) return 4;
+  if (r.multiplicateur >= 5 || r.gain >= 600) return 3;
+  if (r.multiplicateur >= 2.5 || r.gain >= 200) return 2;
+  return 1;
+}
+
+const TITRES_GAIN = ['', 'Gagné !', 'Beau gain !', 'GROS GAIN !', 'JACKPOT !!!'];
+
+/** Plus le gain est gros, plus la fête est longue, bruyante et lumineuse. */
+function celebrer(scene: MuseeScene, r: ResultatJeu): void {
+  const palier = palierGain(r);
+  scene.feter(palier);
+  for (let i = 0; i < palier; i++) setTimeout(() => { jingle(); effet('flash'); }, i * 450);
+  scene.gerbe(scene.positionJeu(r.jeu), 0xe3c577, 80 * palier * palier);
+  if (palier >= 3) effet('secousse');
+  if (palier < 2 || etat.calme) return;
+  const ecran = $('#gain');
+  ecran.className = `palier-${palier}`;
+  ecran.innerHTML = `<div class="titre-gain">${TITRES_GAIN[palier]}</div><div class="montant">+<span>0</span></div><div class="sous">neurones · x${r.multiplicateur}</div>`;
+  // Pièces qui tombent : leur nombre grimpe avec le palier.
+  for (let i = 0; i < [0, 0, 25, 60, 140][palier]!; i++) {
+    const piece = document.createElement('i');
+    piece.className = 'piece';
+    piece.style.left = `${Math.random() * 100}%`;
+    piece.style.animationDelay = `${Math.random() * (palier * 0.6)}s`;
+    piece.style.animationDuration = `${1.4 + Math.random() * 1.4}s`;
+    ecran.append(piece);
+  }
+  ecran.hidden = false;
+  // Compteur qui monte, avec un tic de plus en plus aigu.
+  const montant = ecran.querySelector('.montant span')!;
+  const duree = 700 * palier;
+  const t0 = performance.now();
+  let dernier = 0;
+  const compter = () => {
+    const t = Math.min(1, (performance.now() - t0) / duree);
+    const v = Math.round(r.gain * (1 - (1 - t) ** 3));
+    montant.textContent = v.toLocaleString('fr-FR');
+    if (v - dernier > r.gain / 25) { dernier = v; bip(500 + 700 * t, 0.025, 'triangle'); }
+    if (t < 1) requestAnimationFrame(compter);
+    else setTimeout(() => { ecran.hidden = true; ecran.innerHTML = ''; }, 900 + 500 * palier);
+  };
+  compter();
+}
+
+/** Grosse mise : la machine s'illumine avant même le résultat. */
+export function annoncerMise(scene: MuseeScene, jeu: NomJeu, niveau: number): void {
+  if (niveau < 2) return;
+  scene.gerbe(scene.positionJeu(jeu), 0xffc457, 40 * niveau);
+  [0, 1, 2, 3].slice(0, niveau).forEach((i) => setTimeout(() => bip(300 + i * 150, 0.09, 'sawtooth', 0.035), i * 110));
+  if (niveau >= 4) effet('secousse');
+}
+
 const ANIMATIONS: Record<NomJeu, Animation> = { roulette, machine, roue, grattage };
 
 export async function animerJeu(scene: MuseeScene, r: ResultatJeu, zone: HTMLElement): Promise<void> {
   await ANIMATIONS[r.jeu](scene, r, zone);
   const verdict = r.gagne ? `GAGNÉ : +${r.gain}` : r.presque ? 'PERDU... à un cheveu !' : r.gain > 0 ? `Retour : ${r.gain}` : 'PERDU';
   zone.innerHTML += `<br>${verdict}${r.perdus.length ? `<br><span class="erreur">${r.perdus.length} souvenir(s) perdu(s)</span>` : ''}`;
-  if (r.gagne) {
-    jingle();
-    effet('flash');
-    scene.feter();
-    scene.gerbe(scene.positionJeu(r.jeu), 0xe3c577, r.multiplicateur >= 5 ? 300 : 120);
-  } else effet('secousse');
+  if (r.gagne) celebrer(scene, r);
+  else effet('secousse');
 }
 
 const CARTE_GAGNANTE = 40;

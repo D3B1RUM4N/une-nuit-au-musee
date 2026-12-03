@@ -31,6 +31,8 @@ export function ouvrirPanneau(html: string, lateral = false): void {
   p.innerHTML = html;
   p.hidden = false;
   p.classList.toggle('lateral', lateral);
+  p.classList.remove('etroit');
+  delete p.dataset.niveau;
   p.querySelector('[data-fermer]')?.addEventListener('click', fermerPanneau);
   p.querySelector<HTMLElement>('button, input')?.focus();
 }
@@ -53,12 +55,12 @@ export const panneauLateralOuvert = () => panneauOuvert() && $('#panneau').class
 export function panneauSouvenir(id: string): void {
   const s = etat.catalogue.find((x) => x.id === id);
   if (!s || !etat.partie?.musee.includes(id)) {
-    ouvrirPanneau(`<h2>Emplacement vide</h2><p>Ce souvenir n'a pas encore été retrouvé. Ouvre des caisses au comptoir.</p>${boutonFermer}`);
+    ouvrirPanneau(`<h2>Emplacement vide</h2><p>Ce souvenir n'a pas encore été retrouvé. Ouvre des caisses au comptoir.</p>${boutonFermer}`, true);
     return;
   }
   ouvrirPanneau(`<h2>${echapper(s.titre)}</h2><p class="r-${s.rarete}">${RARETE_NOM[s.rarete]} — ${s.valeur} neurones — ${s.annee}</p>
     ${s.image ? `<img src="/${echapper(s.image)}" alt="" style="display:block;margin:auto;max-width:100%;max-height:42vh">` : ''}
-    <p>${echapper(s.description)}</p>${boutonFermer}`);
+    <p>${echapper(s.description)}</p>${boutonFermer}`, true);
   const image = document.querySelector<HTMLImageElement>('#panneau img');
   image?.addEventListener('error', () => image.remove());
 }
@@ -90,8 +92,14 @@ export function panneauJeu(jeu: NomJeu, miser: (pari: Pari) => void): void {
   if (!p) return;
   const possedes = etat.catalogue.filter((s) => p.musee.includes(s.id));
   ouvrirPanneau(`<h2>${NOMS_JEUX[jeu]}</h2>
-    <label for="mise">Mise en neurones (min ${p.miseMin}, max ${p.miseMax})</label>
-    <input id="mise" type="number" min="0" max="${Math.min(p.neurones, p.miseMax)}" value="${p.faillite ? 0 : Math.min(p.neurones, 50)}">
+    <div class="mise">
+      <div class="mise-tete"><label for="mise">Ta mise</label><input id="mise" type="number" min="0" max="${Math.min(p.neurones, p.miseMax)}" value="${p.faillite ? 0 : Math.min(p.neurones, 50)}"><span>neurones</span></div>
+      <input id="mise-curseur" type="range" min="0" max="${Math.min(p.neurones, p.miseMax)}" step="5" value="${p.faillite ? 0 : Math.min(p.neurones, 50)}" aria-label="Mise">
+      <div class="jetons">${[10, 50, 100, 250, 500].map((v) => `<button type="button" class="jeton" data-jeton="${v}">+${v}</button>`).join('')}<button type="button" class="jeton tapis" data-jeton="max">Tapis</button><button type="button" class="jeton raz" data-jeton="0">0</button></div>
+      <div class="potentiel"><div class="jauge"><span></span></div>
+        <p><span id="mise-niveau">Prudent</span> · gain possible jusqu'à <b id="mise-gain">0</b> neurones</p>
+        <small>min ${p.miseMin}, max ${p.miseMax} · plus tu mises, plus le gain peut être gros</small></div>
+    </div>
     ${jeu === 'roulette' ? `<label>Couleur</label><div class="actions">
       <label><input type="radio" name="couleur" value="rouge" checked> Rouge</label>
       <label><input type="radio" name="couleur" value="noir"> Noir</label></div>` : ''}
@@ -100,6 +108,48 @@ export function panneauJeu(jeu: NomJeu, miser: (pari: Pari) => void): void {
     <p id="res-jeu" class="resultat" aria-live="polite"></p>
     <div class="actions"><button class="principal" id="btn-miser">Jouer</button><button data-fermer>Fermer</button></div>`, true);
   $('#btn-miser').addEventListener('click', () => miser(lirePari()));
+  brancherMise(jeu);
+}
+
+/** Multiplicateur maximal de chaque jeu (identique aux réglages du serveur). */
+const GAIN_MAX: Record<NomJeu, number> = { roulette: 2, roue: 5, machine: 100, grattage: 20 };
+const NIVEAUX = ['Prudent', 'Audacieux', 'Gros joueur', 'Flambeur', 'TAPIS'];
+
+/** Niveau de 0 à 4 d'une mise totale, d'après la mise maximale. */
+export function niveauMise(total: number, max: number): number {
+  const r = total / Math.max(1, max);
+  return r >= 0.95 ? 4 : r >= 0.5 ? 3 : r >= 0.25 ? 2 : r >= 0.1 ? 1 : 0;
+}
+
+function brancherMise(jeu: NomJeu): void {
+  const champ = $<HTMLInputElement>('#mise');
+  const curseur = $<HTMLInputElement>('#mise-curseur');
+  const panneau = $('#panneau');
+  const majAffichage = () => {
+    const p = etat.partie;
+    if (!p) return;
+    const souvenirs = [...document.querySelectorAll<HTMLInputElement>('.souvenirs input:checked')]
+      .reduce((t, i) => t + (etat.catalogue.find((s) => s.id === i.value)?.valeur ?? 0), 0);
+    const total = Number(champ.value || 0) + souvenirs;
+    const niveau = niveauMise(total, p.miseMax);
+    $('#mise-gain').textContent = (total * GAIN_MAX[jeu]).toLocaleString('fr-FR');
+    $('#mise-niveau').textContent = NIVEAUX[niveau]! + (souvenirs ? ` (+${souvenirs} en souvenirs)` : '');
+    $<HTMLElement>('.jauge span').style.width = `${Math.min(100, (total / p.miseMax) * 100)}%`;
+    panneau.dataset.niveau = String(niveau);
+  };
+  const regler = (v: number) => {
+    const max = Number(champ.max);
+    champ.value = curseur.value = String(Math.max(0, Math.min(max, Math.round(v))));
+    majAffichage();
+  };
+  champ.addEventListener('input', () => { curseur.value = champ.value; majAffichage(); });
+  curseur.addEventListener('input', () => { champ.value = curseur.value; majAffichage(); });
+  surClic('[data-jeton]', (b) => {
+    const v = b.dataset.jeton!;
+    regler(v === 'max' ? Number(champ.max) : v === '0' ? 0 : Number(champ.value || 0) + Number(v));
+  });
+  document.querySelectorAll('.souvenirs input').forEach((i) => i.addEventListener('change', majAffichage));
+  majAffichage();
 }
 
 /** Après un pari, le champ de mise suit le nouveau solde. */
@@ -109,6 +159,12 @@ export function majMise(p: EtatPartie): void {
   const max = Math.min(p.neurones, p.miseMax);
   champ.max = String(max);
   if (Number(champ.value) > max) champ.value = String(max);
+  const curseur = document.querySelector<HTMLInputElement>('#mise-curseur');
+  if (curseur) {
+    curseur.max = String(max);
+    curseur.value = champ.value;
+  }
+  champ.dispatchEvent(new Event('input'));
   // Les souvenirs perdus ou rendus ne doivent plus être proposés à tort.
   document.querySelectorAll<HTMLInputElement>('.souvenirs input').forEach((i) => {
     if (!p.musee.includes(i.value)) i.closest('label')?.remove();
@@ -129,9 +185,14 @@ export function panneauFaillite(p: EtatPartie, actions: { jouer: (jeu: NomJeu) =
 
 export function panneauMusee(musee: readonly string[], catalogue: readonly Souvenir[]): void {
   const possedes = catalogue.filter((s) => musee.includes(s.id));
-  ouvrirPanneau(`<h2>Mon musée (${possedes.length}/${catalogue.length})</h2>
-    ${possedes.length ? `<ul>${possedes.map((s) => `<li><button data-souvenir="${s.id}" class="discret">${echapper(s.titre)}</button> <span class="r-${s.rarete}">${RARETE_NOM[s.rarete]}</span>, ${s.valeur}</li>`).join('')}</ul>` : "<p>Aucun souvenir pour l'instant.</p>"}
-    ${boutonFermer}`);
+  const valeur = possedes.reduce((t, s) => t + s.valeur, 0);
+  ouvrirPanneau(`<h2>Mon musée</h2>
+    <p class="progression-musee"><b>${possedes.length}</b> / ${catalogue.length} souvenirs · valeur ${valeur} neurones</p>
+    <div class="jauge"><span style="width:${(possedes.length / catalogue.length) * 100}%"></span></div>
+    <p class="petit">Clique un tableau sur le mur pour le voir de près.</p>
+    ${possedes.length ? `<ul class="liste-musee">${possedes.map((s) => `<li><button data-souvenir="${s.id}" class="discret"><span class="r-${s.rarete}">●</span> ${echapper(s.titre)}</button></li>`).join('')}</ul>` : "<p>Aucun souvenir pour l'instant : le mur attend.</p>"}
+    ${boutonFermer}`, true);
+  $('#panneau').classList.add('etroit');
   surClic('[data-souvenir]', (b) => panneauSouvenir(b.dataset.souvenir!));
 }
 

@@ -8,6 +8,7 @@ import { creerRng } from './rng.ts';
 export const TRUCAGES = [
   "La bande qui défile à l'ouverture d'une caisse est décorative : le souvenir est tiré avant qu'elle démarre. Le légendaire qui s'arrête juste à côté du repère y est placé exprès, à chaque fois, pour te donner l'impression d'être passé tout près.",
   "Le dernier rouleau de la machine traîne quand deux symboles sont déjà alignés : ce « presque gagné » n'augmente en rien tes chances au tour suivant.",
+  "La jauge de mise promet un gain toujours plus gros : c'est vrai pour le montant, mais tes chances de gagner restent exactement les mêmes. Miser plus, c'est surtout perdre plus vite.",
   'Les lumières, la pluie d\'or et la musique saluent chaque gain, même petit, jamais les pertes : ta mémoire retient surtout les victoires.',
 ];
 
