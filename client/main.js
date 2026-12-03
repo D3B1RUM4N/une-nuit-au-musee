@@ -498,7 +498,24 @@ async function miser(jeu) {
   const btn = $('#btn-miser'); if (btn) btn.disabled = false;
 }
 
+// Mise en scène de fin dans la 3D avant le bilan.
+async function sceneDeFin(fin) {
+  if (fin === 'victoire') {
+    for (const t of tableaux.values()) gerbe(t.groupe.position.clone().add(new THREE.Vector3(0, 0, 0.4)), RARETE_COULEUR[t.s.rarete], 40);
+    jingle(); setTimeout(jingle, 500);
+  } else if (fin === 'defaite') {
+    // Le musée s'éteint.
+    for (let i = 0; i <= 20; i++) {
+      lumiere.intensity = 40 * (1 - i / 20); lumiere2.intensity = 30 * (1 - i / 20);
+      await attendre(60);
+    }
+    bip(110, 0.6, 'sawtooth', 0.05);
+  }
+  await attendre(fin === 'abandon' ? 0 : 1200);
+}
+
 async function afficherFin() {
+  await sceneDeFin(etat.partie.fin);
   const r = await api(`/p/${etat.partie.id}/fin`);
   const b = r.bilan.resume; const v = r.verite;
   const titre = { victoire: 'Musée complet !', defaite: 'Tout est perdu', abandon: 'Tu as arrêté' }[b.fin];
