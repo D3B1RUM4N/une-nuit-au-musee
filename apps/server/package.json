@@ -1,0 +1,27 @@
+{
+  "name": "@musee/server",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch --env-file-if-exists=../../.env src/main.ts",
+    "start": "tsx --env-file-if-exists=../../.env src/main.ts",
+    "test": "vitest run",
+    "typecheck": "tsc -p .",
+    "valider-souvenirs": "tsx scripts/valider-souvenirs.ts",
+    "simuler": "tsx scripts/simuler.ts"
+  },
+  "dependencies": {
+    "@fastify/formbody": "^9.0.2",
+    "@fastify/static": "^11.0.0",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@musee/shared": "workspace:*",
+    "fastify": "^5.12.8",
+    "tsx": "^4.23.15",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "vitest": "^5.1.2"
+  }
+}

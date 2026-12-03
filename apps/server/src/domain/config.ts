@@ -1,0 +1,39 @@
+import type { Rarete, TypeCaisse } from '@musee/shared';
+
+export interface ConfigCaisse {
+  nom: string;
+  prix: number;
+  /** Nombre de souvenirs par caisse. */
+  quantite: number;
+  /** Poids de tirage par rareté (pas forcément sur 100). */
+  poids: Record<Rarete, number>;
+}
+
+export interface ConfigEconomie {
+  capitalInitial: number;
+  miseMin: number;
+  miseMax: number;
+  remboursementDoublon: number;
+  /** Plafond du remboursement d'un doublon : part du prix payé pour ce souvenir. */
+  plafondRemboursement: number;
+  /** Après ce nombre de doublons d'affilée, la caisse suivante donne un souvenir manquant. */
+  garantieAntiDoublons: number;
+  dureePartieMaxMs: number;
+  caisses: Record<TypeCaisse, ConfigCaisse>;
+}
+
+/** Réglages d'économie. À ajuster avec `pnpm simuler` (voir HANDOFF.md). */
+export const CONFIG: ConfigEconomie = {
+  capitalInitial: 2200,
+  miseMin: 10,
+  miseMax: 1000,
+  remboursementDoublon: 0.5,
+  plafondRemboursement: 0.5,
+  garantieAntiDoublons: 1,
+  dureePartieMaxMs: 2 * 60 * 60 * 1000,
+  caisses: {
+    bronze: { nom: 'Caisse Bronze', prix: 35, quantite: 1, poids: { commun: 78, rare: 18, epique: 4, legendaire: 0 } },
+    argent: { nom: 'Caisse Argent', prix: 100, quantite: 3, poids: { commun: 45, rare: 40, epique: 13, legendaire: 2 } },
+    or: { nom: 'Caisse Or', prix: 240, quantite: 6, poids: { commun: 15, rare: 40, epique: 35, legendaire: 10 } },
+  },
+};

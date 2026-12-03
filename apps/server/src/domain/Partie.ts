@@ -1,0 +1,304 @@
+import { RARETES, type EtatPartie, type Fin, type NomJeu, type ResumePartie, type Souvenir, type TypeCaisse } from '@musee/shared';
+import type { ConfigCaisse, ConfigEconomie } from './config.ts';
+import { ErreurJeu } from './erreurs.ts';
+import type { ParamsMiniJeu } from './minijeux/MiniJeu.ts';
+import type { RegistreMiniJeux } from './minijeux/registre.ts';
+import { choisir, tirerPondere, type Rng } from './rng.ts';
+
+export type TypeEvenement =
+  | 'caisse' | 'caisse_rare' | 'doublon' | 'gain' | 'gros_gain' | 'perte' | 'presque'
+  | 'souvenir_perdu' | 'faillite' | 'victoire' | 'defaite' | 'abandon';
+
+export interface Evenement {
+  type: TypeEvenement;
+  [cle: string]: unknown;
+}
+
+export interface TirageDomaine {
+  souvenir: Souvenir;
+  doublon: boolean;
+  remboursement: number;
+  garanti: boolean;
+}
+
+export interface ResultatCaisseDomaine {
+  caisse: TypeCaisse;
+  souvenir: Souvenir;
+  doublon: boolean;
+  remboursement: number;
+  tirages: TirageDomaine[];
+  defilement: string[];
+  evenements: Evenement[];
+}
+
+export interface ResultatJeuDomaine {
+  jeu: NomJeu;
+  mise: number;
+  souvenirs: string[];
+  total: number;
+  multiplicateur: number;
+  gain: number;
+  net: number;
+  gagne: boolean;
+  presque: boolean;
+  details: Record<string, unknown>;
+  recuperes: string[];
+  perdus: string[];
+  evenements: Evenement[];
+}
+
+interface Telemetrie {
+  paris: number;
+  caisses: number;
+  neuronesMises: number;
+  neuronesDepensesCaisses: number;
+  gainsTotaux: number;
+  ratiosRisque: number[];
+  acharnement: number;
+  souvenirsMises: number;
+  souvenirsPerdus: number;
+  faillites: number;
+  dernierPari: { total: number; gagne: boolean } | null;
+}
+
+export interface DependancesPartie {
+  id: string;
+  catalogue: readonly Souvenir[];
+  config: ConfigEconomie;
+  jeux: RegistreMiniJeux;
+  rng: Rng;
+  maintenant?: () => number;
+}
+
+/** Une partie : état du joueur et règles qui le font évoluer. Aucune E/S. */
+export class Partie {
+  readonly id: string;
+  readonly debut: number;
+  neurones: number;
+  fin: Fin | null = null;
+  finA: number | null = null;
+  readonly musee = new Set<string>();
+  private doublonsDAffilee = 0;
+  private telemetrie: Telemetrie = {
+    paris: 0, caisses: 0, neuronesMises: 0, neuronesDepensesCaisses: 0, gainsTotaux: 0, ratiosRisque: [],
+    acharnement: 0, souvenirsMises: 0, souvenirsPerdus: 0, faillites: 0, dernierPari: null,
+  };
+  private readonly catalogue: readonly Souvenir[];
+  private readonly config: ConfigEconomie;
+  private readonly jeux: RegistreMiniJeux;
+  private readonly rng: Rng;
+  private readonly maintenant: () => number;
+
+  constructor(d: DependancesPartie) {
+    this.id = d.id;
+    this.catalogue = d.catalogue;
+    this.config = d.config;
+    this.jeux = d.jeux;
+    this.rng = d.rng;
+    this.maintenant = d.maintenant ?? Date.now;
+    this.debut = this.maintenant();
+    this.neurones = d.config.capitalInitial;
+  }
+
+  private souvenir(id: string): Souvenir {
+    const s = this.catalogue.find((x) => x.id === id);
+    if (!s) throw new ErreurJeu(`Souvenir inconnu : ${id}.`);
+    return s;
+  }
+
+  private verifierEnCours(): void {
+    if (this.fin) throw new ErreurJeu(`La partie est terminée (${this.fin}).`, 'partie_finie');
+  }
+
+  private verifierFin(evenements: Evenement[]): void {
+    if (this.musee.size === this.catalogue.length) this.fin = 'victoire';
+    else if (this.neurones < this.config.miseMin && this.musee.size === 0) this.fin = 'defaite';
+    else if (this.neurones < this.config.miseMin) {
+      this.telemetrie.faillites++;
+      evenements.push({ type: 'faillite' });
+    }
+    if (this.fin) {
+      this.finA = this.maintenant();
+      evenements.push({ type: this.fin });
+    }
+  }
+
+  // ---------- Caisses ----------
+
+  ouvrirCaisse(type: TypeCaisse): ResultatCaisseDomaine {
+    this.verifierEnCours();
+    const caisse = this.config.caisses[type];
+    if (this.neurones < caisse.prix) {
+      throw new ErreurJeu(`Il faut ${caisse.prix} neurones (tu en as ${this.neurones}).`, 'solde_insuffisant');
+    }
+    this.neurones -= caisse.prix;
+    this.telemetrie.caisses++;
+    this.telemetrie.neuronesDepensesCaisses += caisse.prix;
+
+    const defilement = Array.from({ length: 12 }, () => choisir(this.rng, this.catalogue).id);
+    const evenements: Evenement[] = [];
+    const tirages = Array.from({ length: caisse.quantite }, () => this.tirer(caisse, evenements));
+    this.verifierFin(evenements);
+
+    // Mis en avant : le plus rare des nouveaux souvenirs.
+    const rang = (t: TirageDomaine) => (t.doublon ? -1 : RARETES.indexOf(t.souvenir.rarete));
+    const meilleur = [...tirages].sort((a, b) => rang(b) - rang(a))[0]!;
+    return {
+      caisse: type,
+      souvenir: meilleur.souvenir,
+      doublon: tirages.every((t) => t.doublon),
+      remboursement: tirages.reduce((s, t) => s + t.remboursement, 0),
+      tirages,
+      defilement,
+      evenements,
+    };
+  }
+
+  private tirer(caisse: ConfigCaisse, evenements: Evenement[]): TirageDomaine {
+    const manquants = this.catalogue.filter((s) => !this.musee.has(s.id));
+    let souvenir: Souvenir;
+    let garanti = false;
+    if (this.doublonsDAffilee >= this.config.garantieAntiDoublons && manquants.length) {
+      // Garantie anti-doublons : tirage parmi les manquants, selon les poids de la caisse.
+      const poids: Partial<Record<(typeof RARETES)[number], number>> = {};
+      for (const r of RARETES) if (caisse.poids[r] > 0 && manquants.some((s) => s.rarete === r)) poids[r] = caisse.poids[r];
+      const rarete = Object.keys(poids).length ? tirerPondere(this.rng, poids) : null;
+      souvenir = choisir(this.rng, rarete ? manquants.filter((s) => s.rarete === rarete) : manquants);
+      garanti = true;
+    } else {
+      const rarete = tirerPondere(this.rng, caisse.poids);
+      souvenir = choisir(this.rng, this.catalogue.filter((s) => s.rarete === rarete));
+    }
+
+    if (this.musee.has(souvenir.id)) {
+      // 50 % de la valeur, plafonné : sinon les caisses de doublons rapporteraient des neurones.
+      const plafond = (caisse.prix / caisse.quantite) * this.config.plafondRemboursement;
+      const remboursement = Math.floor(Math.min(souvenir.valeur * this.config.remboursementDoublon, plafond));
+      this.neurones += remboursement;
+      this.doublonsDAffilee++;
+      evenements.push({ type: 'doublon', souvenir: souvenir.id, remboursement });
+      return { souvenir, doublon: true, remboursement, garanti };
+    }
+    this.musee.add(souvenir.id);
+    this.doublonsDAffilee = 0;
+    const rare = souvenir.rarete === 'epique' || souvenir.rarete === 'legendaire';
+    evenements.push({ type: rare ? 'caisse_rare' : 'caisse', souvenir: souvenir.id });
+    return { souvenir, doublon: false, remboursement: 0, garanti };
+  }
+
+  // ---------- Mini-jeux (mise mixte neurones + souvenirs) ----------
+
+  jouer(nom: NomJeu, mise: number, idsSouvenirs: string[], params: ParamsMiniJeu): ResultatJeuDomaine {
+    this.verifierEnCours();
+    const jeu = this.jeux.get(nom);
+    const { config, telemetrie } = this;
+    if (!Number.isInteger(mise) || mise < 0) throw new ErreurJeu('La mise doit être un entier positif.');
+    if (mise > this.neurones) throw new ErreurJeu(`Tu n'as que ${this.neurones} neurones.`, 'solde_insuffisant');
+    if (mise > config.miseMax) throw new ErreurJeu(`Mise maximale : ${config.miseMax} neurones.`);
+
+    const ids = [...new Set(idsSouvenirs)];
+    const mises = ids.map((id) => {
+      if (!this.musee.has(id)) throw new ErreurJeu(`Le souvenir « ${id} » n'est pas dans ton musée.`);
+      return this.souvenir(id);
+    });
+    const valeurSouvenirs = mises.reduce((t, s) => t + s.valeur, 0);
+    const total = mise + valeurSouvenirs;
+    if (total < config.miseMin) throw new ErreurJeu(`Mise minimale : ${config.miseMin} neurones (neurones + souvenirs).`, 'mise_trop_faible');
+
+    // Résolution d'abord (un paramètre invalide ne doit rien modifier).
+    const resultat = jeu.resoudre(this.rng, params);
+
+    const soldeAvant = this.neurones;
+    telemetrie.paris++;
+    telemetrie.neuronesMises += mise;
+    telemetrie.souvenirsMises += mises.length;
+    telemetrie.ratiosRisque.push(total / Math.max(1, soldeAvant + valeurSouvenirs));
+    const precedent = telemetrie.dernierPari;
+    if (precedent && !precedent.gagne && total > precedent.total) telemetrie.acharnement++;
+
+    // Les souvenirs misés sont convertis en neurones ; on les rachète après le jeu si possible.
+    for (const s of mises) this.musee.delete(s.id);
+    const gain = Math.floor(total * resultat.multiplicateur);
+    this.neurones = this.neurones - mise + gain;
+    telemetrie.gainsTotaux += gain;
+    const recuperes: string[] = [];
+    const perdus: string[] = [];
+    for (const s of mises) {
+      if (this.neurones >= s.valeur) {
+        this.neurones -= s.valeur;
+        this.musee.add(s.id);
+        recuperes.push(s.id);
+      } else {
+        perdus.push(s.id);
+        telemetrie.souvenirsPerdus++;
+      }
+    }
+
+    const gagne = gain > total;
+    telemetrie.dernierPari = { total, gagne };
+    const evenements: Evenement[] = [
+      { type: gain >= total * 5 ? 'gros_gain' : gagne ? 'gain' : resultat.presque ? 'presque' : 'perte', jeu: nom, total, gain },
+      ...perdus.map((id): Evenement => ({ type: 'souvenir_perdu', souvenir: id })),
+    ];
+    this.verifierFin(evenements);
+    return {
+      jeu: nom, mise, souvenirs: ids, total, multiplicateur: resultat.multiplicateur, gain,
+      net: this.neurones - soldeAvant, gagne, presque: resultat.presque, details: resultat.details,
+      recuperes, perdus, evenements,
+    };
+  }
+
+  arreter(): Evenement[] {
+    this.verifierEnCours();
+    this.fin = 'abandon';
+    this.finA = this.maintenant();
+    return [{ type: 'abandon' }];
+  }
+
+  // ---------- Vues ----------
+
+  etat(): EtatPartie {
+    return {
+      id: this.id,
+      neurones: this.neurones,
+      musee: [...this.musee],
+      progression: { obtenus: this.musee.size, total: this.catalogue.length },
+      valeurMusee: [...this.musee].reduce((t, id) => t + this.souvenir(id).valeur, 0),
+      fin: this.fin,
+      faillite: !this.fin && this.neurones < this.config.miseMin,
+      miseMin: this.config.miseMin,
+      miseMax: this.config.miseMax,
+    };
+  }
+
+  resume(): ResumePartie {
+    const t = this.telemetrie;
+    const moyenne = t.ratiosRisque.length ? t.ratiosRisque.reduce((a, b) => a + b, 0) / t.ratiosRisque.length : 0;
+    return {
+      fin: this.fin,
+      dureeSecondes: Math.round(((this.finA ?? this.maintenant()) - this.debut) / 1000),
+      paris: t.paris, caisses: t.caisses, neuronesMises: t.neuronesMises,
+      neuronesDepensesCaisses: t.neuronesDepensesCaisses, gainsTotaux: t.gainsTotaux,
+      tauxPriseDeRisque: Math.round(moyenne * 100), acharnement: t.acharnement,
+      souvenirsMises: t.souvenirsMises, souvenirsPerdus: t.souvenirsPerdus, faillites: t.faillites,
+      soldeFinal: this.neurones, souvenirs: this.musee.size, totalSouvenirs: this.catalogue.length,
+      abandonVolontaire: this.fin === 'abandon',
+    };
+  }
+
+  /** RGPD : efface le détail de la télémétrie une fois le bilan calculé. */
+  effacerTelemetrie(): void {
+    this.telemetrie.ratiosRisque = [];
+    this.telemetrie.dernierPari = null;
+  }
+
+  /** Pour les tests et la simulation uniquement. */
+  ajouterAuMusee(id: string): void {
+    this.souvenir(id);
+    this.musee.add(id);
+  }
+
+  get faillites(): number {
+    return this.telemetrie.faillites;
+  }
+}

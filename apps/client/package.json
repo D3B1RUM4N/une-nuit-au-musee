@@ -1,0 +1,20 @@
+{
+  "name": "@musee/client",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "test": "echo 'client : testé dans le navigateur (voir HANDOFF)'",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@musee/shared": "workspace:*",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.187.0",
+    "vite": "^8.4.1"
+  }
+}
