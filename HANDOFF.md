@@ -4,10 +4,11 @@
 
 ## Où on en est : migration TypeScript + Fastify TERMINÉE côté code (branche `dev`)
 
-`main` contient encore l'ancienne version JS, fonctionnelle et déployée.
-**Bloquant avant fusion dans `main`** : adapter le workflow et le `Dockerfile` à
-pnpm (humain de l'équipe, voir `docs/deploiement-pnpm.md`). `main` a été fusionnée
-dans `dev` (workflow et Dockerfile de l'équipe compris).
+Workflow et `Dockerfile` adaptés à pnpm par Matthieu ; `dev` fusionnée dans `main`.
+
+**À régler (humain)** : l'étape « Webhook de déploiement » échouait sur `main`
+avant la fusion (`curl: option : blank argument`) : vérifier les secrets GitHub
+`DEPLOY_WEBHOOK_URL` et `DEPLOY_WEBHOOK_TOKEN`.
 
 Décisions de l'équipe : TypeScript partout, Fastify, découpage SOLID,
 monorepo pnpm (apps/server, apps/client, packages/shared).
@@ -45,9 +46,9 @@ monorepo pnpm (apps/server, apps/client, packages/shared).
 
 ### RESTE À FAIRE
 
-1. Humain : workflow + Dockerfile (`docs/deploiement-pnpm.md`), puis fusion dans `main`.
+1. Humain : secrets du webhook, puis vérifier le site déployé.
 2. `pnpm lint` échoue : pas de `eslint.config.js` (il faudra `typescript-eslint`).
-3. Vérifier `pnpm build` / `pnpm start` sur un Ubuntu propre et l'image Docker.
+3. Vérifier `pnpm build` / `pnpm start` sur un Ubuntu propre.
 4. Bundle client de 567 Ko (Three.js) : découpage possible.
 5. Rendu mobile, essai avec une vraie clé API, CSP stricte (plus d'import map).
 
