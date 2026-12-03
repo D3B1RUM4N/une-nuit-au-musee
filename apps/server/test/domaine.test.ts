@@ -1,3 +1,4 @@
+import { DepotPartiesMemoire } from '../src/infrastructure/DepotPartiesMemoire.ts';
 import { describe, expect, it } from 'vitest';
 import { join } from 'node:path';
 import { CONFIG, type ConfigEconomie } from '../src/domain/config.ts';
@@ -114,5 +115,15 @@ describe('Écran de vérité', () => {
   it('tous les jeux ont une espérance négative', () => {
     const v = calculerVerite(catalogue, CONFIG, jeux);
     for (const r of Object.values(v.retourAuJoueur)) expect(r).toBeLessThan(100);
+  });
+});
+
+describe('dépôt mémoire', () => {
+  it('borne le nombre de parties en retirant la plus ancienne', () => {
+    const depot = new DepotPartiesMemoire(1000, 2);
+    const [a, b, c] = [1, 2, 3].map(() => depot.creer((id) => ({ id, debut: Date.now() }) as Partie));
+    expect(depot.trouver(a!.id)).toBeNull();
+    expect(depot.trouver(b!.id)).toBe(b);
+    expect(depot.trouver(c!.id)).toBe(c);
   });
 });

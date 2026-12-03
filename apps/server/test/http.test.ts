@@ -61,6 +61,7 @@ describe('client compilé', () => {
       const r = await avecClient.inject({ url, headers: { accept: 'text/html' } });
       expect(r.statusCode).toBe(200);
       expect(r.body).toContain('data-website-id="abc"');
+      expect(r.headers['content-security-policy']).toContain("script-src 'self' https://u.exemple;");
     }
     const js = await avecClient.inject({ url: '/assets/app-abc.js', headers: { 'accept-encoding': 'gzip' } });
     expect(js.headers['content-encoding']).toBe('gzip');

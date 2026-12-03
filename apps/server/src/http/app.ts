@@ -27,11 +27,29 @@ const ENTETES = {
   'x-frame-options': 'SAMEORIGIN',
 };
 
+/** Tout vient de notre serveur ; seule exception possible : l'instance Umami configurée. */
+function politiqueContenu(scriptUmami: string | undefined): string {
+  const umami = scriptUmami && URL.canParse(scriptUmami) ? ` ${new URL(scriptUmami).origin}` : '';
+  return [
+    "default-src 'self'",
+    `script-src 'self'${umami}`,
+    `connect-src 'self'${umami}`,
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data:",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'self'",
+  ].join('; ');
+}
+
 export async function construireApp(c: Conteneur, o: OptionsApp): Promise<FastifyInstance> {
   const app = Fastify({ logger: o.journal ?? false, trustProxy: true });
 
+  const csp = politiqueContenu(o.umami?.script);
   app.addHook('onSend', async (req, reply) => {
     reply.headers(ENTETES);
+    reply.header('content-security-policy', csp);
     // Les fichiers de /assets/ portent une empreinte dans leur nom : cache sans limite.
     if (req.url.startsWith('/assets/') && reply.statusCode < 400) reply.header('cache-control', 'public, max-age=31536000, immutable');
   });
