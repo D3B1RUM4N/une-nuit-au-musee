@@ -127,3 +127,19 @@ describe('dépôt mémoire', () => {
     expect(depot.trouver(c!.id)).toBe(c);
   });
 });
+
+describe('catalogue des souvenirs', () => {
+  it('compte 40 souvenirs uniques, plus précieux quand ils sont plus rares', () => {
+    expect(new Set(catalogue.map((s) => s.id)).size).toBe(40);
+    const valeurs = (r: string) => catalogue.filter((s) => s.rarete === r).map((s) => s.valeur);
+    const ordre = ['commun', 'rare', 'epique', 'legendaire'];
+    for (let i = 1; i < ordre.length; i++) expect(Math.min(...valeurs(ordre[i]!))).toBeGreaterThan(Math.max(...valeurs(ordre[i - 1]!)));
+  });
+
+  it("l'écran de vérité utilise la valeur moyenne de chaque rareté", () => {
+    const deux = [10, 30].map((valeur, i) => ({ ...catalogue[0]!, id: `s-${i}`, rarete: 'commun' as const, valeur }));
+    const caisse = { nom: 'x', prix: 1, quantite: 1, poids: { commun: 1, rare: 0, epique: 0, legendaire: 0 } };
+    const v = calculerVerite(deux, { ...CONFIG, caisses: { bronze: caisse, argent: caisse, or: caisse } }, jeux);
+    expect(v.caisses[0]!.valeurMoyenne).toBe(20);
+  });
+});

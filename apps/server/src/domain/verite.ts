@@ -8,7 +8,11 @@ export const AIDE = 'Joueurs Info Service : 09 74 75 13 13, 7j/7 de 8h à 2h, an
 
 /** Écran de vérité : probabilités et espérances réelles, calculées depuis les réglages. */
 export function calculerVerite(catalogue: readonly Souvenir[], config: ConfigEconomie, jeux: RegistreMiniJeux): Verite {
-  const valeurDe = (r: (typeof RARETES)[number]) => catalogue.find((s) => s.rarete === r)?.valeur ?? 0;
+  // Les souvenirs d'une même rareté n'ont pas tous la même valeur : on prend la moyenne.
+  const valeurDe = (r: (typeof RARETES)[number]) => {
+    const liste = catalogue.filter((s) => s.rarete === r);
+    return liste.length ? liste.reduce((t, s) => t + s.valeur, 0) / liste.length : 0;
+  };
   const caisses = TYPES_CAISSE.map((type) => {
     const c = config.caisses[type];
     const somme = RARETES.reduce((t, r) => t + c.poids[r], 0);
