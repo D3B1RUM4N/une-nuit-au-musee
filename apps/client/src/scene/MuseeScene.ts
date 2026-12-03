@@ -347,7 +347,7 @@ export class MuseeScene {
     }
     g.add(base, dessus, coffret);
     this.decor.anneau(0, 0.98, 0, 1.56, 0.02, g);
-    // Hologramme : anneaux dorés qui gravitent autour de « 2046 ».
+    // Hologramme : anneaux dorés qui gravitent autour de « 2046 » (placé au-dessus du mur).
     for (const [rayon, inclinaison] of [[1.0, 0.3], [1.15, -0.5], [1.3, 1.1]] as const) {
       const a = new THREE.Mesh(new THREE.TorusGeometry(rayon, 0.018, 8, 96), new THREE.MeshBasicMaterial({ color: 0xffd98a, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false }));
       a.rotation.set(inclinaison, inclinaison * 0.7, 0);
@@ -369,14 +369,10 @@ export class MuseeScene {
     annee.scale.set(1.6, 0.5, 1);
     annee.raycast = () => {};
     this.hologramme.add(annee);
-    this.hologramme.position.y = 5.2;
-    const faisceau = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.4, 0.8, 4, 32, 1, true),
-      new THREE.MeshBasicMaterial({ color: 0xffb04a, transparent: true, opacity: 0.12, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }),
-    );
-    faisceau.position.y = 3.2;
-    faisceau.raycast = () => {};
-    g.add(this.hologramme, faisceau);
+    // Au-dessus du mur des souvenirs, face au hall.
+    this.hologramme.position.copy(surCercle(0, 13, 11.1));
+    this.hologramme.scale.setScalar(1.25);
+    this.scene.add(this.hologramme);
     const e = etiquette('Comptoir des caisses', 0.36, 'Bronze · Argent · Or');
     e.position.set(0, 2.15, 1.3);
     this.enseignes.push(e);
@@ -732,7 +728,7 @@ export class MuseeScene {
   /** Bandes LED, lustres, projecteurs, paillettes. */
   private illuminer(): void {
     const d = this.decor;
-    for (const y of [2.15, 11.2]) d.anneau(0, y, 0, RAYON_SALLE - 0.35, 0.035);
+    for (const y of [1.65, 10.35]) d.anneau(0, y, 0, RAYON_SALLE - 0.35, 0.035);
     for (const x of [-7, 7]) for (const [rayon, y] of [[1.1, 13.4], [0.75, 13.85], [0.4, 14.25]] as const) d.anneau(x, y, -2, rayon);
     for (const [angle, couleur] of [[-50, 0xffd070], [-15, 0xff6a7a], [15, 0x7ab8ff], [50, 0xffd070]] as const) {
       const p = surCercle(angle, 4);
@@ -752,7 +748,7 @@ export class MuseeScene {
   creerTableaux(catalogue: readonly Souvenir[]): void {
     catalogue.forEach((s, i) => {
       const groupe = new THREE.Group();
-      groupe.position.copy(surCercle(-63 + (i % 10) * 14, RAYON_MUR, 9.6 - Math.floor(i / 10) * 2.1));
+      groupe.position.copy(surCercle(-63 + (i % 10) * 14, RAYON_MUR, 9.0 - Math.floor(i / 10) * 2.1));
       groupe.lookAt(0, groupe.position.y, 0);
       const cadre = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.94, 0.08), new THREE.MeshStandardMaterial({ color: 0x6b5530, metalness: 0.55, roughness: 0.35 }));
       const toile = new THREE.Mesh(new THREE.PlaneGeometry(1.38, 1.72), new THREE.MeshBasicMaterial({ map: this.textureTableau(s, false) }));
@@ -873,9 +869,9 @@ export class MuseeScene {
   // ---------- Caméra ----------
 
   private definirVues(): void {
-    this.vues.set('hall', { pos: new THREE.Vector3(0, 7.2, 12.5), cible: new THREE.Vector3(0, 2.6, -3.5) });
+    this.vues.set('hall', { pos: new THREE.Vector3(0, 6.6, 13), cible: new THREE.Vector3(0, 3.4, -3.5) });
     this.vues.set('caisses', { pos: new THREE.Vector3(-1.2, 4.2, 6.2), cible: new THREE.Vector3(1.3, 1.6, 0) });
-    this.vues.set('musee', { pos: new THREE.Vector3(0, 6.6, 6), cible: new THREE.Vector3(0, 6.4, -14) });
+    this.vues.set('musee', { pos: new THREE.Vector3(0, 6.6, 6), cible: new THREE.Vector3(0, 6.6, -14) });
     for (const jeu of ['roulette', 'roue', 'machine', 'grattage'] as const) {
       const station = surCercle(ANGLES[jeu], RAYON_JEUX);
       const dehors = station.clone().normalize();
