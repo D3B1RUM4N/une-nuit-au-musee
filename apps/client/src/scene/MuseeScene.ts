@@ -377,7 +377,16 @@ export class MuseeScene {
 
   private redimensionner(): void {
     this.renderer.setSize(innerWidth, innerHeight, false);
-    this.camera.aspect = innerWidth / innerHeight;
+    const aspect = innerWidth / innerHeight;
+    this.camera.aspect = aspect;
+    // En portrait : champ plus large et caméra reculée pour garder les machines visibles.
+    const recul = Math.max(0, 1 - aspect) * 16;
+    this.camera.fov = aspect < 1 ? 75 : 60;
+    this.camera.position.z = 9 + recul;
+    if (this.scene.fog instanceof THREE.Fog) {
+      this.scene.fog.near = 14 + recul;
+      this.scene.fog.far = 30 + recul;
+    }
     this.camera.updateProjectionMatrix();
   }
 }

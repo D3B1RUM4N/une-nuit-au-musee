@@ -71,10 +71,12 @@ function lancer(): void {
 }
 
 const touches = new Set<string>();
-addEventListener('pointermove', (e) => {
+function suivre(e: PointerEvent): void {
   const rect = canvas.getBoundingClientRect();
   raquette.x = ((e.clientX - rect.left) / rect.width) * W - raquette.l / 2;
-});
+}
+addEventListener('pointermove', suivre);
+addEventListener('pointerdown', suivre);
 addEventListener('keydown', (e) => {
   touches.add(e.key);
   if (e.key === ' ') { lancer(); e.preventDefault(); }
