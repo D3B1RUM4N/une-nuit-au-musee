@@ -138,6 +138,7 @@ export function verite(v: Verite): string {
     '', 'RETOUR AU JOUEUR : pour 100 neurones misés, en moyenne tu récupères',
     ...Object.entries(v.retourAuJoueur).map(([j, r]) => `  ${j.padEnd(10)} ${r} neurones`),
     'Plus tu joues longtemps, plus tu es sûr de perdre : la maison gagne toujours.',
+    '', 'LES TRUCAGES DE LA MISE EN SCÈNE', ...v.trucages.flatMap((t) => [`- ${t}`]),
     '', `Besoin d'en parler ? ${v.aide}`,
   ]);
 }

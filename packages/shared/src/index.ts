@@ -144,6 +144,8 @@ export const Verite = z.object({
   retourAuJoueur: z.record(NomJeu, z.number()),
   valeurCollection: z.number(),
   capitalInitial: z.number(),
+  /** Mises en scène trompeuses du jeu, révélées en fin de partie. */
+  trucages: z.array(z.string()),
   aide: z.string(),
 });
 

@@ -1,7 +1,7 @@
 // Animations des mini-jeux et mises en scène. Le résultat est déjà décidé par
 // le serveur : ici on ne fait que le dévoiler.
-import type { Fin, NomJeu, ResultatCaisse, ResultatJeu } from '@musee/shared';
-import { RARETE_COULEUR, RARETE_NOM, attendre, echapper, etat } from '../etat.ts';
+import type { Fin, NomJeu, ResultatCaisse, ResultatJeu, Souvenir } from '@musee/shared';
+import { $, RARETE_COULEUR, RARETE_NOM, attendre, echapper, etat } from '../etat.ts';
 import type { MuseeScene } from '../scene/MuseeScene.ts';
 import { bip, effet, jingle } from '../sons.ts';
 
@@ -87,14 +87,70 @@ export async function animerJeu(scene: MuseeScene, r: ResultatJeu, zone: HTMLEle
   } else effet('secousse');
 }
 
-export async function animerCaisse(scene: MuseeScene, r: ResultatCaisse, zone: HTMLElement): Promise<void> {
-  // Défilement façon roulette qui ralentit.
-  const noms = r.defilement.map((id) => etat.catalogue.find((s) => s.id === id)?.titre ?? id);
-  for (const [i, nom] of noms.entries()) {
-    zone.textContent = nom;
-    bip(400 + i * 40, 0.03);
-    await attendre(40 + i * i * 4);
+const CARTE_GAGNANTE = 40;
+
+function carte(s: Souvenir, classe = ''): string {
+  return `<div class="carte r-bord-${s.rarete} ${classe}">
+    ${s.image ? `<img src="/${echapper(s.image)}" alt="" loading="eager">` : ''}
+    <b>${echapper(s.titre)}</b><small>${RARETE_NOM[s.rarete]}</small></div>`;
+}
+
+/**
+ * Ouverture façon loot box : une bande de cartes défile sous un repère et ralentit
+ * jusqu'au souvenir tiré par le serveur. La bande est décorative, et truquée comme
+ * les vraies : un légendaire s'arrête presque toujours juste à côté du repère.
+ */
+async function bandeDefilante(r: ResultatCaisse): Promise<void> {
+  const ecran = $('#ouverture');
+  const parId = (id: string) => etat.catalogue.find((s) => s.id === id);
+  const decor = r.defilement.map(parId).filter((s): s is Souvenir => Boolean(s));
+  const legendaires = etat.catalogue.filter((s) => s.rarete === 'legendaire');
+  const cartes = Array.from({ length: CARTE_GAGNANTE + 6 }, (_, i) => decor[i % decor.length] ?? r.souvenir);
+  cartes[CARTE_GAGNANTE] = r.souvenir;
+  const frole = legendaires.find((s) => s.id !== r.souvenir.id);
+  if (frole) cartes[CARTE_GAGNANTE + (Math.random() < 0.5 ? 1 : -1)] = frole;
+  ecran.innerHTML = `<div class="fenetre"><div class="bande">${cartes.map((s, i) => carte(s, i === CARTE_GAGNANTE ? 'gagnante' : '')).join('')}</div><div class="repere"></div></div>
+    <div class="tirages"></div>`;
+  ecran.hidden = false;
+  const bande = ecran.querySelector<HTMLElement>('.bande')!;
+  const fenetre = ecran.querySelector<HTMLElement>('.fenetre')!.clientWidth;
+  const largeurCarte = bande.firstElementChild!.getBoundingClientRect().width;
+  const pas = largeurCarte + 8; // écart de la bande
+  // Arrêt au hasard dans la carte gagnante, parfois tout près du bord : suspense.
+  const arrivee = CARTE_GAGNANTE * pas + largeurCarte / 2 - fenetre / 2 + (Math.random() - 0.5) * largeurCarte * 0.8;
+  const duree = etat.calme ? 200 : 5200;
+  const t0 = performance.now();
+  let derniere = 0;
+  await new Promise<void>((ok) => {
+    const image = () => {
+      const t = Math.min(1, (performance.now() - t0) / duree);
+      const x = arrivee * (1 - (1 - t) ** 4);
+      bande.style.transform = `translateX(${-x}px)`;
+      const passee = Math.floor((x + fenetre / 2) / pas);
+      if (passee !== derniere) { derniere = passee; bip(900, 0.012, 'triangle'); }
+      if (t < 1) requestAnimationFrame(image);
+      else ok();
+    };
+    image();
+  });
+  ecran.querySelector('.gagnante')?.classList.add('revelee');
+  if (r.souvenir.rarete !== 'commun' && !r.doublon) effet('flash');
+  // Les autres souvenirs de la caisse se retournent un par un.
+  const zone = ecran.querySelector<HTMLElement>('.tirages')!;
+  if (r.tirages.length > 1) {
+    for (const t of r.tirages) {
+      zone.insertAdjacentHTML('beforeend', carte(t.souvenir, `retournee${t.doublon ? ' doublon' : ''}`));
+      bip(t.doublon ? 300 : 600 + 150 * ['commun', 'rare', 'epique', 'legendaire'].indexOf(t.souvenir.rarete), 0.05, 'triangle');
+      await attendre(etat.calme ? 0 : 260);
+    }
   }
+  await attendre(etat.calme ? 300 : 1800);
+  ecran.hidden = true;
+}
+
+export async function animerCaisse(scene: MuseeScene, r: ResultatCaisse, zone: HTMLElement): Promise<void> {
+  zone.textContent = 'Ouverture…';
+  await bandeDefilante(r);
   zone.innerHTML = r.tirages.map((t) => `<span class="r-${t.souvenir.rarete}">${echapper(t.souvenir.titre)} (${RARETE_NOM[t.souvenir.rarete]})</span>
     ${t.doublon ? `<small>doublon détruit : +${t.remboursement}</small>` : '<small>nouveau !</small>'}`).join('<br>');
   if (r.doublon) return;
@@ -103,7 +159,6 @@ export async function animerCaisse(scene: MuseeScene, r: ResultatCaisse, zone: H
   scene.gerbe(scene.positionComptoir.clone(), RARETE_COULEUR[s.rarete], s.rarete === 'legendaire' ? 300 : s.rarete === 'commun' ? 60 : 150);
   const tableau = scene.positionTableau(s.id);
   if (tableau) scene.gerbe(tableau, RARETE_COULEUR[s.rarete], 80);
-  if (s.rarete !== 'commun') effet('flash');
   if (s.rarete === 'epique' || s.rarete === 'legendaire') scene.feter();
 }
 

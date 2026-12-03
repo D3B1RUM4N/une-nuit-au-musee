@@ -90,6 +90,7 @@ Format initial, 40 souvenirs :
 
 - Catalogue de caisses réparties par paliers de rareté (coût croissant, probabilités de loot rare plus élevées).
 - Séquence d'ouverture addictive : défilement façon roulette des récompenses possibles, ralentissement progressif, flashs lumineux, effets de particules et montée sonore crescendo.
+- **[V5] Ouverture façon loot box :** une bande de cartes défile sous un repère et ralentit jusqu'au souvenir tiré ; pour les caisses Argent et Or, les autres cartes se retournent ensuite. La bande est décorative et truquée comme les vraies : un légendaire s'arrête presque toujours juste à côté du repère. L'écran de vérité révèle ce trucage, avec ceux de la machine et des effets de gain.
 - **[V4] Offres limitées :** caisses « exclusives » avec compte à rebours pour créer une fausse urgence.
   - **[V5] Pas encore fait.** Piste : une caisse « exclusive » à durée limitée au comptoir, dont l'écran de vérité révèle qu'elle a exactement les mêmes probabilités qu'une caisse normale.
 - (Le bonus quotidien a été retiré : le jeu n'a pas vocation à être rejoué le lendemain.)
