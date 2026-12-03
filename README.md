@@ -13,6 +13,9 @@ pnpm dev                   # développement : serveur + client Vite (port 5173)
 pnpm test && pnpm typecheck
 ```
 
+Avec `DATABASE_URL` (Postgres), les parties en cours survivent à un redémarrage ;
+sans elle, elles restent en mémoire. La table est créée automatiquement.
+
 Au terminal : `curl -sL http://localhost:3000`
 
 Voir `CLAUDE.md` (architecture, règles) et `HANDOFF.md` (état du travail).
