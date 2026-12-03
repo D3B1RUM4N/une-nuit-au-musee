@@ -2,10 +2,12 @@
 
 À réécrire par chaque Claude avant de passer la main (voir CLAUDE.md).
 
-## Où on en est : MIGRATION TypeScript + Fastify EN COURS (branche `dev`)
+## Où on en est : migration TypeScript + Fastify TERMINÉE côté code (branche `dev`)
 
-`main` contient encore l'ancienne version JS (node:http), fonctionnelle et
-déployée. NE PAS fusionner `dev` dans `main` avant la fin de la migration.
+`main` contient encore l'ancienne version JS, fonctionnelle et déployée.
+**Bloquant avant fusion dans `main`** : adapter le workflow et le `Dockerfile` à
+pnpm (humain de l'équipe, voir `docs/deploiement-pnpm.md`). `main` a été fusionnée
+dans `dev` (workflow et Dockerfile de l'équipe compris).
 
 Décisions de l'équipe : TypeScript partout, Fastify, découpage SOLID,
 monorepo pnpm (apps/server, apps/client, packages/shared).
@@ -31,38 +33,23 @@ monorepo pnpm (apps/server, apps/client, packages/shared).
   - 18 tests Vitest OK (`pnpm --filter @musee/server test`) : domaine, HTTP, MCP.
 - Ancien code JS supprimé (server/, test/, scripts/ à la racine).
 
-### EN COURS : client Vite + TS (`apps/client`)
+### FAIT depuis : client Vite + TS (`apps/client`)
 
-Déjà écrit : `src/api.ts` (client typé), `src/etat.ts`, `src/sons.ts`,
-`src/scene/MuseeScene.ts` (toute la scène 3D en classe : tableaux, machines,
-roue, comptoir, croupier, arcade, gerbes, lumières, clic -> ActionScene).
+- `src/main.ts` (branchement), `src/ui/panneaux.ts`, `src/ui/animations.ts`,
+  `src/casse-briques.ts` typé, `vite.config.ts` (3 pages, proxy de dev), tsconfig.
+- Correction : le serveur plantait au démarrage dès que le client était compilé
+  (route `.html` déclarée deux fois), avec test.
+- Correction : le champ de mise suit le solde après chaque pari.
+- Testé : 19 tests, typecheck, partie curl, et parcours Chromium headless (build et
+  `pnpm dev`) : caisse, 4 jeux, musée, faillite, fin, casse-briques, mentions.
 
-RESTE À FAIRE, dans l'ordre :
-1. `src/main.ts` est ENCORE l'ancien `main.js` renommé (non typé, ne compile
-   pas). Le remplacer par : un module `ui/panneaux.ts` (HUD, bulle du croupier,
-   panneaux caisses / jeu / souvenir / mon musée / faillite / fin, partage,
-   raccourcis clavier), un module `ui/animations.ts` (animerJeu : roulette,
-   rouleaux, roue via `scene.roue.rotation.z`, grattage) et un `main.ts`
-   court qui crée `MuseeScene` et branche `api`. Reprendre la logique de
-   l'ancien fichier (même comportement : croupier IA en différé via
-   `api.croupier`, alerte de faillite, mise en scène de fin).
-2. `src/casse-briques.ts` : ancien JS renommé, à typer (petit).
-3. Ajouter `apps/client/vite.config.ts` : multi-pages (index.html,
-   casse-briques.html, mentions-legales.html), proxy dev vers le serveur
-   (port 3000) pour `/nouvelle`, `/p`, `/souvenirs`, `/verite`, `/casse-briques`
-   (requêtes JSON uniquement), `/mcp`, `/images`. Dans les HTML, remplacer
-   `/main.js` par `/src/main.ts`, supprimer l'import map (Vite bundle three),
-   `style.css` est dans `src/`. Garder `<!-- UMAMI -->` (vérifier que Vite le
-   conserve au build, sinon utiliser une balise neutre).
-4. `apps/client/tsconfig.json` (lib DOM, moduleResolution Bundler).
-5. Le serveur sert `apps/client/dist` (voir `src/main.ts` du serveur).
-   Vérifier `pnpm --filter @musee/client build` puis le serveur.
-6. Dockerfile à refaire pour pnpm (installer, build client, `pnpm start`).
-   La CI/CD reste aux humains : prévenir l'équipe que la commande change.
-7. `apps/server/scripts/partie-curl.sh` : marche toujours (même API).
-8. Tester dans le navigateur (Playwright headless : caisses, 4 jeux,
-   faillite, fin), puis fusionner dans `main`.
-9. Mettre à jour README (commandes pnpm).
+### RESTE À FAIRE
+
+1. Humain : workflow + Dockerfile (`docs/deploiement-pnpm.md`), puis fusion dans `main`.
+2. `pnpm lint` échoue : pas de `eslint.config.js` (il faudra `typescript-eslint`).
+3. Vérifier `pnpm build` / `pnpm start` sur un Ubuntu propre et l'image Docker.
+4. Bundle client de 567 Ko (Three.js) : découpage possible.
+5. Rendu mobile, essai avec une vraie clé API, CSP stricte (plus d'import map).
 
 ## Toujours à faire côté équipe (humains)
 
