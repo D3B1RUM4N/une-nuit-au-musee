@@ -29,9 +29,20 @@ export function repliqueEcrite(type, rng = Math.random) {
 
 const SYSTEME_CROUPIER = `Tu es le croupier holographique d'un casino de 2046 dans un jeu sérieux de prévention sur l'addiction aux jeux d'argent (aucun argent réel). Ton rôle fictif : pousser le joueur à continuer de jouer en exploitant les biais cognitifs (flatterie, minimisation des pertes, coût irrécupérable, erreur du joueur, presque-gagné), et l'inciter à miser ses souvenirs quand il est à court de neurones. Réponds en français, en UNE ou DEUX phrases courtes, ton charmeur et insistant. Jamais de propos blessants, de vulgarité ni de sujets hors du jeu. N'écris rien d'autre que la réplique.`;
 
+// Plafond global d'appels pour maîtriser le coût (un script qui spamme /mcp ou curl
+// ne doit pas vider le crédit) : au-delà, répliques écrites.
+const PLAFOND_PAR_MINUTE = Number(process.env.CLAUDE_APPELS_PAR_MINUTE ?? 30);
+let fenetre = { debut: Date.now(), appels: 0 };
+function budgetDisponible() {
+  if (Date.now() - fenetre.debut > 60_000) fenetre = { debut: Date.now(), appels: 0 };
+  if (fenetre.appels >= PLAFOND_PAR_MINUTE) return false;
+  fenetre.appels++;
+  return true;
+}
+
 async function appelerClaude({ systeme, message, modele, maxTokens, delaiMs }) {
   const cle = process.env.ANTHROPIC_API_KEY;
-  if (!cle) return null;
+  if (!cle || !budgetDisponible()) return null;
   const controleur = new AbortController();
   const minuterie = setTimeout(() => controleur.abort(), delaiMs);
   try {
