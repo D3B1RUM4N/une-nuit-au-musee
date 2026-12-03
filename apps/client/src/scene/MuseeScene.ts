@@ -477,35 +477,45 @@ export class MuseeScene {
     return { plateau, bille, cuvette };
   }
 
-  /** La bille tourne à contresens, ralentit et tombe dans la case du numéro tiré par le serveur. */
+  /**
+   * La bille tourne à contresens sur la piste, ralentit, descend en spirale, rebondit
+   * sur quelques cases et se pose dans celle du numéro tiré par le serveur. Tout est
+   * calculé dans le repère du plateau : à la fin, elle tourne avec lui, sans saut.
+   */
   async lancerBille(numero: number): Promise<void> {
     const { plateau, bille, cuvette } = this.roulette;
     cuvette.attach(bille);
     const pas = (Math.PI * 2) / CYLINDRE.length;
-    const a = Math.max(0, CYLINDRE.indexOf(numero)) * pas;
-    const depart = plateau.rotation.z;
-    const tours = 3 * Math.PI * 2;
-    const angleBille = Math.atan2(bille.position.x, -bille.position.z);
-    const caseVisee = new THREE.Vector3();
-    await animer(3600, (t) => {
-      plateau.rotation.z = depart + tours * (1 - (1 - t) ** 3);
-      if (t < 0.8) {
-        const u = t / 0.8;
-        const angle = angleBille - tours * 1.6 * (1 - (1 - u) ** 2);
-        const r = 0.6 - 0.06 * u;
-        bille.position.set(Math.sin(angle) * r, 0.1 - 0.04 * u, -Math.cos(angle) * r);
-      } else {
-        caseVisee.set(Math.sin(a) * 0.44, Math.cos(a) * 0.44, 0.03);
-        plateau.localToWorld(caseVisee);
-        cuvette.worldToLocal(caseVisee);
-        bille.position.lerp(caseVisee, Math.min(1, (t - 0.8) * 8));
+    const cible = Math.max(0, CYLINDRE.indexOf(numero)) * pas;
+    // Angle de départ de la bille vu depuis le plateau.
+    const local = plateau.worldToLocal(bille.getWorldPosition(new THREE.Vector3()));
+    const depart = Math.atan2(local.x, local.y);
+    // Arrivée à contresens après au moins 5 tours, pile sur la case visée.
+    let fin = cible - Math.PI * 2 * 5;
+    while (fin > depart - Math.PI * 2 * 5) fin -= Math.PI * 2;
+    const plateau0 = plateau.rotation.z;
+    const point = new THREE.Vector3();
+    const ressort = (u: number, frequence: number) => Math.exp(-5 * u) * Math.sin(u * frequence);
+    await animer(5200, (t) => {
+      plateau.rotation.z = plateau0 + Math.PI * 2 * 2.5 * (1 - (1 - t) ** 3);
+      let angle = depart + (fin - depart) * (1 - (1 - t) ** 4);
+      // Descente de la piste vers les cases entre 55 % et 85 % du temps.
+      const d = THREE.MathUtils.smoothstep(t, 0.55, 0.85);
+      let rayon = 0.6 - 0.16 * d;
+      let hauteur = 0.03 + 0.07 * (1 - d);
+      // Rebonds sur les séparateurs : de plus en plus petits.
+      if (t > 0.72) {
+        const u = (t - 0.72) / 0.28;
+        hauteur += Math.abs(ressort(u, 26)) * 0.05;
+        angle += ressort(u, 17) * pas * 0.9;
+        rayon += ressort(u, 21) * 0.025;
       }
+      point.set(Math.sin(angle) * rayon, Math.cos(angle) * rayon, hauteur);
+      plateau.localToWorld(point);
+      cuvette.worldToLocal(point);
+      bille.position.copy(point);
     });
-    caseVisee.set(Math.sin(a) * 0.44, Math.cos(a) * 0.44, 0.03);
-    plateau.localToWorld(caseVisee);
-    cuvette.worldToLocal(caseVisee);
-    bille.position.copy(caseVisee);
-    // La bille repart avec le plateau, posée dans sa case.
+    // Posée dans sa case : elle suit désormais le plateau.
     plateau.attach(bille);
   }
 
