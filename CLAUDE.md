@@ -14,7 +14,10 @@ en garde l'essentiel technique.
 - Un seul Claude travaille à la fois. Avant de partir : mettre à jour `HANDOFF.md`,
   lancer `npm test`, commit, push.
 - En arrivant : lire ce fichier puis `HANDOFF.md`, `git pull`, `npm test`.
-- Petits commits fréquents. Ne pas réécrire l'historique.
+- Petits commits fréquents sur la branche `dev`. Ne pas réécrire l'historique.
+- **Fusionner `dev` dans `main` de temps en temps**, uniquement quand `npm test`
+  et `scripts/partie-curl.sh` passent : la CI/CD déploie `main` pour que l'équipe
+  teste en ligne. Fusion sans réécriture (`git checkout main && git merge --no-ff dev`).
 - **Commits : ne JAMAIS ajouter Claude en co-auteur.** Pas de ligne
   `Co-Authored-By`, pas de lien de session, pas de mention « Generated with
   Claude » dans les messages de commit ni dans les PR. Auteur = l'identité Git
