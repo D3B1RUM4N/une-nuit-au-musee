@@ -98,6 +98,58 @@ button.principal::after, #btn-jouer::after { content: ""; position: absolute; to
 body.calme *, body.calme *::before, body.calme *::after { animation: none !important; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; } }
 
+/* Choix de la mise : curseur, jetons, jauge de potentiel. */
+.mise { margin: .4rem 0 .6rem; padding: .7rem; border: 1px solid #c9a24b44; border-radius: 8px; background: #0d0a09; transition: box-shadow .3s, border-color .3s; }
+.mise-tete { display: flex; align-items: baseline; gap: .5rem; }
+.mise-tete label { margin: 0 !important; color: var(--doux); }
+#panneau .mise-tete input { width: 7rem; font-size: 1.6rem; font-weight: 700; color: var(--or-clair); background: transparent; border: none; border-bottom: 1px solid #c9a24b66; text-align: right; }
+#mise-curseur { width: 100%; margin: .6rem 0 .4rem; accent-color: var(--or); }
+.jetons { display: flex; flex-wrap: wrap; gap: .3rem; }
+.jeton { width: 2.9rem; height: 2.9rem; padding: 0; border-radius: 50%; font-size: .75rem; font-weight: 700; color: #fff;
+  background: radial-gradient(circle, #9e1f2d 0 52%, #f4eee0 53% 60%, #9e1f2d 61%); border: 2px dashed #f4eee0aa; }
+.jeton[data-jeton="50"] { background: radial-gradient(circle, #1c3f7a 0 52%, #f4eee0 53% 60%, #1c3f7a 61%); }
+.jeton[data-jeton="100"] { background: radial-gradient(circle, #16110f 0 52%, #f4eee0 53% 60%, #16110f 61%); }
+.jeton[data-jeton="250"] { background: radial-gradient(circle, #1c7a4c 0 52%, #f4eee0 53% 60%, #1c7a4c 61%); }
+.jeton[data-jeton="500"] { background: radial-gradient(circle, #6b2d86 0 52%, #f4eee0 53% 60%, #6b2d86 61%); }
+.jeton.tapis { width: auto; padding: 0 .8rem; border-radius: 1.5rem; color: #1a1208; background: linear-gradient(#f3dc94, #c9a24b); border: none; }
+.jeton.raz { background: #222; border: 1px solid #555; }
+.jeton:hover { transform: translateY(-2px); }
+.potentiel p { margin: .5rem 0 .1rem; }
+.potentiel b { color: var(--or-clair); font-size: 1.1rem; }
+.potentiel small { color: var(--doux); font-size: .75rem; }
+.jauge { height: 10px; border-radius: 5px; background: #221a15; overflow: hidden; border: 1px solid #c9a24b44; margin-top: .6rem; }
+.jauge span { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #6b5530, #c9a24b, #ffe7a8, #ff7a5a); background-size: 300px 100%; transition: width .25s; }
+#mise-niveau { font-weight: 700; color: var(--or); text-transform: uppercase; letter-spacing: .05em; }
+#panneau[data-niveau="2"] .mise { border-color: #c9a24baa; box-shadow: 0 0 18px #ffc45744; }
+#panneau[data-niveau="3"] .mise { border-color: #ffd778; box-shadow: 0 0 28px #ffc45788; animation: pulsation 1.2s ease-in-out infinite; }
+#panneau[data-niveau="4"] .mise { border-color: #ff8a5a; box-shadow: 0 0 40px #ff7a5aaa; animation: pulsation .7s ease-in-out infinite; }
+#panneau[data-niveau="4"] #mise-niveau { color: #ff9a6a; }
+#panneau[data-niveau="3"] #btn-miser, #panneau[data-niveau="4"] #btn-miser { font-size: 1.1rem; padding: .7rem 1.6rem; }
+@keyframes pulsation { 50% { box-shadow: 0 0 10px #ffc45733; } }
+
+/* Célébration des gains : de plus en plus forte selon le palier. */
+#gain { position: fixed; inset: 0; z-index: 40; pointer-events: none; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; }
+#gain[hidden] { display: none; }
+#gain .titre-gain { font-family: var(--titres); font-weight: 700; font-size: clamp(2rem, 7vw, 4.5rem); color: transparent;
+  background: linear-gradient(100deg, #b58d38 20%, #fff7d6 45%, #e3c577 55%, #b58d38 80%) 0 0 / 250% 100%; -webkit-background-clip: text; background-clip: text;
+  filter: drop-shadow(0 0 20px #ffc457aa); animation: entree .5s cubic-bezier(.2, 1.6, .4, 1), reflet 2s linear infinite; }
+#gain .montant { font-size: clamp(2.2rem, 8vw, 5rem); font-weight: 800; color: #fff4cf; text-shadow: 0 0 25px #ffc457, 0 4px 0 #6b5530; animation: entree .6s .1s both cubic-bezier(.2, 1.6, .4, 1); }
+#gain .sous { color: var(--or-clair); letter-spacing: .1em; text-transform: uppercase; }
+#gain.palier-3 { background: radial-gradient(circle, #ffc45722, transparent 60%); }
+#gain.palier-4 { background: radial-gradient(circle, #ffc45740, transparent 65%); }
+#gain.palier-4 .titre-gain { font-size: clamp(2.8rem, 10vw, 7rem); animation: entree .5s cubic-bezier(.2, 1.6, .4, 1), reflet 1s linear infinite, battement .5s .5s ease-in-out infinite; }
+@keyframes entree { from { transform: scale(.2); opacity: 0; } }
+@keyframes battement { 50% { transform: scale(1.08); } }
+.piece { position: absolute; top: -40px; width: 22px; height: 22px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fff4cf, #e3c577 40%, #9b7a2e); box-shadow: 0 0 8px #ffc457; animation: chute linear forwards; }
+@keyframes chute { to { transform: translateY(110vh) rotate(720deg); } }
+
+/* Musée : liste compacte, le mur reste visible à côté. */
+#panneau.lateral.etroit { width: min(94vw, 290px); }
+.progression-musee b { font-size: 1.6rem; color: var(--or-clair); }
+.liste-musee { list-style: none; padding: 0; margin: .5rem 0; max-height: 40vh; overflow: auto; columns: 1; }
+.liste-musee button { text-align: left; border: none; background: none; padding: .15rem 0; }
+
 /* Ouverture de caisse : bande de cartes qui défile sous un repère. */
 #ouverture { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.2rem;
   background: radial-gradient(ellipse at center, #1b1411ee, #050403f5 70%); }
