@@ -1,9 +1,10 @@
-// Scène 3D du musée : tableaux, machines, comptoir, croupier, borne d'arcade.
+// Hall circulaire du casino-musée : podium des caisses au centre, jeux en taille réelle
+// tout autour, mur courbe des 40 souvenirs au fond. La caméra voyage d'un lieu à l'autre.
 // Ne connaît ni l'API ni l'interface : elle émet des actions et expose des effets.
 import * as THREE from 'three';
 import type { NomJeu, Souvenir } from '@musee/shared';
 import { RARETE_COULEUR, etat } from '../etat.ts';
-import { Lumieres, chapelet } from './Lumieres.ts';
+import { Lumieres } from './Lumieres.ts';
 
 export type ActionScene =
   | { type: 'jeu'; jeu: NomJeu }
@@ -12,17 +13,39 @@ export type ActionScene =
   | { type: 'croupier' }
   | { type: 'arcade' };
 
+/** Points de vue de la caméra. */
+export type Lieu = 'hall' | 'caisses' | 'musee' | NomJeu;
+
 interface Tableau { groupe: THREE.Group; cadre: THREE.Mesh<THREE.BoxGeometry, THREE.MeshStandardMaterial>; toile: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>; s: Souvenir; obtenu: boolean }
 interface Gerbe { points: THREE.Points<THREE.BufferGeometry, THREE.PointsMaterial>; vit: THREE.Vector3[]; vie: number }
+interface Vue { pos: THREE.Vector3; cible: THREE.Vector3 }
+interface Trajet { de: Vue; vers: Vue; t0: number; duree: number; fin: () => void }
 
 /** Segments de la roue, identiques à ceux du serveur (RoueDeLaFortune). */
 const SEGMENTS_ROUE = [0, 5, 0, 1.5, 0, 0.5, 2, 0, 1.5, 0, 3, 0, 0.5, 0, 2, 1.5, 0, 0, 0, 0];
+/** Ordre des cases d'une roulette européenne. */
+const CYLINDRE = [0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5, 24, 16, 33, 1, 20, 14, 31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26];
+const ROUGES = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]);
+/** Symboles des rouleaux, dans l'ordre de la bande peinte. */
+const SYMBOLES: Record<string, string> = { '7': '7', CERISE: '🍒', CLOCHE: '🔔', ETOILE: '⭐', NEURONE: '🧠' };
+const BANDE = Object.keys(SYMBOLES);
+
+const RAYON_SALLE = 15;
+const RAYON_MUR = 14.4;
+const RAYON_JEUX = 7;
+/** Angle de chaque lieu autour du centre (0 = fond de la salle, positif = à droite). */
+const ANGLES: Record<NomJeu | 'arcade', number> = { roulette: -58, roue: -20, machine: 20, grattage: 58, arcade: 100 };
 
 const OR = 0xc9a24b;
 const IVOIRE = 0xf4eee0;
 const SERIF = '"Didot", "Bodoni 72", "DejaVu Serif", Georgia, serif';
+const surCercle = (angle: number, rayon: number, y = 0) => {
+  const a = THREE.MathUtils.degToRad(angle);
+  return new THREE.Vector3(Math.sin(a) * rayon, y, -Math.cos(a) * rayon);
+};
+const adoucir = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 
-const metal = (couleur = OR) => new THREE.MeshStandardMaterial({ color: couleur, metalness: 0.55, roughness: 0.3, emissive: couleur, emissiveIntensity: 0.12 });
+const metal = (couleur = OR) => new THREE.MeshStandardMaterial({ color: couleur, metalness: 0.6, roughness: 0.28, emissive: couleur, emissiveIntensity: 0.12 });
 const mat = (color: number, roughness = 0.7) => new THREE.MeshStandardMaterial({ color, roughness, metalness: 0.1 });
 
 /** Texture dessinée sur un canevas : aucun fichier image à charger. */
@@ -36,30 +59,38 @@ function peinture(largeur: number, hauteur: number, dessiner: (g: CanvasRenderin
   return texture;
 }
 
-/** Enseigne : plaque sombre à liseré doré. */
-function etiquette(texte: string, taille = 1): THREE.Sprite {
-  const largeur = texte.length > 14 ? 1024 : 512;
-  const milieu = largeur / 2;
-  const map = peinture(largeur, 128, (g) => {
-    g.font = `bold 52px ${SERIF}`;
-    const l = Math.min(largeur - 12, g.measureText(texte).width + 70);
-    g.fillStyle = '#14100e';
-    g.fillRect(milieu - l / 2, 22, l, 84);
+/** Enseigne : plaque sombre à liseré doré, avec un sous-titre éventuel. */
+function etiquette(texte: string, taille = 1, sousTitre = ''): THREE.Sprite {
+  const largeur = 1024;
+  const hauteur = sousTitre ? 200 : 128;
+  const map = peinture(largeur, hauteur, (g) => {
+    g.font = `bold 60px ${SERIF}`;
+    const l = Math.min(largeur - 12, Math.max(g.measureText(texte).width, sousTitre ? 420 : 0) + 90);
+    const x = largeur / 2 - l / 2;
+    g.fillStyle = '#14100ef0';
+    g.beginPath();
+    g.roundRect(x, 12, l, hauteur - 24, 18);
+    g.fill();
     g.strokeStyle = '#c9a24b';
     g.lineWidth = 4;
-    g.strokeRect(milieu - l / 2 + 6, 28, l - 12, 72);
+    g.stroke();
     g.fillStyle = '#ecd9a0';
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    g.fillText(texte, milieu, 67, l - 30);
+    g.fillText(texte, largeur / 2, sousTitre ? 76 : 66, l - 40);
+    if (sousTitre) {
+      g.font = '34px system-ui, sans-serif';
+      g.fillStyle = '#b9ae9a';
+      g.fillText(sousTitre, largeur / 2, 142, l - 40);
+    }
   });
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true }));
-  s.scale.set((largeur / 128) * taille, taille, 1);
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false }));
+  s.scale.set((largeur / 128) * taille, (hauteur / 128) * taille, 1);
   return s;
 }
 
-/** Disque à secteurs (roulette, roue de la fortune). */
-function disque(secteurs: { couleur: string; texte: string; encre: string }[]): THREE.CanvasTexture {
+/** Disque à secteurs : le secteur i est centré à i pas du haut, dans le sens horaire. */
+function disque(secteurs: { couleur: string; texte: string; encre: string }[], rayonTexte = 200): THREE.CanvasTexture {
   return peinture(512, 512, (g) => {
     const pas = (Math.PI * 2) / secteurs.length;
     secteurs.forEach((s, i) => {
@@ -77,148 +108,184 @@ function disque(secteurs: { couleur: string; texte: string; encre: string }[]): 
       g.translate(256, 256);
       g.rotate(i * pas);
       g.fillStyle = s.encre;
-      g.font = `bold ${secteurs.length > 25 ? 20 : 28}px ${SERIF}`;
+      g.font = `bold ${secteurs.length > 25 ? 22 : 30}px ${SERIF}`;
       g.textAlign = 'center';
-      g.fillText(s.texte, 0, -200);
+      g.fillText(s.texte, 0, -rayonTexte);
       g.restore();
     });
-    for (const [rayon, couleur] of [[244, '#c9a24b'], [150, '#c9a24b']] as const) {
+    for (const rayon of [244, 150]) {
       g.beginPath();
       g.arc(256, 256, rayon, 0, Math.PI * 2);
-      g.strokeStyle = couleur;
-      g.lineWidth = 12;
+      g.strokeStyle = '#c9a24b';
+      g.lineWidth = 10;
       g.stroke();
     }
+    const centre = g.createRadialGradient(256, 256, 10, 256, 256, 150);
+    centre.addColorStop(0, '#f2d98f');
+    centre.addColorStop(0.5, '#8d6f34');
+    centre.addColorStop(1, '#3a2415');
     g.beginPath();
-    g.arc(256, 256, 70, 0, Math.PI * 2);
-    g.fillStyle = '#c9a24b';
+    g.arc(256, 256, 145, 0, Math.PI * 2);
+    g.fillStyle = centre;
     g.fill();
+  });
+}
+
+/** Animation sur une durée, raccourcie en mode calme. */
+function animer(duree: number, image: (t: number) => void): Promise<void> {
+  const total = etat.calme ? Math.min(duree, 150) : duree;
+  const t0 = performance.now();
+  return new Promise((ok) => {
+    const pas = () => {
+      const t = Math.min(1, (performance.now() - t0) / total);
+      image(t);
+      if (t < 1) requestAnimationFrame(pas);
+      else ok();
+    };
+    pas();
   });
 }
 
 export class MuseeScene {
   private readonly renderer: THREE.WebGLRenderer;
   private readonly scene = new THREE.Scene();
-  private readonly camera = new THREE.PerspectiveCamera(60, 1, 0.1, 100);
-  private readonly cible = new THREE.Vector3(0, 3.6, -4);
+  private readonly camera = new THREE.PerspectiveCamera(55, 1, 0.1, 120);
   private readonly lumieres: THREE.PointLight[] = [];
   private readonly decor = new Lumieres(this.scene);
   private readonly cliquables: THREE.Object3D[] = [];
   private readonly tableaux = new Map<string, Tableau>();
   private readonly images = new Map<string, HTMLImageElement>();
   private readonly gerbes: Gerbe[] = [];
-  private readonly facades = new Map<NomJeu, THREE.Mesh>();
+  private readonly stations = new Map<NomJeu, THREE.Group>();
+  private readonly vues = new Map<Lieu, Vue>();
   private readonly raycaster = new THREE.Raycaster();
   private readonly horloge = new THREE.Timer();
+  private readonly hologramme = new THREE.Group();
+  /** Enseignes des jeux : utiles vues de loin, gênantes en gros plan. */
+  private readonly enseignes: THREE.Sprite[] = [];
+  private vue: Vue;
+  private trajet: Trajet | null = null;
+  private parallaxe = 0;
+  private aspect = 1;
+  lieu: Lieu = 'hall';
+
   readonly roue: THREE.Mesh;
+  private readonly roulette: { plateau: THREE.Mesh; bille: THREE.Mesh; cuvette: THREE.Group };
+  private readonly rouleaux: THREE.CanvasTexture[] = [];
+  private readonly levier: THREE.Group;
+  private readonly ticket: (cases: readonly string[]) => void;
   private readonly caisse: THREE.Mesh;
   private readonly croupier: THREE.Mesh<THREE.CylinderGeometry, THREE.MeshStandardMaterial>;
+  readonly positionComptoir = new THREE.Vector3(0, 1.9, 0);
 
   constructor(private readonly canvas: HTMLCanvasElement, private readonly surAction: (a: ActionScene) => void) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-    this.scene.background = new THREE.Color(0x0c0a09);
-    this.scene.fog = new THREE.Fog(0x0c0a09, 16, 36);
-    this.camera.position.set(0, 3.2, 9);
+    this.scene.background = new THREE.Color(0x0a0807);
+    this.scene.fog = new THREE.Fog(0x0a0807, 24, 50);
     this.eclairer();
     this.construireSalle();
-    this.construireMachines();
-    this.roue = this.construireRoue();
-    this.caisse = this.construireComptoir();
+    this.caisse = this.construirePodium();
     this.croupier = this.construireCroupier();
+    this.roulette = this.construireRoulette();
+    this.roue = this.construireRoue();
+    this.levier = this.construireMachine();
+    this.ticket = this.construireGrattage();
     this.construireArcade();
     this.illuminer();
+    this.definirVues();
+    this.vue = this.copie(this.vues.get('hall')!);
     this.ecouter();
     this.redimensionner();
     addEventListener('resize', () => this.redimensionner());
     this.renderer.setAnimationLoop(() => this.image());
   }
 
-  // ---------- Construction ----------
+  // ---------- Salle ----------
 
   private eclairer(): void {
-    this.scene.add(new THREE.AmbientLight(0xfff1dc, 1.1));
-    const l1 = new THREE.PointLight(0xffd9a0, 60, 32);
-    l1.position.set(0, 8, 3);
-    const l2 = new THREE.PointLight(0xffe6c4, 35, 28);
-    l2.position.set(-7, 5, 4);
-    const l3 = new THREE.PointLight(0xffe6c4, 35, 28);
-    l3.position.set(7, 5, 4);
-    this.lumieres.push(l1, l2, l3);
-    this.scene.add(l1, l2, l3);
+    this.scene.add(new THREE.AmbientLight(0xfff1dc, 0.9));
+    const centre = new THREE.PointLight(0xffd9a0, 70, 26);
+    centre.position.set(0, 9, 0);
+    this.lumieres.push(centre);
+    this.scene.add(centre);
+    for (const angle of [-60, 0, 60]) {
+      const l = new THREE.PointLight(0xffe6c4, 30, 16);
+      l.position.copy(surCercle(angle, 9, 6));
+      this.lumieres.push(l);
+      this.scene.add(l);
+    }
   }
 
   private construireSalle(): void {
-    // Moquette de casino : bordeaux à losanges dorés.
-    const moquette = peinture(256, 256, (g) => {
-      g.fillStyle = '#2b0b12';
-      g.fillRect(0, 0, 256, 256);
-      g.strokeStyle = '#7d5f2a';
-      g.lineWidth = 3;
-      g.beginPath();
-      g.moveTo(128, 0); g.lineTo(256, 128); g.lineTo(128, 256); g.lineTo(0, 128); g.closePath();
-      g.stroke();
-      g.fillStyle = '#8f6d31';
-      for (const [x, y] of [[128, 128], [0, 0], [256, 0], [0, 256], [256, 256]] as const) {
-        g.beginPath(); g.arc(x, y, 9, 0, Math.PI * 2); g.fill();
+    // Sol : marbre sombre, cadran doré façon horloge, devise gravée sur le pourtour.
+    const sol = peinture(2048, 2048, (g) => {
+      const c = 1024;
+      const fond = g.createRadialGradient(c, c, 100, c, c, 1024);
+      fond.addColorStop(0, '#2a221b');
+      fond.addColorStop(1, '#0f0c0a');
+      g.fillStyle = fond;
+      g.fillRect(0, 0, 2048, 2048);
+      g.strokeStyle = '#c9a24b';
+      for (const [r, l, a] of [[170, 8, 0.9], [210, 2, 0.6], [470, 3, 0.7], [500, 10, 0.85], [880, 3, 0.6], [960, 8, 0.8]] as const) {
+        g.globalAlpha = a;
+        g.lineWidth = l;
+        g.beginPath();
+        g.arc(c, c, r, 0, Math.PI * 2);
+        g.stroke();
       }
+      for (let i = 0; i < 96; i++) {
+        const a = (i / 96) * Math.PI * 2;
+        const long = i % 8 === 0;
+        g.globalAlpha = long ? 0.8 : 0.35;
+        g.lineWidth = long ? 6 : 2;
+        g.beginPath();
+        g.moveTo(c + Math.cos(a) * (long ? 210 : 500), c + Math.sin(a) * (long ? 210 : 500));
+        g.lineTo(c + Math.cos(a) * 880, c + Math.sin(a) * 880);
+        g.stroke();
+      }
+      g.globalAlpha = 0.75;
+      g.fillStyle = '#c9a24b';
+      g.font = `bold 40px ${SERIF}`;
+      g.textAlign = 'center';
+      const texte = 'UNE NUIT AU MUSÉE · DEUX MILLE QUARANTE-SIX · LA MAISON GAGNE TOUJOURS · ';
+      for (let i = 0; i < texte.length; i++) {
+        const a = (i / texte.length) * Math.PI * 2;
+        g.save();
+        g.translate(c + Math.cos(a) * 920, c + Math.sin(a) * 920);
+        g.rotate(a + Math.PI / 2);
+        g.fillText(texte[i]!, 0, 14);
+        g.restore();
+      }
+      g.globalAlpha = 1;
     });
-    moquette.wrapS = moquette.wrapT = THREE.RepeatWrapping;
-    moquette.repeat.set(16, 16);
-    const sol = new THREE.Mesh(new THREE.PlaneGeometry(48, 48), new THREE.MeshStandardMaterial({ map: moquette, roughness: 0.95 }));
-    sol.rotation.x = -Math.PI / 2;
-    // Mur tendu de velours, lambris et moulures en laiton.
-    const velours = peinture(512, 64, (g) => {
-      for (let x = 0; x < 512; x++) {
-        g.fillStyle = `hsl(348 58% ${9 + 5 * Math.sin((x / 512) * Math.PI * 26)}%)`;
+    sol.anisotropy = 8;
+    const plancher = new THREE.Mesh(new THREE.CircleGeometry(RAYON_SALLE, 96), new THREE.MeshStandardMaterial({ map: sol, roughness: 0.35, metalness: 0.35 }));
+    plancher.rotation.x = -Math.PI / 2;
+    // Mur circulaire en velours, lambris en bas, plafond noir.
+    const velours = peinture(1024, 64, (g) => {
+      for (let x = 0; x < 1024; x++) {
+        g.fillStyle = `hsl(348 55% ${7 + 4 * Math.sin((x / 1024) * Math.PI * 60)}%)`;
         g.fillRect(x, 0, 1, 64);
       }
     });
-    const mur = new THREE.Mesh(new THREE.PlaneGeometry(30, 15), new THREE.MeshStandardMaterial({ map: velours, roughness: 1 }));
-    mur.position.set(0, 7, -8.1);
-    const lambris = new THREE.Mesh(new THREE.BoxGeometry(30, 2.4, 0.2), mat(0x1c100c, 0.5));
-    lambris.position.set(0, 1.2, -8);
-    this.scene.add(sol, mur, lambris);
-    for (const y of [2.45, 10.85]) {
-      const moulure = new THREE.Mesh(new THREE.BoxGeometry(30, 0.09, 0.25), metal());
-      moulure.position.set(0, y, -7.9);
-      this.scene.add(moulure);
+    velours.wrapS = THREE.RepeatWrapping;
+    velours.repeat.x = 3;
+    const mur = new THREE.Mesh(new THREE.CylinderGeometry(RAYON_SALLE, RAYON_SALLE, 16, 96, 1, true), new THREE.MeshStandardMaterial({ map: velours, roughness: 1, side: THREE.BackSide }));
+    mur.position.y = 8;
+    const lambris = new THREE.Mesh(new THREE.CylinderGeometry(RAYON_SALLE - 0.05, RAYON_SALLE - 0.05, 1.6, 96, 1, true), new THREE.MeshStandardMaterial({ color: 0x1c100c, roughness: 0.5, side: THREE.BackSide }));
+    lambris.position.y = 0.8;
+    const plafond = new THREE.Mesh(new THREE.CircleGeometry(RAYON_SALLE, 64), mat(0x080605, 1));
+    plafond.rotation.x = Math.PI / 2;
+    plafond.position.y = 16;
+    this.scene.add(plancher, mur, lambris, plafond);
+    // Piliers dorés sur le pourtour, hors du mur des souvenirs.
+    for (let angle = 80; angle <= 280; angle += 40) {
+      const pilier = new THREE.Mesh(new THREE.BoxGeometry(0.5, 16, 0.5), metal(0x8d6f34));
+      pilier.position.copy(surCercle(angle, RAYON_SALLE - 0.4, 8));
+      pilier.lookAt(0, 8, 0);
+      this.scene.add(pilier);
     }
-    for (const x of [-11, 11]) {
-      const colonne = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 14, 20), metal(0x8d6f34));
-      colonne.position.set(x, 7, -7.4);
-      this.scene.add(colonne);
-    }
-  }
-
-  /** Bling-bling : enseigne, guirlandes, lustres, projecteurs, paillettes. */
-  private illuminer(): void {
-    const d = this.decor;
-    // Bandes LED dorées : cadre du mur, colonnes, machines, comptoir.
-    d.ruban([[-10.2, 2.6, -7.75], [-10.2, 10.7, -7.75], [10.2, 10.7, -7.75], [10.2, 2.6, -7.75], [-10.2, 2.6, -7.75]], 0.035);
-    for (const x of [-11, 11]) for (const dx of [-0.36, 0.36]) d.ruban([[x + dx, 0.2, -7.3], [x + dx, 13.6, -7.3]], 0.025);
-    for (const x of [-6, -2.7, 2.7, 6]) d.ruban([[x - 0.82, 0.16, 1.06], [x - 0.82, 2.33, 1.06], [x + 0.82, 2.33, 1.06], [x + 0.82, 0.16, 1.06]], 0.022);
-    d.ruban([[-1.57, 1.0, 4.66], [1.57, 1.0, 4.66]], 0.025);
-    // Lustres : anneaux de LED étagés et pampilles.
-    for (const x of [-8.2, 8.2]) {
-      for (const [rayon, y] of [[1.1, 11.6], [0.75, 12.05], [0.4, 12.45]] as const) d.anneau(x, y, -5.5, rayon);
-      d.guirlande(Array.from({ length: 12 }, (_, i) => [x + Math.cos((i / 12) * Math.PI * 2) * 1.1, 11.35, -5.5 + Math.sin((i / 12) * Math.PI * 2) * 1.1] as [number, number, number]), 0.035);
-    }
-    // Enseigne au-dessus du mur.
-    const enseigne = etiquette('★ JACKPOT DES SOUVENIRS ★', 1.15);
-    enseigne.position.set(0, 11.65, -7.4);
-    (enseigne.material as THREE.SpriteMaterial).fog = false;
-    this.scene.add(enseigne);
-    // Seule l'enseigne garde des ampoules, petites et serrées, comme un vrai fronton.
-    d.guirlande(chapelet([[-4.4, 11.08, -7.3], [-4.4, 12.22, -7.3], [4.4, 12.22, -7.3], [4.4, 11.08, -7.3], [-4.4, 11.08, -7.3]], 0.2), 0.04);
-    for (const [x, couleur] of [[-7.5, 0xffd070], [-2.5, 0xff6a7a], [2.5, 0x7ab8ff], [7.5, 0xffd070]] as const) d.faisceau(x, couleur);
-    d.semerPaillettes(240);
-  }
-
-  /** Grand gain : les lumières s'emballent et l'or pleut. */
-  feter(): void {
-    this.decor.feter();
-    for (const x of [-6, -3, 0, 3, 6]) this.gerbe(new THREE.Vector3(x, 5.5, 0), 0xffd36a, 60);
   }
 
   private rendreCliquable(objet: THREE.Object3D, action: ActionScene): void {
@@ -226,156 +293,459 @@ export class MuseeScene {
     this.cliquables.push(objet);
   }
 
-  private construireMachines(): void {
-    const liste: [NomJeu, string, number][] = [['roulette', 'Roulette', -6], ['roue', 'Roue', -2.7], ['machine', 'Machine', 2.7], ['grattage', 'Grattage', 6]];
-    for (const [jeu, nom, x] of liste) {
-      const g = new THREE.Group();
-      g.position.set(x, 0, 0.5);
-      const socle = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.14, 1.15), metal());
-      socle.position.y = 0.07;
-      const corps = new THREE.Mesh(new THREE.BoxGeometry(1.6, 2.2, 1), mat(jeu === 'machine' ? 0x4a0f1c : 0x1d1410, 0.35));
-      corps.position.y = 1.24;
-      const corniche = socle.clone();
-      corniche.position.y = 2.4;
-      const facade = this.facade(jeu);
-      facade.position.set(0, 1.55, 0.53);
-      facade.visible = jeu !== 'roue'; // la roue a son propre disque
-      const pupitre = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.1, 0.35), mat(0x0f3b2c, 0.9));
-      pupitre.position.set(0, 0.8, 0.62);
-      const label = etiquette(nom, 0.55);
-      label.position.set(0, 2.75, 0.2);
-      g.add(socle, corps, corniche, facade, pupitre, label);
-      this.scene.add(g);
-      this.facades.set(jeu, facade);
-      this.rendreCliquable(g, { type: 'jeu', jeu });
+  /** Socle rond doré sous chaque jeu, tourné vers le centre. */
+  private station(jeu: NomJeu | 'arcade', couleurSocle: number): THREE.Group {
+    const g = new THREE.Group();
+    g.position.copy(surCercle(ANGLES[jeu], RAYON_JEUX));
+    g.lookAt(0, 0, 0);
+    const socle = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 1.95, 0.22, 64), mat(couleurSocle, 0.4));
+    socle.position.y = 0.11;
+    const lisere = new THREE.Mesh(new THREE.TorusGeometry(1.86, 0.035, 8, 96), metal());
+    lisere.rotation.x = Math.PI / 2;
+    lisere.position.y = 0.22;
+    g.add(socle, lisere);
+    this.decor.anneau(0, 0.25, 0, 1.75, 0.02, g);
+    this.scene.add(g);
+    return g;
+  }
+
+  private titre(g: THREE.Group, texte: string, sousTitre: string, hauteur: number): void {
+    const e = etiquette(texte, 0.6, sousTitre);
+    e.position.set(0, hauteur, 0);
+    this.enseignes.push(e);
+    g.add(e);
+  }
+
+  // ---------- Centre : podium des caisses ----------
+
+  private construirePodium(): THREE.Mesh {
+    const g = new THREE.Group();
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(1.55, 1.85, 0.95, 64), mat(0x120d0b, 0.25));
+    base.position.y = 0.48;
+    const dessus = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 0.06, 64), mat(0x14523c, 0.9));
+    dessus.position.y = 0.98;
+    for (const y of [0.05, 0.96]) {
+      const anneau = new THREE.Mesh(new THREE.TorusGeometry(y < 0.5 ? 1.85 : 1.53, 0.05, 8, 96), metal());
+      anneau.rotation.x = Math.PI / 2;
+      anneau.position.y = y;
+      g.add(anneau);
     }
-  }
-
-  /** Ce que montre la face avant de chaque jeu. */
-  private facade(jeu: NomJeu): THREE.Mesh {
-    if (jeu === 'roulette' || jeu === 'roue') {
-      const cases = Array.from({ length: 37 }, (_, i) => ({ couleur: i === 0 ? '#1c7a4c' : i % 2 ? '#9e1f2d' : '#16110f', texte: String(i), encre: '#f4eee0' }));
-      return new THREE.Mesh(new THREE.CircleGeometry(0.6, 48), new THREE.MeshBasicMaterial({ map: disque(cases) }));
-    }
-    const map = peinture(512, 384, (g) => {
-      g.fillStyle = '#c9a24b';
-      g.fillRect(0, 0, 512, 384);
-      g.textAlign = 'center';
-      g.textBaseline = 'middle';
-      if (jeu === 'machine') {
-        for (let i = 0; i < 3; i++) {
-          g.fillStyle = '#f4eee0';
-          g.fillRect(22 + i * 160, 40, 148, 304);
-          g.fillStyle = '#9e1f2d';
-          g.font = `bold 150px ${SERIF}`;
-          g.fillText('7', 96 + i * 160, 196);
-        }
-      } else {
-        g.fillStyle = '#0f3b2c';
-        g.fillRect(16, 16, 480, 352);
-        for (let i = 0; i < 9; i++) {
-          g.fillStyle = i === 4 ? '#ecd9a0' : '#8f949b';
-          g.fillRect(70 + (i % 3) * 132, 60 + Math.floor(i / 3) * 96, 108, 74);
-        }
-        g.fillStyle = '#14100e';
-        g.font = `bold 52px ${SERIF}`;
-        g.fillText('★', 256, 194);
-      }
-    });
-    return new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.9), new THREE.MeshBasicMaterial({ map }));
-  }
-
-  private construireRoue(): THREE.Mesh {
-    const secteurs = SEGMENTS_ROUE.map((m, i) => ({
-      couleur: m === 0 ? '#16110f' : m >= 3 ? '#d9a932' : i % 2 ? '#9e1f2d' : '#f4eee0',
-      texte: m === 0 ? '✕' : `x${m}`,
-      encre: m === 0 ? '#8d8478' : m >= 3 || i % 2 === 0 ? '#16110f' : '#f4eee0',
-    }));
-    // L'animation suppose le premier secteur en haut, comme sur le serveur.
-    const roue = new THREE.Mesh(new THREE.CircleGeometry(0.68, 48), new THREE.MeshBasicMaterial({ map: disque(secteurs) }));
-    roue.position.set(-2.7, 1.55, 1.07);
-    const aiguille = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.24, 12), metal(IVOIRE));
-    aiguille.position.set(-2.7, 2.28, 1.12);
-    aiguille.rotation.z = Math.PI;
-    this.scene.add(roue, aiguille);
-    return roue;
-  }
-
-  private construireComptoir(): THREE.Mesh {
-    const comptoir = new THREE.Group();
-    const bloc = new THREE.Mesh(new THREE.BoxGeometry(3, 1.05, 1.2), mat(0x2a160f, 0.4));
-    bloc.position.y = 0.52;
-    const tapis = new THREE.Mesh(new THREE.BoxGeometry(3.1, 0.1, 1.3), mat(0x14523c, 0.95));
-    tapis.position.y = 1.1;
-    const filet = new THREE.Mesh(new THREE.BoxGeometry(3.14, 0.06, 1.34), metal());
-    filet.position.y = 1.03;
-    const coffret = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.55, 0.6), mat(0x5a1522, 0.35));
-    for (const x of [-0.24, 0.24]) {
-      const ferrure = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.58, 0.63), metal());
+    const coffret = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.6, 0.65), mat(0x5a1522, 0.35));
+    for (const x of [-0.27, 0.27]) {
+      const ferrure = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.63, 0.68), metal());
       ferrure.position.x = x;
       coffret.add(ferrure);
     }
-    coffret.position.y = 1.52;
-    // Piles de jetons.
-    for (const [x, hauteur, couleur] of [[-1.15, 7, 0x9e1f2d], [-0.85, 4, 0x1c3f7a], [0.9, 5, 0x16110f], [1.2, 8, 0x1c7a4c]] as const) {
+    coffret.position.y = 1.32;
+    for (const [angle, hauteur, couleur] of [[30, 7, 0x9e1f2d], [80, 4, 0x1c3f7a], [150, 6, 0x16110f], [210, 5, 0x1c7a4c], [300, 8, 0x9e1f2d]] as const) {
+      const p = surCercle(angle, 1.05);
       for (let i = 0; i < hauteur; i++) {
         const jeton = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.04, 24), mat(i % 3 === 2 ? IVOIRE : couleur, 0.4));
-        jeton.position.set(x, 1.18 + i * 0.045, 0.3);
-        comptoir.add(jeton);
+        jeton.position.set(p.x, 1.03 + i * 0.045, p.z);
+        g.add(jeton);
       }
     }
-    const label = etiquette('Caisses', 0.6);
-    label.position.y = 2.35;
-    comptoir.add(bloc, tapis, filet, coffret, label);
-    comptoir.position.set(0, 0, 4);
-    this.scene.add(comptoir);
-    this.rendreCliquable(comptoir, { type: 'caisses' });
+    g.add(base, dessus, coffret);
+    this.decor.anneau(0, 0.98, 0, 1.56, 0.02, g);
+    // Hologramme : anneaux dorés qui gravitent autour de « 2046 ».
+    for (const [rayon, inclinaison] of [[1.0, 0.3], [1.15, -0.5], [1.3, 1.1]] as const) {
+      const a = new THREE.Mesh(new THREE.TorusGeometry(rayon, 0.018, 8, 96), new THREE.MeshBasicMaterial({ color: 0xffd98a, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false }));
+      a.rotation.set(inclinaison, inclinaison * 0.7, 0);
+      a.raycast = () => {};
+      this.hologramme.add(a);
+    }
+    const annee = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: peinture(512, 160, (c) => {
+        c.font = `bold 120px ${SERIF}`;
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        c.shadowColor = '#ffc457';
+        c.shadowBlur = 24;
+        c.fillStyle = '#fff1c6';
+        c.fillText('2046', 256, 86);
+      }),
+      transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
+    }));
+    annee.scale.set(1.6, 0.5, 1);
+    annee.raycast = () => {};
+    this.hologramme.add(annee);
+    this.hologramme.position.y = 5.2;
+    const faisceau = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.4, 0.8, 4, 32, 1, true),
+      new THREE.MeshBasicMaterial({ color: 0xffb04a, transparent: true, opacity: 0.12, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }),
+    );
+    faisceau.position.y = 3.2;
+    faisceau.raycast = () => {};
+    g.add(this.hologramme, faisceau);
+    const e = etiquette('Comptoir des caisses', 0.36, 'Bronze · Argent · Or');
+    e.position.set(0, 2.15, 1.3);
+    this.enseignes.push(e);
+    g.add(e);
+    this.scene.add(g);
+    this.rendreCliquable(g, { type: 'caisses' });
     return coffret;
   }
 
   private construireCroupier() {
     const croupier = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.22, 0.48, 1.7, 24, 1, true),
+      new THREE.CylinderGeometry(0.22, 0.46, 1.6, 24, 1, true),
       new THREE.MeshStandardMaterial({ color: 0xecd9a0, emissive: 0xc9a24b, emissiveIntensity: 0.5, transparent: true, opacity: 0.45, side: THREE.DoubleSide }),
     );
-    croupier.position.set(3.6, 1.05, 2);
-    const tete = new THREE.Mesh(new THREE.SphereGeometry(0.27, 24, 16), croupier.material);
-    tete.position.y = 1.15;
-    const noeud = new THREE.Mesh(new THREE.OctahedronGeometry(0.13), mat(0x9e1f2d, 0.4));
+    croupier.position.set(2.5, 0.8, 1.4);
+    const tete = new THREE.Mesh(new THREE.SphereGeometry(0.26, 24, 16), croupier.material);
+    tete.position.y = 1.08;
+    const noeud = new THREE.Mesh(new THREE.OctahedronGeometry(0.12), mat(0x9e1f2d, 0.4));
     noeud.scale.set(1.7, 0.8, 0.6);
-    noeud.position.set(0, 0.8, 0.3);
+    noeud.position.set(0, 0.74, 0.28);
     croupier.add(tete, noeud);
+    croupier.lookAt(0, 0.8, 12);
     this.scene.add(croupier);
     this.rendreCliquable(croupier, { type: 'croupier' });
     return croupier;
   }
 
-  private construireArcade(): void {
-    const borne = new THREE.Group();
-    const caisson = new THREE.Mesh(new THREE.BoxGeometry(1.2, 2.2, 0.9), mat(0x1d1410, 0.35));
-    caisson.position.y = 1.1;
-    const ecran = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.7), new THREE.MeshBasicMaterial({ color: 0x14523c }));
-    ecran.position.set(0, 1.55, 0.46);
-    const filet = new THREE.Mesh(new THREE.PlaneGeometry(1, 0.8), metal());
-    filet.position.set(0, 1.55, 0.455);
-    const label = etiquette('Arcade', 0.5);
-    label.position.y = 2.55;
-    borne.add(caisson, filet, ecran, label);
-    borne.position.set(3.4, 0, 5.2);
-    borne.scale.setScalar(0.65);
-    borne.rotation.y = -0.35;
-    this.scene.add(borne);
-    this.rendreCliquable(borne, { type: 'arcade' });
+  // ---------- Roulette en taille réelle ----------
+
+  private construireRoulette() {
+    const g = this.station('roulette', 0x0f2a20);
+    const table = new THREE.Group();
+    table.position.y = 0.22;
+    const caisson = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.82, 1.4), mat(0x2a160f, 0.4));
+    caisson.position.y = 0.41;
+    const rebord = new THREE.Mesh(new THREE.BoxGeometry(2.46, 0.06, 1.46), metal());
+    rebord.position.y = 0.82;
+    const tapis = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 1.3), new THREE.MeshStandardMaterial({
+      roughness: 0.95,
+      map: peinture(1024, 580, (c) => {
+        c.fillStyle = '#14523c';
+        c.fillRect(0, 0, 1024, 580);
+        c.strokeStyle = '#ecd9a0';
+        c.lineWidth = 3;
+        c.textAlign = 'center';
+        const x0 = 470, l = 44, h = 120;
+        for (let i = 0; i < 36; i++) {
+          const n = i + 1;
+          const x = x0 + Math.floor(i / 3) * l, y = 60 + (2 - (i % 3)) * h;
+          c.fillStyle = ROUGES.has(n) ? '#9e1f2d' : '#16110f';
+          c.fillRect(x + 6, y + 30, l - 12, h - 60);
+          c.strokeRect(x, y, l, h);
+          c.fillStyle = '#f4eee0';
+          c.font = `bold 22px ${SERIF}`;
+          c.fillText(String(n), x + l / 2, y + h / 2 + 8);
+        }
+        c.fillStyle = '#1c7a4c';
+        c.fillRect(x0 - 50, 60, 50, 3 * h);
+        c.strokeRect(x0 - 50, 60, 50, 3 * h);
+        c.fillStyle = '#f4eee0';
+        c.fillText('0', x0 - 25, 250);
+        c.font = `italic 40px ${SERIF}`;
+        c.fillStyle = '#ecd9a0';
+        c.fillText('Faites vos jeux', 730, 530);
+      }),
+    }));
+    tapis.rotation.x = -Math.PI / 2;
+    tapis.position.y = 0.851;
+    // Cylindre : cuvette en bois, plateau tournant, tourelle et bille.
+    const cuvette = new THREE.Group();
+    cuvette.position.set(-0.62, 0.86, 0);
+    const bol = new THREE.Mesh(new THREE.CylinderGeometry(0.66, 0.6, 0.16, 64, 1, true), new THREE.MeshStandardMaterial({ color: 0x3a2415, roughness: 0.3, side: THREE.DoubleSide }));
+    bol.position.y = 0.05;
+    const bord = new THREE.Mesh(new THREE.TorusGeometry(0.66, 0.035, 8, 64), metal());
+    bord.rotation.x = Math.PI / 2;
+    bord.position.y = 0.13;
+    const cases = CYLINDRE.map((n) => ({ couleur: n === 0 ? '#1c7a4c' : ROUGES.has(n) ? '#9e1f2d' : '#16110f', texte: String(n), encre: '#f4eee0' }));
+    const plateau = new THREE.Mesh(new THREE.CircleGeometry(0.56, 64), new THREE.MeshStandardMaterial({ map: disque(cases, 214), roughness: 0.4, metalness: 0.2 }));
+    plateau.rotation.x = -Math.PI / 2;
+    plateau.position.y = 0.02;
+    const tourelle = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.22, 16), metal());
+    tourelle.position.y = 0.13;
+    const bille = new THREE.Mesh(new THREE.SphereGeometry(0.03, 16, 12), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.15, metalness: 0.1 }));
+    bille.position.set(0, 0.1, -0.6);
+    cuvette.add(bol, bord, plateau, tourelle, bille);
+    table.add(caisson, rebord, tapis, cuvette);
+    for (const [x, couleur] of [[0.5, 0x9e1f2d], [0.85, 0x16110f]] as const) {
+      for (let i = 0; i < 5; i++) {
+        const jeton = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.025, 20), mat(i % 2 ? IVOIRE : couleur, 0.4));
+        jeton.position.set(x, 0.87 + i * 0.027, 0.42);
+        table.add(jeton);
+      }
+    }
+    g.add(table);
+    this.titre(g, 'La Roulette', 'Rouge ou noir · gain x2', 2.5);
+    this.stations.set('roulette', g);
+    this.rendreCliquable(g, { type: 'jeu', jeu: 'roulette' });
+    return { plateau, bille, cuvette };
   }
 
-  // ---------- Tableaux du musée ----------
+  /** La bille tourne à contresens, ralentit et tombe dans la case du numéro tiré par le serveur. */
+  async lancerBille(numero: number): Promise<void> {
+    const { plateau, bille, cuvette } = this.roulette;
+    cuvette.attach(bille);
+    const pas = (Math.PI * 2) / CYLINDRE.length;
+    const a = Math.max(0, CYLINDRE.indexOf(numero)) * pas;
+    const depart = plateau.rotation.z;
+    const tours = 3 * Math.PI * 2;
+    const angleBille = Math.atan2(bille.position.x, -bille.position.z);
+    const caseVisee = new THREE.Vector3();
+    await animer(3600, (t) => {
+      plateau.rotation.z = depart + tours * (1 - (1 - t) ** 3);
+      if (t < 0.8) {
+        const u = t / 0.8;
+        const angle = angleBille - tours * 1.6 * (1 - (1 - u) ** 2);
+        const r = 0.6 - 0.06 * u;
+        bille.position.set(Math.sin(angle) * r, 0.1 - 0.04 * u, -Math.cos(angle) * r);
+      } else {
+        caseVisee.set(Math.sin(a) * 0.44, Math.cos(a) * 0.44, 0.03);
+        plateau.localToWorld(caseVisee);
+        cuvette.worldToLocal(caseVisee);
+        bille.position.lerp(caseVisee, Math.min(1, (t - 0.8) * 8));
+      }
+    });
+    caseVisee.set(Math.sin(a) * 0.44, Math.cos(a) * 0.44, 0.03);
+    plateau.localToWorld(caseVisee);
+    cuvette.worldToLocal(caseVisee);
+    bille.position.copy(caseVisee);
+    // La bille repart avec le plateau, posée dans sa case.
+    plateau.attach(bille);
+  }
+
+  // ---------- Grande roue de la fortune ----------
+
+  private construireRoue(): THREE.Mesh {
+    const g = this.station('roue', 0x1d1410);
+    const pied = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.16, 1.4, 16), metal(0x8d6f34));
+    pied.position.y = 0.9;
+    const secteurs = SEGMENTS_ROUE.map((m, i) => ({
+      couleur: m === 0 ? '#16110f' : m >= 3 ? '#d9a932' : i % 2 ? '#9e1f2d' : '#f4eee0',
+      texte: m === 0 ? '✕' : `x${m}`,
+      encre: m === 0 ? '#8d8478' : m >= 3 || i % 2 === 0 ? '#16110f' : '#f4eee0',
+    }));
+    const centre = new THREE.Group();
+    centre.position.set(0, 2.55, 0.05);
+    const roue = new THREE.Mesh(new THREE.CircleGeometry(1.25, 64), new THREE.MeshStandardMaterial({ map: disque(secteurs), roughness: 0.45, metalness: 0.15 }));
+    const jante = new THREE.Mesh(new THREE.TorusGeometry(1.3, 0.08, 12, 96), metal());
+    const dos = new THREE.Mesh(new THREE.CylinderGeometry(1.32, 1.32, 0.12, 64), mat(0x1d1410, 0.4));
+    dos.rotation.x = Math.PI / 2;
+    dos.position.z = -0.07;
+    const moyeu = new THREE.Mesh(new THREE.SphereGeometry(0.12, 16, 12), metal());
+    moyeu.position.z = 0.04;
+    // Clous lumineux entre les secteurs : ils tournent avec la roue.
+    for (let i = 0; i < SEGMENTS_ROUE.length; i++) {
+      const a = (i / SEGMENTS_ROUE.length) * Math.PI * 2 + Math.PI / SEGMENTS_ROUE.length;
+      const clou = new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 8), new THREE.MeshBasicMaterial({ color: 0xfff1c6 }));
+      clou.position.set(Math.sin(a) * 1.18, Math.cos(a) * 1.18, 0.04);
+      roue.add(clou);
+    }
+    roue.add(moyeu);
+    const aiguille = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.3, 12), metal(IVOIRE));
+    aiguille.position.set(0, 1.42, 0.12);
+    aiguille.rotation.z = Math.PI;
+    centre.add(dos, roue, jante, aiguille);
+    this.decor.anneau(0, 0, 0.05, 1.42, 0.022, centre, true);
+    g.add(pied, centre);
+    this.titre(g, 'La Roue de la Fortune', 'Jusqu’à x5', 4.15);
+    this.stations.set('roue', g);
+    this.rendreCliquable(g, { type: 'jeu', jeu: 'roue' });
+    return roue;
+  }
+
+  // ---------- Machine à sous ----------
+
+  private construireMachine(): THREE.Group {
+    const g = this.station('machine', 0x2a0b12);
+    const corps = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.85, 0.85), mat(0x4a0f1c, 0.35));
+    corps.position.y = 1.15;
+    const arche = new THREE.Mesh(new THREE.CylinderGeometry(0.575, 0.575, 0.85, 32, 1, false, -Math.PI / 2, Math.PI), mat(0x5a1522, 0.35));
+    arche.rotation.x = Math.PI / 2;
+    arche.position.y = 2.07;
+    const fronton = new THREE.Mesh(new THREE.CircleGeometry(0.52, 32, 0, Math.PI), new THREE.MeshBasicMaterial({
+      map: peinture(512, 256, (c) => {
+        c.fillStyle = '#14100e';
+        c.fillRect(0, 0, 512, 256);
+        for (let i = 0; i <= 12; i++) {
+          c.strokeStyle = i % 2 ? '#c9a24b' : '#9e1f2d';
+          c.lineWidth = 12;
+          c.beginPath();
+          c.moveTo(256, 256);
+          const a = Math.PI + (i / 12) * Math.PI;
+          c.lineTo(256 + Math.cos(a) * 300, 256 + Math.sin(a) * 300);
+          c.stroke();
+        }
+        c.fillStyle = '#14100e';
+        c.fillRect(70, 170, 372, 86);
+        c.font = `bold 64px ${SERIF}`;
+        c.textAlign = 'center';
+        c.fillStyle = '#ecd9a0';
+        c.fillText('JACKPOT', 256, 236);
+      }),
+    }));
+    fronton.position.set(0, 2.07, 0.431);
+    const vitre = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.62), mat(0x0c0807, 0.3));
+    vitre.position.set(0, 1.55, 0.426);
+    g.add(corps, arche, fronton, vitre);
+    // Trois rouleaux : une bande de symboles qui défile derrière la vitre.
+    for (let i = 0; i < 3; i++) {
+      const texture = peinture(128, 128 * BANDE.length, (c) => {
+        BANDE.forEach((cle, k) => {
+          const d = c.createLinearGradient(0, k * 128, 0, k * 128 + 128);
+          d.addColorStop(0, '#cfc6b4');
+          d.addColorStop(0.5, '#fbf7ee');
+          d.addColorStop(1, '#cfc6b4');
+          c.fillStyle = d;
+          c.fillRect(0, k * 128, 128, 128);
+          c.textAlign = 'center';
+          c.textBaseline = 'middle';
+          c.font = cle === '7' ? `bold 96px ${SERIF}` : '76px system-ui, "Apple Color Emoji", "Noto Color Emoji", sans-serif';
+          c.fillStyle = '#9e1f2d';
+          c.fillText(SYMBOLES[cle]!, 64, k * 128 + 68);
+        });
+      });
+      texture.wrapT = THREE.RepeatWrapping;
+      texture.repeat.y = 1 / BANDE.length;
+      texture.offset.y = (BANDE.length - 1) / BANDE.length;
+      const bande = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.48), new THREE.MeshBasicMaterial({ map: texture }));
+      bande.position.set(-0.32 + i * 0.32, 1.55, 0.43);
+      this.rouleaux.push(texture);
+      g.add(bande);
+    }
+    const plaque = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.08, 0.5), metal());
+    plaque.position.set(0, 1.08, 0.55);
+    g.add(plaque);
+    const levier = new THREE.Group();
+    levier.position.set(0.66, 1.35, 0.1);
+    const tige = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.7, 12), metal(0xd9d2c4));
+    tige.position.y = 0.35;
+    const boule = new THREE.Mesh(new THREE.SphereGeometry(0.07, 16, 12), mat(0x9e1f2d, 0.25));
+    boule.position.y = 0.72;
+    levier.add(tige, boule);
+    g.add(levier);
+    for (const x of [-0.6, 0.6]) this.decor.ruban([[x, 0.25, 0.44], [x, 2.07, 0.44]], 0.02, g);
+    this.titre(g, 'La Machine à Sous', 'Trois identiques · jackpot', 3.3);
+    this.stations.set('machine', g);
+    this.rendreCliquable(g, { type: 'jeu', jeu: 'machine' });
+    return levier;
+  }
+
+  /** Levier tiré, puis les rouleaux s'arrêtent un par un ; le dernier traîne si c'était presque. */
+  async tournerRouleaux(symboles: readonly string[], presque: boolean): Promise<void> {
+    const n = BANDE.length;
+    void animer(500, (t) => { this.levier.rotation.x = Math.sin(t * Math.PI) * 0.9; });
+    const departs = this.rouleaux.map((r) => r.offset.y);
+    const arrivees = symboles.map((s, i) => Math.floor(departs[i]!) + 6 + i * 3 + (n - 1 - Math.max(0, BANDE.indexOf(s))) / n);
+    const fins = [1300, 1900, presque ? 3300 : 2500];
+    const total = fins[2]!;
+    await animer(total, (t) => {
+      this.rouleaux.forEach((r, i) => {
+        const u = Math.min(1, (t * total) / fins[i]!);
+        r.offset.y = departs[i]! + (arrivees[i]! - departs[i]!) * (1 - (1 - u) ** 3);
+      });
+    });
+    this.rouleaux.forEach((r, i) => { r.offset.y = arrivees[i]! % 1; });
+  }
+
+  // ---------- Ticket à gratter ----------
+
+  private construireGrattage(): (cases: readonly string[]) => void {
+    const g = this.station('grattage', 0x152238);
+    const pied = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.14, 1.2, 16), metal(0x8d6f34));
+    pied.position.y = 0.8;
+    const pupitre = new THREE.Group();
+    pupitre.position.set(0, 1.75, 0);
+    pupitre.rotation.x = -0.35;
+    const cadre = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.15, 0.08), mat(0x1c2c4a, 0.35));
+    const filet = new THREE.Mesh(new THREE.BoxGeometry(1.58, 1.23, 0.06), metal());
+    filet.position.z = -0.02;
+    const canevas = document.createElement('canvas');
+    canevas.width = 512;
+    canevas.height = 384;
+    const texture = new THREE.CanvasTexture(canevas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    const dessiner = (cases: readonly string[]) => {
+      const c = canevas.getContext('2d')!;
+      c.fillStyle = '#f4eee0';
+      c.fillRect(0, 0, 512, 384);
+      c.fillStyle = '#1c2c4a';
+      c.font = `bold 34px ${SERIF}`;
+      c.textAlign = 'center';
+      c.fillText('Ticket des Souvenirs', 256, 44);
+      for (let i = 0; i < 9; i++) {
+        const x = 96 + (i % 3) * 112, y = 70 + Math.floor(i / 3) * 102;
+        const valeur = cases[i];
+        if (valeur) {
+          c.fillStyle = '#fffaf0';
+          c.fillRect(x, y, 96, 88);
+          c.fillStyle = valeur === 'x20' ? '#9e1f2d' : '#1c2c4a';
+          c.font = `bold 38px ${SERIF}`;
+          c.fillText(valeur, x + 48, y + 58);
+        } else {
+          const argent = c.createLinearGradient(x, y, x + 96, y + 88);
+          argent.addColorStop(0, '#a9adb3');
+          argent.addColorStop(0.5, '#e6e8eb');
+          argent.addColorStop(1, '#8e9299');
+          c.fillStyle = argent;
+          c.fillRect(x, y, 96, 88);
+          c.fillStyle = '#6d7178';
+          c.font = 'bold 26px system-ui, sans-serif';
+          c.fillText('?', x + 48, y + 54);
+        }
+      }
+      texture.needsUpdate = true;
+    };
+    dessiner([]);
+    const ecran = new THREE.Mesh(new THREE.PlaneGeometry(1.38, 1.03), new THREE.MeshBasicMaterial({ map: texture }));
+    ecran.position.z = 0.045;
+    pupitre.add(filet, cadre, ecran);
+    this.decor.ruban([[-0.8, -0.62, 0.06], [-0.8, 0.62, 0.06], [0.8, 0.62, 0.06], [0.8, -0.62, 0.06], [-0.8, -0.62, 0.06]], 0.018, pupitre);
+    g.add(pied, pupitre);
+    this.titre(g, 'Le Ticket à Gratter', 'Trois pareils sur une ligne', 3.0);
+    this.stations.set('grattage', g);
+    this.rendreCliquable(g, { type: 'jeu', jeu: 'grattage' });
+    return dessiner;
+  }
+
+  /** Montre les cases déjà grattées du ticket (chaînes vides = encore couvertes). */
+  majTicket(cases: readonly string[]): void {
+    this.ticket(cases);
+  }
+
+  private construireArcade(): void {
+    const g = this.station('arcade', 0x0f2a20);
+    const caisson = new THREE.Mesh(new THREE.BoxGeometry(1.0, 1.9, 0.8), mat(0x1d1410, 0.35));
+    caisson.position.y = 1.17;
+    const ecran = new THREE.Mesh(new THREE.PlaneGeometry(0.76, 0.58), new THREE.MeshBasicMaterial({ color: 0x14523c }));
+    ecran.position.set(0, 1.55, 0.41);
+    g.add(caisson, ecran);
+    this.titre(g, 'Arcade', 'Casse-mémoire', 2.7);
+    this.rendreCliquable(g, { type: 'arcade' });
+  }
+
+  /** Bandes LED, lustres, projecteurs, paillettes. */
+  private illuminer(): void {
+    const d = this.decor;
+    for (const y of [2.15, 11.2]) d.anneau(0, y, 0, RAYON_SALLE - 0.35, 0.035);
+    for (const x of [-7, 7]) for (const [rayon, y] of [[1.1, 13.4], [0.75, 13.85], [0.4, 14.25]] as const) d.anneau(x, y, -2, rayon);
+    for (const [angle, couleur] of [[-50, 0xffd070], [-15, 0xff6a7a], [15, 0x7ab8ff], [50, 0xffd070]] as const) {
+      const p = surCercle(angle, 4);
+      d.faisceau(p.x, p.z, couleur);
+    }
+    d.semerPaillettes(300);
+  }
+
+  /** Grand gain : les lumières s'emballent et l'or pleut. */
+  feter(): void {
+    this.decor.feter();
+    for (const angle of [-60, -30, 0, 30, 60]) this.gerbe(surCercle(angle, 5, 6), 0xffd36a, 60);
+  }
+
+  // ---------- Tableaux du musée : mur courbe au fond ----------
 
   creerTableaux(catalogue: readonly Souvenir[]): void {
     catalogue.forEach((s, i) => {
       const groupe = new THREE.Group();
-      groupe.position.set(-9 + (i % 10) * 2, 9.7 - Math.floor(i / 10) * 1.96, -7.9);
-      const cadre = new THREE.Mesh(new THREE.BoxGeometry(1.44, 1.74, 0.08), new THREE.MeshStandardMaterial({ color: 0x6b5530, metalness: 0.55, roughness: 0.35 }));
-      const toile = new THREE.Mesh(new THREE.PlaneGeometry(1.25, 1.55), new THREE.MeshBasicMaterial({ map: this.textureTableau(s, false) }));
+      groupe.position.copy(surCercle(-63 + (i % 10) * 14, RAYON_MUR, 9.6 - Math.floor(i / 10) * 2.1));
+      groupe.lookAt(0, groupe.position.y, 0);
+      const cadre = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.94, 0.08), new THREE.MeshStandardMaterial({ color: 0x6b5530, metalness: 0.55, roughness: 0.35 }));
+      const toile = new THREE.Mesh(new THREE.PlaneGeometry(1.38, 1.72), new THREE.MeshBasicMaterial({ map: this.textureTableau(s, false) }));
       toile.position.z = 0.05;
       groupe.add(cadre, toile);
       this.scene.add(groupe);
@@ -392,7 +762,6 @@ export class MuseeScene {
       t.obtenu = obtenu;
       if (obtenu) this.chargerImage(t.s);
       this.peindre(t, obtenu);
-      // Le cadre et sa lumière dépendent de la rareté.
       const couleur = obtenu ? RARETE_COULEUR[t.s.rarete] : 0x6b5530;
       t.cadre.material.color.setHex(couleur);
       t.cadre.material.emissive.setHex(obtenu && t.s.rarete !== 'commun' ? couleur : 0x000000);
@@ -413,74 +782,57 @@ export class MuseeScene {
     img.onload = () => {
       this.images.set(s.id, img);
       const t = this.tableaux.get(s.id);
-      if (t?.obtenu) {
-        this.peindre(t, true);
-      }
+      if (t?.obtenu) this.peindre(t, true);
     };
     img.src = `/${s.image}`;
   }
 
   private textureTableau(s: Souvenir, obtenu: boolean): THREE.CanvasTexture {
-    const c = document.createElement('canvas');
-    c.width = 256;
-    c.height = 320;
-    const g = c.getContext('2d')!;
-    g.fillStyle = obtenu ? '#14100e' : '#1d1412';
-    g.fillRect(0, 0, 256, 320);
-    g.textAlign = 'center';
-    g.fillStyle = obtenu ? '#f4eee0' : '#6b5530';
     const img = this.images.get(s.id);
-    if (!obtenu) {
-      g.font = `bold 140px ${SERIF}`;
-      g.fillText('?', 128, 200);
-    } else if (img) {
-      const ratio = Math.max(256 / img.width, 250 / img.height);
-      g.drawImage(img, (256 - img.width * ratio) / 2, (250 - img.height * ratio) / 2, img.width * ratio, img.height * ratio);
-      g.fillStyle = '#14100ee6';
-      g.fillRect(0, 250, 256, 70);
-      g.fillStyle = '#ecd9a0';
-      g.font = 'bold 20px system-ui';
-      g.fillText(s.titre.slice(0, 22), 128, 280);
-      g.font = '18px system-ui';
-      g.fillStyle = '#aaa';
-      g.fillText(String(s.annee), 128, 306);
-    } else {
-      g.font = 'bold 26px system-ui';
-      let ligne = '';
-      let y = 120;
-      for (const m of s.titre.split(' ')) {
-        if (g.measureText(ligne + m).width > 220) { g.fillText(ligne, 128, y); ligne = ''; y += 32; }
-        ligne += m + ' ';
+    return peinture(256, 320, (g) => {
+      g.fillStyle = obtenu ? '#14100e' : '#1d1412';
+      g.fillRect(0, 0, 256, 320);
+      g.textAlign = 'center';
+      g.fillStyle = obtenu ? '#f4eee0' : '#6b5530';
+      if (!obtenu) {
+        g.font = `bold 140px ${SERIF}`;
+        g.fillText('?', 128, 200);
+      } else if (img) {
+        const ratio = Math.max(256 / img.width, 250 / img.height);
+        g.drawImage(img, (256 - img.width * ratio) / 2, (250 - img.height * ratio) / 2, img.width * ratio, img.height * ratio);
+        g.fillStyle = '#14100ee6';
+        g.fillRect(0, 250, 256, 70);
+        g.fillStyle = '#ecd9a0';
+        g.font = 'bold 20px system-ui';
+        g.fillText(s.titre.slice(0, 22), 128, 280);
+        g.font = '18px system-ui';
+        g.fillStyle = '#aaa';
+        g.fillText(String(s.annee), 128, 306);
+      } else {
+        g.font = 'bold 26px system-ui';
+        let ligne = '';
+        let y = 120;
+        for (const m of s.titre.split(' ')) {
+          if (g.measureText(ligne + m).width > 220) { g.fillText(ligne, 128, y); ligne = ''; y += 32; }
+          ligne += m + ' ';
+        }
+        g.fillText(ligne, 128, y);
+        g.font = '22px system-ui';
+        g.fillStyle = '#aaa';
+        g.fillText(String(s.annee), 128, 290);
       }
-      g.fillText(ligne, 128, y);
-      g.font = '22px system-ui';
-      g.fillStyle = '#aaa';
-      g.fillText(String(s.annee), 128, 290);
-    }
-    const texture = new THREE.CanvasTexture(c);
-    texture.colorSpace = THREE.SRGBColorSpace;
-    return texture;
+    });
   }
 
   // ---------- Effets exposés à l'interface ----------
 
   positionTableau(id: string): THREE.Vector3 | null {
-    return this.tableaux.get(id)?.groupe.position.clone().add(new THREE.Vector3(0, 0, 0.3)) ?? null;
+    const t = this.tableaux.get(id);
+    return t ? t.groupe.localToWorld(new THREE.Vector3(0, 0, 0.4)) : null;
   }
 
   positionJeu(jeu: NomJeu): THREE.Vector3 {
-    const objet = jeu === 'roue' ? this.roue : this.facades.get(jeu)!;
-    return objet.getWorldPosition(new THREE.Vector3());
-  }
-
-  readonly positionComptoir = new THREE.Vector3(0, 1.6, 4);
-
-  /** Anime la face d'un jeu : la roulette tourne, les autres frémissent. */
-  secouerMachine(jeu: NomJeu, angle: number): void {
-    const face = this.facades.get(jeu);
-    if (!face) return;
-    if (jeu === 'roulette') face.rotation.z += angle;
-    else face.rotation.z = face.rotation.z > 0 ? -0.04 : 0.04;
+    return this.stations.get(jeu)!.localToWorld(new THREE.Vector3(0, 2.2, 0.4));
   }
 
   /** Gerbe de particules à une position donnée. */
@@ -500,12 +852,52 @@ export class MuseeScene {
   }
 
   gerbesSurTousLesTableaux(): void {
-    for (const t of this.tableaux.values()) this.gerbe(t.groupe.position.clone().add(new THREE.Vector3(0, 0, 0.4)), RARETE_COULEUR[t.s.rarete], 40);
+    for (const t of this.tableaux.values()) this.gerbe(t.groupe.localToWorld(new THREE.Vector3(0, 0, 0.5)), RARETE_COULEUR[t.s.rarete], 40);
   }
 
   /** Intensité des lumières (0 à 1), pour éteindre le musée en cas de défaite. */
   lumiere(niveau: number): void {
-    for (const [i, l] of this.lumieres.entries()) l.intensity = (i === 0 ? 60 : 35) * niveau;
+    for (const [i, l] of this.lumieres.entries()) l.intensity = (i === 0 ? 70 : 30) * niveau;
+  }
+
+  // ---------- Caméra ----------
+
+  private definirVues(): void {
+    this.vues.set('hall', { pos: new THREE.Vector3(0, 7.2, 12.5), cible: new THREE.Vector3(0, 2.6, -3.5) });
+    this.vues.set('caisses', { pos: new THREE.Vector3(-1.2, 4.2, 6.2), cible: new THREE.Vector3(1.3, 1.6, 0) });
+    this.vues.set('musee', { pos: new THREE.Vector3(0, 6.6, 6), cible: new THREE.Vector3(0, 6.4, -14) });
+    for (const jeu of ['roulette', 'roue', 'machine', 'grattage'] as const) {
+      const station = surCercle(ANGLES[jeu], RAYON_JEUX);
+      const dehors = station.clone().normalize();
+      // Cible décalée à droite : le jeu reste visible à gauche du panneau latéral.
+      const droite = new THREE.Vector3().crossVectors(dehors, new THREE.Vector3(0, 1, 0));
+      const reglages: Record<typeof jeu, [number, number, number, number]> = { roulette: [1.1, 3.1, 1.7, 1.0], roue: [2.5, 5.4, 0.4, 1.7], machine: [1.6, 4.4, 0.8, 1.4], grattage: [1.7, 3.8, 0.8, 1.2] };
+      const [hauteur, distance, dessus, decalage] = reglages[jeu];
+      this.vues.set(jeu, {
+        pos: station.clone().addScaledVector(dehors, -distance).add(new THREE.Vector3(0, hauteur + dessus, 0)),
+        cible: station.clone().add(new THREE.Vector3(0, hauteur, 0)).addScaledVector(droite, decalage),
+      });
+    }
+  }
+
+  private copie(v: Vue): Vue {
+    return { pos: v.pos.clone(), cible: v.cible.clone() };
+  }
+
+  /** Voyage de la caméra vers un lieu (instantané en mode calme). */
+  allerA(lieu: Lieu): Promise<void> {
+    const vers = this.vues.get(lieu)!;
+    this.lieu = lieu;
+    this.trajet?.fin();
+    this.trajet = null;
+    if (etat.calme) {
+      this.vue = this.copie(vers);
+      return Promise.resolve();
+    }
+    return new Promise((ok) => {
+      const distance = this.vue.pos.distanceTo(vers.pos) + this.vue.cible.distanceTo(vers.cible);
+      this.trajet = { de: this.copie(this.vue), vers, t0: performance.now(), duree: Math.min(1800, 600 + distance * 60), fin: ok };
+    });
   }
 
   // ---------- Boucle et interaction ----------
@@ -513,13 +905,33 @@ export class MuseeScene {
   private image(): void {
     this.horloge.update();
     const t = this.horloge.getElapsed();
-    this.camera.lookAt(this.cible);
+    if (this.trajet) {
+      const { de, vers, t0, duree, fin } = this.trajet;
+      const u = Math.min(1, (performance.now() - t0) / duree);
+      const e = adoucir(u);
+      this.vue.pos.lerpVectors(de.pos, vers.pos, e);
+      // Arc vers le haut pendant le trajet : effet de grue de cinéma.
+      this.vue.pos.y += Math.sin(u * Math.PI) * 1.2;
+      this.vue.cible.lerpVectors(de.cible, vers.cible, e);
+      if (u >= 1) {
+        this.trajet = null;
+        fin();
+      }
+    }
+    // En portrait : on recule pour garder la scène dans le cadre.
+    const recul = this.aspect < 1 ? 1 + (1 - this.aspect) * 1.1 : 1;
+    this.camera.position.copy(this.vue.cible).addScaledVector(this.vue.pos.clone().sub(this.vue.cible), recul);
+    if (this.lieu === 'hall' && !this.trajet) this.camera.position.x += this.parallaxe;
+    this.camera.lookAt(this.vue.cible);
     if (!etat.calme) {
       this.caisse.rotation.y = Math.sin(t * 0.7) * 0.35;
       this.croupier.material.opacity = 0.42 + Math.sin(t * 2) * 0.06;
-      const roulette = this.facades.get('roulette');
-      if (roulette) roulette.rotation.z += 0.004;
+      this.hologramme.rotation.y = t * 0.5;
+      this.hologramme.children.forEach((c, i) => { if (c instanceof THREE.Mesh) c.rotation.z = t * (0.3 + i * 0.25); });
     }
+    const deLoin = this.lieu === 'hall' || this.lieu === 'musee';
+    this.decor.faisceauxVisibles = deLoin;
+    for (const e of this.enseignes) e.visible = deLoin || Boolean(this.trajet);
     this.decor.animer(t, etat.calme);
     this.majGerbes();
     this.renderer.render(this.scene, this.camera);
@@ -552,7 +964,7 @@ export class MuseeScene {
   private ecouter(): void {
     this.canvas.addEventListener('pointermove', (e) => {
       this.canvas.classList.toggle('survol', Boolean(this.viser(e)));
-      this.camera.position.x = (e.clientX / innerWidth - 0.5) * 1.2; // léger parallaxe
+      this.parallaxe = (e.clientX / innerWidth - 0.5) * 0.8;
     });
     this.canvas.addEventListener('click', (e) => {
       const a = this.viser(e);
@@ -562,16 +974,9 @@ export class MuseeScene {
 
   private redimensionner(): void {
     this.renderer.setSize(innerWidth, innerHeight, false);
-    const aspect = innerWidth / innerHeight;
-    this.camera.aspect = aspect;
-    // En portrait : champ plus large et caméra reculée pour garder les machines visibles.
-    const recul = Math.max(0, 1 - aspect) * 16;
-    this.camera.fov = aspect < 1 ? 75 : 60;
-    this.camera.position.z = 9 + recul;
-    if (this.scene.fog instanceof THREE.Fog) {
-      this.scene.fog.near = 16 + recul;
-      this.scene.fog.far = 36 + recul;
-    }
+    this.aspect = innerWidth / innerHeight;
+    this.camera.aspect = this.aspect;
+    this.camera.fov = this.aspect < 1 ? 70 : 55;
     this.camera.updateProjectionMatrix();
   }
 }

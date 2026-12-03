@@ -81,6 +81,10 @@ monorepo pnpm (apps/server, apps/client, packages/shared).
 - Direction artistique « casino moderne » (velours bordeaux, feutre vert, laiton,
   ivoire, titres à empattements du système) : couleurs dans `style.css`,
   `MuseeScene.ts` et `scripts/illustrations.ts`.
+- Scène = hall circulaire (`MuseeScene.ts`) : podium des caisses au centre, jeux en
+  taille réelle autour (`ANGLES`), mur courbe des souvenirs. `allerA(lieu)` déplace la
+  caméra (vues dans `definirVues`) ; fermer un panneau ramène au hall. Les vraies
+  animations 3D : `lancerBille`, `tournerRouleaux`, `majTicket`, rotation de `roue`.
 - Lumières « bling-bling » (`scene/Lumieres.ts` + fin de `style.css`), surtout des
   bandes LED dorées ; ampoules seulement sur l'enseigne et les lustres : moins de
   3 changements par seconde, tout coupé ou figé par « Réduire les effets » (aussi
