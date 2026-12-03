@@ -4,6 +4,13 @@ import type { RegistreMiniJeux } from './minijeux/registre.ts';
 import { Partie } from './Partie.ts';
 import { creerRng } from './rng.ts';
 
+/** Ce que l'interface montre de trompeur : le joueur doit l'apprendre à la fin. */
+export const TRUCAGES = [
+  "La bande qui défile à l'ouverture d'une caisse est décorative : le souvenir est tiré avant qu'elle démarre. Le légendaire qui s'arrête juste à côté du repère y est placé exprès, à chaque fois, pour te donner l'impression d'être passé tout près.",
+  "Le dernier rouleau de la machine traîne quand deux symboles sont déjà alignés : ce « presque gagné » n'augmente en rien tes chances au tour suivant.",
+  'Les lumières, la pluie d\'or et la musique saluent chaque gain, même petit, jamais les pertes : ta mémoire retient surtout les victoires.',
+];
+
 export const AIDE = 'Joueurs Info Service : 09 74 75 13 13, 7j/7 de 8h à 2h, anonyme et non surtaxé — joueurs-info-service.fr';
 
 /** Écran de vérité : probabilités et espérances réelles, calculées depuis les réglages. */
@@ -32,6 +39,7 @@ export function calculerVerite(catalogue: readonly Souvenir[], config: ConfigEco
     retourAuJoueur,
     valeurCollection: catalogue.reduce((t, s) => t + s.valeur, 0),
     capitalInitial: config.capitalInitial,
+    trucages: TRUCAGES,
     aide: AIDE,
   };
 }

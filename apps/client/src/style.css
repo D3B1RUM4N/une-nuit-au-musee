@@ -98,6 +98,32 @@ button.principal::after, #btn-jouer::after { content: ""; position: absolute; to
 body.calme *, body.calme *::before, body.calme *::after { animation: none !important; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; } }
 
+/* Ouverture de caisse : bande de cartes qui défile sous un repère. */
+#ouverture { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.2rem;
+  background: radial-gradient(ellipse at center, #1b1411ee, #050403f5 70%); }
+#ouverture[hidden] { display: none; }
+#ouverture .fenetre { position: relative; width: min(94vw, 960px); overflow: hidden; padding: 14px 0; border-block: 2px solid #c9a24b88;
+  background: #0c0a09; box-shadow: 0 0 40px #ffc45722; -webkit-mask: linear-gradient(90deg, #0000, #000 12%, #000 88%, #0000); mask: linear-gradient(90deg, #0000, #000 12%, #000 88%, #0000); }
+#ouverture .bande { display: flex; gap: 8px; will-change: transform; }
+#ouverture .repere { position: absolute; top: 0; bottom: 0; left: 50%; width: 3px; transform: translateX(-50%); background: #ffe7a8; box-shadow: 0 0 12px #ffc457; }
+#ouverture .repere::before, #ouverture .repere::after { content: ""; position: absolute; left: 50%; transform: translateX(-50%); border: 9px solid transparent; }
+#ouverture .repere::before { top: 0; border-top-color: #ffe7a8; }
+#ouverture .repere::after { bottom: 0; border-bottom-color: #ffe7a8; }
+.carte { flex: none; width: 150px; height: 190px; display: flex; flex-direction: column; align-items: center; gap: .25rem; padding: .45rem; box-sizing: border-box;
+  background: linear-gradient(180deg, #1d1714, #120e0c); border: 1px solid #333; border-bottom-width: 5px; border-radius: 6px; text-align: center; }
+.carte img { width: 100%; height: 110px; object-fit: cover; border-radius: 3px; }
+.carte b { font-size: .72rem; line-height: 1.15; color: var(--texte); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.carte small { font-size: .68rem; color: var(--doux); }
+.r-bord-commun { border-color: #aeb2b8; } .r-bord-rare { border-color: #3f6fb5; } .r-bord-epique { border-color: #8d559f; }
+.r-bord-legendaire { border-color: #d9a932; background: linear-gradient(180deg, #3a2d12, #120e0c); }
+.carte.revelee { transform: scale(1.06); box-shadow: 0 0 30px #ffc457aa; transition: transform .3s, box-shadow .3s; }
+#ouverture .tirages { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: min(94vw, 960px); }
+.carte.retournee { animation: retourner .45s ease-out; }
+.carte.doublon { opacity: .45; }
+.carte.doublon small::after { content: " · doublon"; }
+@keyframes retourner { from { transform: rotateY(90deg); opacity: 0; } }
+@media (max-width: 700px) { .carte { width: 120px; height: 160px; } .carte img { height: 85px; } }
+
 /* Panneau de jeu sur le côté, pour voir la table pendant l'animation. */
 #panneau.lateral { left: auto; right: 1.2rem; transform: translateY(-50%); width: min(94vw, 400px); }
 

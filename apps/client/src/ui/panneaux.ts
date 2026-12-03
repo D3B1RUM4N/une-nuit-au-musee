@@ -165,6 +165,7 @@ export function panneauFin({ bilan, verite: v }: ResultatFin): void {
       ${v.caisses.map((c) => `<tr><td>${echapper(c.nom)}</td><td>${c.prix}</td><td>${Math.round(c.probas.legendaire * 100)} %</td><td>${c.coutMoyenCollection}</td></tr>`).join('')}</table>
     <p>Pour 100 neurones misés, tu récupères en moyenne : ${Object.entries(v.retourAuJoueur).map(([j, x]) => `${j} ${x}`).join(', ')}.
       La maison gagne toujours.</p>
+    <h3>Les trucages de la mise en scène</h3><ul>${v.trucages.map((t) => `<li>${echapper(t)}</li>`).join('')}</ul>
     <p class="petit">${echapper(v.aide)}</p>
     ${htmlPartage(`J'ai fini « Une nuit au musée » avec ${b.souvenirs}/${b.totalSouvenirs} souvenirs.`)}
     <div class="actions"><button class="principal" id="btn-rejouer">Rejouer</button></div>`);
