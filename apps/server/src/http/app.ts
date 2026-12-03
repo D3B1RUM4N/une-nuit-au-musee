@@ -65,7 +65,8 @@ export async function construireApp(c: Conteneur, o: OptionsApp): Promise<Fastif
   };
 
   if (existsSync(o.dossierClient)) {
-    await app.register(fastifyStatic, { root: o.dossierClient, index: false, wildcard: false, prefix: '/' });
+    // Les pages HTML passent par les routes ci-dessous (injection Umami).
+    await app.register(fastifyStatic, { root: o.dossierClient, index: false, wildcard: false, prefix: '/', globIgnore: ['**/*.html'] });
   }
   if (existsSync(o.dossierImages)) {
     await app.register(fastifyStatic, { root: o.dossierImages, prefix: '/images/', decorateReply: false });

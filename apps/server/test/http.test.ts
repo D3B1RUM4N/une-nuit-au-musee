@@ -1,3 +1,6 @@
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { creerConteneur } from '../src/application/conteneur.ts';
 import { construireApp } from '../src/http/app.ts';
@@ -42,6 +45,23 @@ describe('HTTP', () => {
   it('en-têtes de confidentialité', async () => {
     const r = await app.inject({ url: '/verite?format=json' });
     expect(r.headers['referrer-policy']).toBe('no-referrer');
+  });
+});
+
+describe('client compilé', () => {
+  it('sert les pages HTML avec Umami injecté, sans route en double', async () => {
+    const dossier = mkdtempSync(join(tmpdir(), 'musee-'));
+    for (const nom of ['index.html', 'casse-briques.html', 'mentions-legales.html']) writeFileSync(join(dossier, nom), `<!-- UMAMI --><p>${nom}</p>`);
+    const avecClient = await construireApp(creerConteneur({ env: {} }), {
+      dossierClient: dossier, dossierImages: '/inexistant', umami: { script: 'https://u.exemple/s.js', site: 'abc' },
+    });
+    for (const url of ['/', '/casse-briques', '/casse-briques.html', '/mentions-legales.html']) {
+      const r = await avecClient.inject({ url, headers: { accept: 'text/html' } });
+      expect(r.statusCode).toBe(200);
+      expect(r.body).toContain('data-website-id="abc"');
+    }
+    await avecClient.close();
+    rmSync(dossier, { recursive: true });
   });
 });
 
