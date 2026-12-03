@@ -1,0 +1,16 @@
+{
+  "name": "@musee/shared",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "test": "echo 'shared : pas de tests'"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  }
+}

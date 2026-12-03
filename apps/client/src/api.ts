@@ -1,0 +1,26 @@
+// Client HTTP typé par le contrat partagé (@musee/shared).
+import type { EtatPartie, InfoCaisse, NomJeu, Replique, ResultatCaisse, ResultatFin, ResultatJeu, Souvenir, TypeCaisse } from '@musee/shared';
+
+async function requete<T>(chemin: string, corps?: unknown): Promise<T> {
+  const rep = await fetch(chemin, {
+    method: corps === undefined ? 'GET' : 'POST',
+    headers: { accept: 'application/json', ...(corps === undefined ? {} : { 'content-type': 'application/json' }) },
+    body: corps === undefined ? undefined : JSON.stringify(corps),
+  });
+  const json = (await rep.json()) as T & { erreur?: string };
+  if (!rep.ok) throw new Error(json.erreur ?? 'Erreur');
+  return json;
+}
+
+export const api = {
+  souvenirs: () => requete<Souvenir[]>('/souvenirs'),
+  nouvelle: () => requete<EtatPartie & { croupier: Replique }>('/nouvelle', {}),
+  etat: (id: string) => requete<EtatPartie>(`/p/${id}`),
+  caisses: (id: string) => requete<InfoCaisse[]>(`/p/${id}/caisses`),
+  ouvrir: (id: string, type: TypeCaisse) => requete<ResultatCaisse>(`/p/${id}/caisse/${type}`, { ia: 'async' }),
+  jouer: (id: string, jeu: NomJeu, corps: { mise: number; souvenirs: string[]; couleur?: 'rouge' | 'noir' | undefined }) =>
+    requete<ResultatJeu>(`/p/${id}/jouer/${jeu}`, { ...corps, ia: 'async' }),
+  croupier: (id: string) => requete<{ croupier: Replique | null }>(`/p/${id}/croupier`),
+  arreter: (id: string) => requete<ResultatFin>(`/p/${id}/arreter`, {}),
+  fin: (id: string) => requete<ResultatFin>(`/p/${id}/fin`),
+};

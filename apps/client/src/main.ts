@@ -1,0 +1,153 @@
+// Client 3D point and click. Toute la logique est sur le serveur : ce fichier
+// branche la scène, l'API et l'interface.
+import type { NomJeu, Replique, TypeCaisse } from '@musee/shared';
+import { api } from './api.ts';
+import { $, echapper, etat } from './etat.ts';
+import { MuseeScene, type ActionScene } from './scene/MuseeScene.ts';
+import { bip, effet } from './sons.ts';
+import { animerCaisse, animerJeu, sceneDeFin } from './ui/animations.ts';
+import * as ui from './ui/panneaux.ts';
+
+const scene = new MuseeScene($<HTMLCanvasElement>('#scene'), surAction);
+
+function surAction(a: ActionScene): void {
+  if (ui.panneauOuvert() || !etat.partie) return;
+  bip(660, 0.04);
+  switch (a.type) {
+    case 'jeu': return jouer(a.jeu);
+    case 'caisses': return void comptoir();
+    case 'souvenir': return ui.panneauSouvenir(a.id);
+    case 'arcade': return location.assign('/casse-briques');
+    case 'croupier': return ui.dire(etat.partie.faillite ? "Plus de neurones ? Tes souvenirs valent de l'or..." : 'Une petite partie ? La chance tourne ce soir.');
+  }
+}
+
+function rafraichir(): void {
+  if (!etat.partie) return;
+  ui.majHud(etat.partie);
+  scene.majTableaux(etat.partie.musee);
+}
+
+function appliquer(rep: { etat: NonNullable<typeof etat.partie>; croupier: Replique }): void {
+  const etaitEnFaillite = etat.partie?.faillite;
+  etat.partie = rep.etat;
+  ui.dire(rep.croupier.texte);
+  rafraichir();
+  if (rep.etat.fin) setTimeout(() => void afficherFin(), 1800);
+  else if (rep.etat.faillite && !etaitEnFaillite) setTimeout(alerteFaillite, 1800);
+}
+
+/** La réplique IA arrive pendant ou après l'animation et remplace la réplique écrite. */
+function repliqueIa(id: string, croupier: Replique): () => void {
+  const attente = croupier.iaPossible ? api.croupier(id).catch(() => null) : null;
+  return () => void attente?.then((x) => { if (x?.croupier?.source === 'ia') ui.dire(x.croupier.texte); });
+}
+
+function erreur(zone: HTMLElement, e: unknown): void {
+  zone.innerHTML = `<span class="erreur">${echapper(e instanceof Error ? e.message : e)}</span>`;
+}
+
+async function comptoir(): Promise<void> {
+  if (!etat.partie) return;
+  ui.panneauCaisses(await api.caisses(etat.partie.id), (type) => void ouvrir(type));
+}
+
+async function ouvrir(type: TypeCaisse): Promise<void> {
+  if (!etat.partie) return;
+  const zone = $('#res-caisse');
+  try {
+    const r = await api.ouvrir(etat.partie.id, type);
+    const afficherRepliqueIa = repliqueIa(r.etat.id, r.croupier);
+    await animerCaisse(scene, r, zone);
+    appliquer(r);
+    afficherRepliqueIa();
+  } catch (e) {
+    erreur(zone, e);
+  }
+}
+
+function jouer(jeu: NomJeu): void {
+  ui.panneauJeu(jeu, (pari) => void miser(jeu, pari));
+}
+
+async function miser(jeu: NomJeu, pari: ui.Pari): Promise<void> {
+  if (!etat.partie) return;
+  const zone = $('#res-jeu');
+  const bouton = $<HTMLButtonElement>('#btn-miser');
+  bouton.disabled = true;
+  try {
+    const r = await api.jouer(etat.partie.id, jeu, pari);
+    const afficherRepliqueIa = repliqueIa(r.etat.id, r.croupier);
+    await animerJeu(scene, r, zone);
+    appliquer(r);
+    ui.majMise(r.etat);
+    afficherRepliqueIa();
+  } catch (e) {
+    erreur(zone, e);
+  }
+  bouton.disabled = false;
+}
+
+function alerteFaillite(): void {
+  if (!etat.partie) return;
+  if (ui.panneauLateralOuvert()) ui.fermerPanneau();
+  effet('secousse');
+  ui.panneauFaillite(etat.partie, { jouer, partir: () => void arreter() });
+}
+
+async function afficherFin(): Promise<void> {
+  const p = etat.partie;
+  if (!p?.fin) return;
+  await sceneDeFin(scene, p.fin);
+  ui.panneauFin(await api.fin(p.id));
+}
+
+async function arreter(): Promise<void> {
+  if (!etat.partie || etat.partie.fin) return;
+  etat.partie = (await api.arreter(etat.partie.id)).etat;
+  rafraichir();
+  await afficherFin();
+}
+
+async function entrer(): Promise<void> {
+  if (!etat.catalogue.length) {
+    etat.catalogue = await api.souvenirs();
+    scene.creerTableaux(etat.catalogue);
+  }
+  const id = sessionStorage.getItem('partie');
+  etat.partie = id ? await api.etat(id).catch(() => null) : null;
+  if (!etat.partie || etat.partie.fin) {
+    const { croupier, ...partie } = await api.nouvelle();
+    etat.partie = partie;
+    ui.dire(croupier.texte);
+  }
+  sessionStorage.setItem('partie', etat.partie.id);
+  rafraichir();
+  $('#accueil').hidden = true;
+}
+
+// Raccourcis accessibles au clavier (mêmes actions que le clic dans la scène).
+document.querySelectorAll<HTMLButtonElement>('[data-aller]').forEach((b) => b.addEventListener('click', () => {
+  if (!etat.partie) return;
+  const lieu = b.dataset.aller;
+  if (lieu === 'caisses') void comptoir();
+  else if (lieu === 'musee') ui.panneauMusee(etat.partie.musee, etat.catalogue);
+  else if (lieu === 'arcade') location.assign('/casse-briques');
+  else jouer(lieu as NomJeu);
+}));
+addEventListener('keydown', (e) => { if (e.key === 'Escape') ui.fermerPanneau(); });
+
+$('#url-curl').textContent = location.origin;
+{
+  const l = ui.liensPartage("Une nuit au musée : reconstitue les souvenirs de l'humanité... sans te faire avoir par le casino.");
+  $<HTMLAnchorElement>('#partage-linkedin').href = l.linkedin;
+  $<HTMLAnchorElement>('#partage-bluesky').href = l.bluesky;
+  $<HTMLAnchorElement>('#partage-mastodon').href = l.mastodon;
+}
+$('#btn-calme').addEventListener('click', () => {
+  etat.calme = !etat.calme;
+  document.body.classList.toggle('calme', etat.calme);
+  $('#btn-calme').setAttribute('aria-pressed', String(etat.calme));
+});
+$('#btn-arreter').addEventListener('click', () => void arreter());
+$('#btn-jouer').addEventListener('click', () => void entrer());

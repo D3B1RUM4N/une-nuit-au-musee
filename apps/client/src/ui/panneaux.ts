@@ -1,0 +1,164 @@
+// Interface 2D : HUD, bulle du croupier et panneaux. Ne calcule rien :
+// elle affiche ce que le serveur renvoie.
+import type { EtatPartie, InfoCaisse, NomJeu, ResultatFin, Souvenir, TypeCaisse } from '@musee/shared';
+import { $, RARETE_NOM, echapper, etat } from '../etat.ts';
+
+const NOMS_JEUX: Record<NomJeu, string> = { roulette: 'Roulette', machine: 'Machine à sous', roue: 'Roue de la fortune', grattage: 'Ticket à gratter' };
+const JEUX = Object.keys(NOMS_JEUX) as NomJeu[];
+
+const boutonFermer = '<div class="actions"><button data-fermer>Fermer</button></div>';
+
+function surClic(selecteur: string, action: (bouton: HTMLButtonElement) => void): void {
+  document.querySelectorAll<HTMLButtonElement>(selecteur).forEach((b) => b.addEventListener('click', () => action(b)));
+}
+
+export function majHud(p: EtatPartie): void {
+  $('#neurones').textContent = String(p.neurones);
+  $('#progression').textContent = `${p.progression.obtenus} / ${p.progression.total}`;
+}
+
+let minuterieBulle: ReturnType<typeof setTimeout> | undefined;
+export function dire(texte: string): void {
+  const b = $('#bulle');
+  b.textContent = texte;
+  b.hidden = false;
+  clearTimeout(minuterieBulle);
+  minuterieBulle = setTimeout(() => { b.hidden = true; }, 6000);
+}
+
+export function ouvrirPanneau(html: string, lateral = false): void {
+  const p = $('#panneau');
+  p.innerHTML = html;
+  p.hidden = false;
+  p.classList.toggle('lateral', lateral);
+  p.querySelector('[data-fermer]')?.addEventListener('click', fermerPanneau);
+  p.querySelector<HTMLElement>('button, input')?.focus();
+}
+
+export function fermerPanneau(): void {
+  $('#panneau').hidden = true;
+}
+
+export const panneauOuvert = () => !$('#panneau').hidden;
+export const panneauLateralOuvert = () => panneauOuvert() && $('#panneau').classList.contains('lateral');
+
+export function panneauSouvenir(id: string): void {
+  const s = etat.catalogue.find((x) => x.id === id);
+  if (!s || !etat.partie?.musee.includes(id)) {
+    ouvrirPanneau(`<h2>Emplacement vide</h2><p>Ce souvenir n'a pas encore été retrouvé. Ouvre des caisses au comptoir.</p>${boutonFermer}`);
+    return;
+  }
+  ouvrirPanneau(`<h2>${echapper(s.titre)}</h2><p class="r-${s.rarete}">${RARETE_NOM[s.rarete]} — ${s.valeur} neurones — ${s.annee}</p>
+    ${s.image ? `<img src="/${echapper(s.image)}" alt="" style="max-width:100%">` : ''}
+    <p>${echapper(s.description)}</p>${boutonFermer}`);
+  const image = document.querySelector<HTMLImageElement>('#panneau img');
+  image?.addEventListener('error', () => image.remove());
+}
+
+export function panneauCaisses(caisses: InfoCaisse[], ouvrir: (type: TypeCaisse) => void): void {
+  ouvrirPanneau(`<h2>Comptoir des caisses</h2>
+    <div class="actions">${caisses.map((c) => `<button class="principal" data-caisse="${c.type}">${echapper(c.nom)} — ${c.prix} (${c.quantite} souvenir${c.quantite > 1 ? 's' : ''})</button>`).join('')}</div>
+    <p id="res-caisse" class="resultat" aria-live="polite"></p>
+    ${boutonFermer}`);
+  surClic('[data-caisse]', (b) => ouvrir(b.dataset.caisse as TypeCaisse));
+}
+
+export interface Pari {
+  mise: number;
+  souvenirs: string[];
+  couleur?: 'rouge' | 'noir' | undefined;
+}
+
+function lirePari(): Pari {
+  return {
+    mise: Number($<HTMLInputElement>('#mise').value || 0),
+    souvenirs: [...document.querySelectorAll<HTMLInputElement>('.souvenirs input:checked')].map((i) => i.value),
+    couleur: document.querySelector<HTMLInputElement>('input[name=couleur]:checked')?.value as Pari['couleur'],
+  };
+}
+
+export function panneauJeu(jeu: NomJeu, miser: (pari: Pari) => void): void {
+  const p = etat.partie;
+  if (!p) return;
+  const possedes = etat.catalogue.filter((s) => p.musee.includes(s.id));
+  ouvrirPanneau(`<h2>${NOMS_JEUX[jeu]}</h2>
+    <label for="mise">Mise en neurones (min ${p.miseMin}, max ${p.miseMax})</label>
+    <input id="mise" type="number" min="0" max="${Math.min(p.neurones, p.miseMax)}" value="${p.faillite ? 0 : Math.min(p.neurones, 50)}">
+    ${jeu === 'roulette' ? `<label>Couleur</label><div class="actions">
+      <label><input type="radio" name="couleur" value="rouge" checked> Rouge</label>
+      <label><input type="radio" name="couleur" value="noir"> Noir</label></div>` : ''}
+    ${possedes.length ? `<label>Ajouter des souvenirs à la mise</label><div class="souvenirs">${possedes.map((s) =>
+      `<label><input type="checkbox" value="${s.id}"> <span class="r-${s.rarete}">${echapper(s.titre)}</span> (${s.valeur})</label>`).join('')}</div>` : ''}
+    <p id="res-jeu" class="resultat" aria-live="polite"></p>
+    <div class="actions"><button class="principal" id="btn-miser">Jouer</button><button data-fermer>Fermer</button></div>`, true);
+  $('#btn-miser').addEventListener('click', () => miser(lirePari()));
+}
+
+/** Après un pari, le champ de mise suit le nouveau solde. */
+export function majMise(p: EtatPartie): void {
+  const champ = document.querySelector<HTMLInputElement>('#mise');
+  if (!champ) return;
+  const max = Math.min(p.neurones, p.miseMax);
+  champ.max = String(max);
+  if (Number(champ.value) > max) champ.value = String(max);
+  // Les souvenirs perdus ou rendus ne doivent plus être proposés à tort.
+  document.querySelectorAll<HTMLInputElement>('.souvenirs input').forEach((i) => {
+    if (!p.musee.includes(i.value)) i.closest('label')?.remove();
+  });
+}
+
+/** Faillite : le croupier pousse à miser un souvenir. */
+export function panneauFaillite(p: EtatPartie, actions: { jouer: (jeu: NomJeu) => void; partir: () => void }): void {
+  ouvrirPanneau(`<h2>Plus assez de neurones</h2>
+    <p>Il te reste ${p.neurones} neurones, moins que la mise minimale (${p.miseMin}).</p>
+    <p><b>« Tes souvenirs valent de l'or. Un seul pari et tu repars. »</b> — le croupier</p>
+    <p>Mise un souvenir sur un jeu : si tu gagnes, tu le gardes et tu empoches sa valeur. Si tu perds, il disparaît du musée.</p>
+    <div class="actions">${JEUX.map((j) => `<button class="principal" data-jeu="${j}">${j}</button>`).join('')}</div>
+    <div class="actions"><button id="btn-partir">Arrêter et partir</button><button data-fermer>Regarder le musée</button></div>`);
+  surClic('[data-jeu]', (b) => actions.jouer(b.dataset.jeu as NomJeu));
+  $('#btn-partir').addEventListener('click', actions.partir);
+}
+
+export function panneauMusee(musee: readonly string[], catalogue: readonly Souvenir[]): void {
+  const possedes = catalogue.filter((s) => musee.includes(s.id));
+  ouvrirPanneau(`<h2>Mon musée (${possedes.length}/${catalogue.length})</h2>
+    ${possedes.length ? `<ul>${possedes.map((s) => `<li><button data-souvenir="${s.id}" class="discret">${echapper(s.titre)}</button> <span class="r-${s.rarete}">${RARETE_NOM[s.rarete]}</span>, ${s.valeur}</li>`).join('')}</ul>` : "<p>Aucun souvenir pour l'instant.</p>"}
+    ${boutonFermer}`);
+  surClic('[data-souvenir]', (b) => panneauSouvenir(b.dataset.souvenir!));
+}
+
+// Partage : simples liens, aucun script tiers chargé (RGPD).
+export function liensPartage(message: string) {
+  const url = encodeURIComponent(location.origin);
+  const texte = encodeURIComponent(`${message} ${location.origin}`);
+  return {
+    linkedin: `https://www.linkedin.com/sharing/share-offsite/?url=${url}`,
+    bluesky: `https://bsky.app/intent/compose?text=${texte}`,
+    mastodon: `https://mastodonshare.com/?text=${texte}`,
+  };
+}
+
+function htmlPartage(message: string): string {
+  const l = liensPartage(message);
+  return `<p class="petit">Partager : <a href="${l.linkedin}" target="_blank" rel="noopener noreferrer">LinkedIn</a> ·
+    <a href="${l.bluesky}" target="_blank" rel="noopener noreferrer">Bluesky</a> ·
+    <a href="${l.mastodon}" target="_blank" rel="noopener noreferrer">Mastodon</a></p>`;
+}
+
+/** Bilan de l'analyste et écran de vérité. */
+export function panneauFin({ bilan, verite: v }: ResultatFin): void {
+  const b = bilan.resume;
+  const titre = { victoire: 'Musée complet !', defaite: 'Tout est perdu', abandon: 'Tu as arrêté' }[b.fin ?? 'abandon'];
+  ouvrirPanneau(`<h2>${titre}</h2>
+    <p>${b.souvenirs}/${b.totalSouvenirs} souvenirs, ${b.soldeFinal} neurones, ${b.paris} paris, ${b.caisses} caisses.</p>
+    <h3>Bilan de l'analyste</h3><p>${echapper(bilan.analyse.texte)}</p>
+    <h3>Écran de vérité</h3>
+    <table><tr><th>Caisse</th><th>Prix</th><th>Légendaire</th><th>Coût moyen du musée</th></tr>
+      ${v.caisses.map((c) => `<tr><td>${echapper(c.nom)}</td><td>${c.prix}</td><td>${Math.round(c.probas.legendaire * 100)} %</td><td>${c.coutMoyenCollection}</td></tr>`).join('')}</table>
+    <p>Pour 100 neurones misés, tu récupères en moyenne : ${Object.entries(v.retourAuJoueur).map(([j, x]) => `${j} ${x}`).join(', ')}.
+      La maison gagne toujours.</p>
+    <p class="petit">${echapper(v.aide)}</p>
+    ${htmlPartage(`J'ai fini « Une nuit au musée » avec ${b.souvenirs}/${b.totalSouvenirs} souvenirs.`)}
+    <div class="actions"><button class="principal" id="btn-rejouer">Rejouer</button></div>`);
+  $('#btn-rejouer').addEventListener('click', () => location.reload());
+}

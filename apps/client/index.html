@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Une nuit au musée — 2046</title>
+  <link rel="stylesheet" href="/src/style.css">
+  <!-- UMAMI -->
+</head>
+<body>
+  <canvas id="scene" aria-label="Musée en 3D : clique sur les tableaux, les machines ou le comptoir"></canvas>
+
+  <header id="hud" aria-live="polite">
+    <span class="titre">UNE NUIT AU MUSÉE <small>2046</small></span>
+    <span>Neurones : <b id="neurones">—</b></span>
+    <span>Musée : <b id="progression">—</b></span>
+    <button id="btn-arreter" class="discret">Arrêter et partir</button>
+    <button id="btn-calme" class="discret" aria-pressed="false">Réduire les effets</button>
+  </header>
+
+  <nav id="raccourcis" aria-label="Lieux du musée">
+    <button data-aller="caisses">Caisses</button>
+    <button data-aller="roulette">Roulette</button>
+    <button data-aller="machine">Machine</button>
+    <button data-aller="roue">Roue</button>
+    <button data-aller="grattage">Grattage</button>
+    <button data-aller="musee">Mon musée</button>
+    <button data-aller="arcade">Arcade</button>
+  </nav>
+
+  <div id="bulle" role="status" aria-live="polite" hidden></div>
+  <section id="panneau" role="dialog" aria-modal="true" hidden></section>
+
+  <div id="accueil" class="ecran">
+    <h1>Une nuit au musée</h1>
+    <p>En 2046, les souvenirs de l'humanité (2026-2046) se sont effacés. Reconstitue le musée.</p>
+    <p class="avert">Jeu sérieux sur les mécanismes d'addiction aux jeux d'argent. Aucun argent réel.
+      Ce jeu contient des lumières clignotantes : le bouton « Réduire les effets » les atténue.</p>
+    <button id="btn-jouer">Entrer dans le musée</button>
+    <p class="petit">Version texte (accessible, terminal) : <code>curl -sL <span id="url-curl"></span></code></p>
+    <p class="petit partage">Partager : <a id="partage-linkedin" target="_blank" rel="noopener noreferrer">LinkedIn</a> ·
+      <a id="partage-bluesky" target="_blank" rel="noopener noreferrer">Bluesky</a> ·
+      <a id="partage-mastodon" target="_blank" rel="noopener noreferrer">Mastodon</a></p>
+    <p class="petit"><a href="/mentions-legales.html">Mentions légales et confidentialité</a></p>
+  </div>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

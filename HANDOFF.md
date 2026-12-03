@@ -2,90 +2,92 @@
 
 À réécrire par chaque Claude avant de passer la main (voir CLAUDE.md).
 
-## Dernier relais
+## Où on en est : migration TypeScript + Fastify TERMINÉE côté code (branche `dev`)
 
-- Relais n°1 — socle jouable, serveur MCP, casse-briques, bases RGPD.
-  Branche de travail : `dev` ; `main` = ce qui est déployé.
+Workflow et `Dockerfile` adaptés à pnpm par Matthieu ; `dev` fusionnée dans `main`.
 
-## Fait
+**À régler (humain)** : l'étape « Webhook de déploiement » échouait sur `main`
+avant la fusion (`curl: option : blank argument`) : vérifier les secrets GitHub
+`DEPLOY_WEBHOOK_URL` et `DEPLOY_WEBHOOK_TOKEN`.
 
-- Moteur de jeu pur (`server/game/engine.js`) : caisses + garantie anti-doublons,
-  4 mini-jeux (roulette, machine, roue, grattage), mise mixte neurones + souvenirs,
-  fins (victoire, défaite, abandon), télémétrie. 10 tests (`npm test`).
-- Serveur HTTP sans dépendance (`server/index.js`) : JSON pour le client 3D,
-  texte 80 colonnes pour curl, mêmes URL. Script `scripts/partie-curl.sh` OK.
-- Écran de vérité (`server/game/verite.js`) : probabilités, retour au joueur,
-  coût moyen du musée par type de caisse. Route `/verite`.
-- Croupier (`server/ai/croupier.js`) : API Claude seulement sur événements clés,
-  délai 2,5 s, repli sur répliques écrites. Analyste de fin : un seul appel,
-  repli sur un bilan écrit. Sans `ANTHROPIC_API_KEY`, tout marche en écrit.
-  Modèle configurable : `CLAUDE_MODELE_CROUPIER`, `CLAUDE_MODELE_ANALYSTE`.
-- Client 3D de base (`client/`) : mur de 40 tableaux (cadre selon la rareté),
-  4 machines, comptoir des caisses, hologramme du croupier, panneaux de mise,
-  défilement des caisses, flash/secousse, sons synthétisés, bouton « Réduire
-  les effets », bouton « Arrêter et partir », écran de fin (bilan + vérité).
-  Testé dans Chromium headless : caisses, jeu et fin fonctionnent.
-- Économie réglée par simulation (`npm run simuler`) : capital 1800, caisses
-  35 / 120 / 300, garantie anti-doublons après 1 doublon. Joueur simulé :
-  ~64 % de victoires en ~93 actions, faillite quasi systématique.
+Décisions de l'équipe : TypeScript partout, Fastify, découpage SOLID,
+monorepo pnpm (apps/server, apps/client, packages/shared).
 
-## À faire (dans l'ordre)
+### FAIT (testé)
 
-1. **Économie** : FAIT (caisses à plusieurs souvenirs, remboursement des
-   doublons plafonné, capital 2200). Joueur simulé : ~71 % de victoires en ~41
-   actions, faillite dans ~58 % des parties. À revalider avec les vrais
-   souvenirs et des parties jouées par l'équipe.
-2. **RGPD (humains)** : compléter les [À COMPLÉTER] de
-   `client/mentions-legales.html` et `docs/rgpd-brouillon.md` (base du PDF de
-   4 pages), renseigner `UMAMI_SCRIPT_URL` et `UMAMI_WEBSITE_ID` sur le serveur.
-3. Remplacer les 40 souvenirs PROVISOIRES par le fichier de l'équipe
-   (`npm run valider-souvenirs`), images dans `server/data/images/`.
-4. Finitions possibles : tester avec une vraie clé API (`ANTHROPIC_API_KEY`)
-   pour vérifier le ton et le coût du croupier ; jouer des parties complètes
-   dans le navigateur et ajuster les durées d'animation ; vérifier le rendu
-   mobile ; CSP stricte (l'import map inline demande un hash).
+- Monorepo pnpm : `pnpm install` à la racine. Node >= 22.
+- `packages/shared` : contrat d'API en zod (schémas + types), messages en français.
+- `apps/server` (Fastify, exécuté avec tsx, typecheck `tsc` OK) :
+  - `src/domain` : `Partie` (règles, mise mixte, fins, télémétrie), mini-jeux
+    derrière l'interface `MiniJeu` + `RegistreMiniJeux` (ajouter un jeu =
+    une classe + l'enregistrer), `config.ts`, `verite.ts`, `casse.ts`, `rng.ts`.
+  - `src/application` : `ports.ts` (interfaces DepotParties, Catalogue, Croupier,
+    Analyste), `cas-usage.ts` (une classe par action), `conteneur.ts` (racine de
+    composition : le seul endroit où on choisit les implémentations).
+  - `src/infrastructure` : dépôt mémoire, catalogue fichier validé par zod,
+    ClientClaude (délai + plafond d'appels), CroupierHybride, AnalysteHybride.
+  - `src/http` : `app.ts` (Fastify, erreurs, en-têtes, statiques, Umami),
+    `routes/jeu.ts`, `mcp.ts`, `negociation.ts`, `rendus/texte.ts` (curl 80 col.,
+    aide avec une variable `P=` pour rester sous 80 colonnes).
+  - Scripts TS : `pnpm valider-souvenirs`, `pnpm simuler` (mêmes résultats
+    qu'avant : ~72 % victoires en ~41 actions, faillite ~58 %).
+  - 18 tests Vitest OK (`pnpm --filter @musee/server test`) : domaine, HTTP, MCP.
+- Ancien code JS supprimé (server/, test/, scripts/ à la racine).
 
-## Fait aussi (relais n°1, suite)
+### FAIT depuis : client Vite + TS (`apps/client`)
 
-- Serveur MCP sur `POST /mcp` (`server/mcp.js`) : 6 tools, validation zod,
-  confirmation obligatoire pour arrêter une partie. Doc de branchement dans README.
-- Casse-mémoire (`/casse-briques`) : jeu canvas dans le navigateur (borne
-  d'arcade cliquable dans le musée) et tir en un coup au terminal
-  (`curl -sL ".../casse-briques?angle=70&force=8"`).
-- RGPD : script Umami injecté seulement si les variables sont définies, liens
-  de partage simples (LinkedIn, Bluesky, Mastodon) sans script tiers,
-  brouillon détaillé des mentions légales.
-- 13 tests (`npm test`), dont serveur, MCP et casse-briques.
-- Client 3D : animations par jeu (roue 3D qui s'arrête sur le bon segment,
-  rouleaux un par un avec presque-gagné qui traîne, grattage case par case,
-  roulette), panneau de jeu sur le côté, alerte de faillite qui pousse à miser
-  un souvenir, images des souvenirs sur les tableaux (champ `image`),
-  raccourcis clavier vers chaque lieu + liste « Mon musée » (accessibilité).
-- Le croupier reprend la `replique_croupier` du souvenir obtenu.
-- Brouillon du dossier RGPD : `docs/rgpd-brouillon.md`.
-- Croupier IA en différé côté client 3D (`ia=async` puis `/p/:id/croupier`) :
-  le jeu n'attend plus l'API. Plafond `CLAUDE_APPELS_PAR_MINUTE`.
-- Particules 3D sur nouveau souvenir et gain ; mise en scène de la victoire
-  (gerbes sur tous les tableaux) et de la défaite (le musée s'éteint).
-- En-têtes HTTP de sécurité (nosniff, no-referrer, permissions-policy).
+- `src/main.ts` (branchement), `src/ui/panneaux.ts`, `src/ui/animations.ts`,
+  `src/casse-briques.ts` typé, `vite.config.ts` (3 pages, proxy de dev), tsconfig.
+- Correction : le serveur plantait au démarrage dès que le client était compilé
+  (route `.html` déclarée deux fois), avec test.
+- Correction : le champ de mise suit le solde après chaque pari.
+- Testé : 19 tests, typecheck, partie curl, et parcours Chromium headless (build et
+  `pnpm dev`) : caisse, 4 jeux, musée, faillite, fin, casse-briques, mentions.
+
+### RESTE À FAIRE
+
+1. Humain : secrets du webhook, puis vérifier le site déployé.
+2. `pnpm lint` échoue : pas de `eslint.config.js` (il faudra `typescript-eslint`).
+3. Vérifier `pnpm build` / `pnpm start` sur un Ubuntu propre.
+4. Bundle client de 567 Ko (Three.js) : découpage possible.
+5. Rendu mobile, essai avec une vraie clé API, CSP stricte (plus d'import map).
+
+## Toujours à faire côté équipe (humains)
+
+- Fichier des 40 souvenirs (format : `packages/shared` schéma `Souvenir`)
+  dans `apps/server/data/souvenirs.json`, images dans `apps/server/data/images/`.
+- Compléter les [À COMPLÉTER] de `apps/client/mentions-legales.html` et
+  `docs/rgpd-brouillon.md`, variables Umami et clé API sur le serveur.
 
 ## Décisions prises
 
-- node:http sans framework ; seule dépendance : `three` (servi en local sur
-  `/vendor/three/`, aucun CDN).
-- Parties en mémoire (`store.js`, expiration 2 h). Postgres disponible via
-  `DATABASE_URL` dans `.env` (jamais commité) si besoin de persistance.
-- `miseMax` ne porte que sur les neurones, pas sur les souvenirs.
-- Identifiant de partie dans `sessionStorage` (nécessaire au service, pas de cookie).
-- Commits sans aucune mention de Claude (voir CLAUDE.md).
+- Économie : caisses Argent x3 / Or x6, remboursement des doublons plafonné,
+  capital 2200 (voir `apps/server/src/domain/config.ts`).
+- Parties en mémoire ; Postgres possible via une implémentation de
+  `DepotParties` branchée dans `conteneur.ts` (`DATABASE_URL` dans `.env`).
+- Commits sans aucune mention de Claude.
 
-## Bugs connus
+## Services externes (registre RGPD)
 
-- Le lien vers les mentions légales mène à un brouillon.
+- API Claude (Anthropic) : événements et résumé chiffré, sans donnée personnelle.
+- Umami de l'équipe (sans cookie). Postgres de l'équipe : pas encore utilisé.
 
-## Services externes (pour le registre RGPD)
+## Installation sur Ubuntu (postes de l'équipe et serveur)
 
-- API Claude (Anthropic) : événements de jeu et résumé chiffré de fin de partie,
-  sans donnée personnelle, si `ANTHROPIC_API_KEY` est défini.
-- Umami de l'équipe : pas encore branché.
-- Postgres de l'équipe : pas encore utilisé.
+Le projet est développé et testé sous Linux. Sur Ubuntu 22.04 ou 24.04 :
+
+```sh
+# Node 22 (la version d'Ubuntu par apt est trop ancienne)
+curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
+sudo apt-get install -y nodejs git
+# pnpm via corepack (fourni avec Node)
+sudo corepack enable && corepack prepare pnpm@10.28.0 --activate
+git clone https://github.com/D3B1RUM4N/une-nuit-au-musee && cd une-nuit-au-musee
+git checkout dev && pnpm install && pnpm test
+```
+
+Points d'attention : ne pas utiliser `apt install nodejs` seul (version < 22),
+chemins et scripts en `/` (pas de chemins Windows), `scripts/partie-curl.sh`
+demande `curl` et `sed` (présents par défaut). À vérifier lors de la fin de la
+migration : `pnpm build` et `pnpm start` sur un Ubuntu propre (conteneur
+`ubuntu:24.04` par exemple).

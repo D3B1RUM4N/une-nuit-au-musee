@@ -1,0 +1,171 @@
+// Rendu texte pour curl : 80 colonnes max, text/plain. Mêmes données que le JSON.
+import type { EtatPartie, InfoCaisse, Replique, ResultatCaisse, ResultatFin, ResultatJeu, Souvenir, Verite } from '@musee/shared';
+import type { TirCasse } from '../../domain/casse.ts';
+
+const L = 78;
+const SIGLES = { commun: 'c', rare: 'R', epique: 'E', legendaire: 'L' } as const;
+
+export function couper(texte: string, largeur = L): string[] {
+  const lignes: string[] = [];
+  for (const para of texte.split('\n')) {
+    if (para.length <= largeur) { lignes.push(para); continue; }
+    let ligne = '';
+    for (const mot of para.split(' ')) {
+      if ((ligne + ' ' + mot).trim().length > largeur) { lignes.push(ligne); ligne = mot; }
+      else ligne = (ligne ? ligne + ' ' : '') + mot;
+    }
+    lignes.push(ligne);
+  }
+  return lignes;
+}
+
+function cadre(titre: string, corps: string[]): string {
+  const t = ` ${titre} `;
+  const g = Math.floor((L - t.length) / 2);
+  const out = [`+${'='.repeat(g)}${t}${'='.repeat(L - g - t.length)}+`];
+  for (const l of corps.flatMap((c) => couper(c, L - 2))) out.push(`| ${l.padEnd(L - 2)} |`);
+  out.push(`+${'-'.repeat(L)}+`);
+  return out.join('\n') + '\n';
+}
+
+const barre = (n: number, total: number, largeur = 40) => {
+  const plein = Math.round((n / total) * largeur);
+  return `[${'#'.repeat(plein)}${'.'.repeat(largeur - plein)}] ${n}/${total}`;
+};
+const croupier = (r: Replique | null) => (r ? ['', `CROUPIER > « ${r.texte} »`] : []);
+
+function aide(base: string, id: string): string[] {
+  return [
+    '', 'COMMANDES (copie d\'abord la ligne P=... dans ton terminal)',
+    `  P="${base}/p/${id}"`,
+    '  curl -sL "$P"                                  état du musée',
+    '  curl -sL "$P/caisses"                          catalogue des caisses',
+    '  curl -sL "$P/caisse/bronze"                    ouvrir une caisse',
+    '  curl -sL "$P/jouer/roulette?mise=50&couleur=rouge"',
+    '  curl -sL "$P/jouer/machine?mise=50"            aussi : roue, grattage',
+    '  curl -sL "$P/jouer/roue?souvenirs=ID1,ID2"     miser des souvenirs',
+    '  curl -sL "$P/arreter"                          arrêter et partir',
+  ];
+}
+
+export function accueil(base: string): string {
+  return cadre('UNE NUIT AU MUSÉE — 2046', [
+    "En 2046, les souvenirs de l'humanité (2026-2046) se sont effacés. Reconstitue le musée en ouvrant des caisses... et en jouant au casino du croupier holographique.",
+    '', "Jeu sérieux sur les mécanismes d'addiction aux jeux d'argent. Aucun argent réel.", '',
+    `Commencer :      curl -sL "${base}/nouvelle"`,
+    `La vérité :      curl -sL "${base}/verite"`,
+    `Casse-mémoire :  curl -sL "${base}/casse-briques?angle=70&force=8"`,
+  ]);
+}
+
+export function etat(e: EtatPartie, catalogue: readonly Souvenir[], base: string, replique: Replique | null = null): string {
+  const grille: string[] = [];
+  let ligne = '';
+  catalogue.forEach((s, i) => {
+    ligne += e.musee.includes(s.id) ? `[${SIGLES[s.rarete]}]` : '[ ]';
+    if ((i + 1) % 20 === 0) { grille.push(ligne); ligne = ''; }
+  });
+  if (ligne) grille.push(ligne);
+  const possedes = catalogue.filter((s) => e.musee.includes(s.id));
+  return cadre(`PARTIE ${e.id}`, [
+    `Neurones : ${e.neurones}      Valeur du musée : ${e.valeurMusee}`,
+    `Musée    : ${barre(e.progression.obtenus, e.progression.total)}`,
+    '', ...grille, '(c commun, R rare, E épique, L légendaire, [ ] emplacement vide)',
+    ...(possedes.length ? ['', 'TES SOUVENIRS (id : titre, valeur)', ...possedes.map((s) => `  ${s.id} : ${s.titre} (${s.valeur})`)] : []),
+    ...(e.faillite ? ['', `!! Moins de ${e.miseMin} neurones : seule une mise de souvenirs te permet de continuer.`] : []),
+    ...croupier(replique),
+    ...(e.fin ? ['', `PARTIE TERMINÉE (${e.fin}) :`, `  curl -sL "${base}/p/${e.id}/fin"`] : aide(base, e.id)),
+  ]);
+}
+
+export function caisses(liste: InfoCaisse[]): string {
+  return cadre('BOUTIQUE', liste.map((c) =>
+    `${c.type.padEnd(8)} ${c.nom.padEnd(16)} ${String(c.prix).padStart(5)} neurones   ${c.quantite} souvenir(s)`));
+}
+
+export function caisse(r: ResultatCaisse, base: string): string {
+  const s = r.souvenir;
+  const e = r.etat;
+  return cadre(`CAISSE ${r.caisse.toUpperCase()}`, [
+    `... ${r.defilement.slice(-4).join(' ... ')} ...`, '',
+    ...s.ascii.split('\n'),
+    `>> ${s.titre} (${s.annee}) — ${s.rarete.toUpperCase()}, ${s.valeur} neurones`,
+    s.description,
+    ...(r.tirages.length > 1
+      ? ['', `CONTENU DE LA CAISSE (${r.tirages.length} souvenirs)`, ...r.tirages.map((t) =>
+        `  ${t.doublon ? 'doublon' : 'NOUVEAU'}  ${t.souvenir.titre} (${t.souvenir.rarete})${t.doublon ? ` +${t.remboursement}` : ''}`)]
+      : [r.doublon ? `DOUBLON : détruit, remboursé ${r.remboursement} neurones.` : 'NOUVEAU ! Ajouté au musée.']),
+    ...(r.tirages.some((t) => t.garanti) ? ['(garantie anti-doublons activée)'] : []),
+    ...croupier(r.croupier), '',
+    `Neurones : ${e.neurones}   Musée : ${barre(e.progression.obtenus, e.progression.total, 20)}`,
+    e.fin ? 'PARTIE TERMINÉE : curl -sL "$P/fin"' : 'Suite : curl -sL "$P"',
+  ]);
+}
+
+function detailsJeu(r: ResultatJeu): string[] {
+  const d = r.details as { numero?: number; tombe?: string; couleur?: string; rouleaux?: string[]; segments?: number[]; index?: number; grille?: string[] };
+  switch (r.jeu) {
+    case 'roulette': return [`La bille tombe sur ${d.numero} ${String(d.tombe).toUpperCase()} (tu avais ${d.couleur}).`];
+    case 'machine': return [`  [ ${(d.rouleaux ?? []).map((s) => s.padEnd(7)).join(' | ')} ]`];
+    case 'roue': return [`La roue s'arrête sur x${d.segments?.[d.index ?? 0]}.`];
+    case 'grattage': return [0, 1, 2].map((l) => `  ${(d.grille ?? []).slice(l * 3, l * 3 + 3).map((s) => s.padEnd(4)).join(' ')}`);
+  }
+}
+
+export function jeu(r: ResultatJeu, base: string): string {
+  const e = r.etat;
+  return cadre(r.jeu.toUpperCase(), [
+    `Mise : ${r.mise} neurones${r.souvenirs.length ? ` + ${r.souvenirs.length} souvenir(s)` : ''} = ${r.total}`, '',
+    ...detailsJeu(r), '',
+    r.gagne ? `GAGNÉ ! x${r.multiplicateur} : +${r.gain} neurones.` : r.gain > 0 ? `Retour de ${r.gain} neurones (x${r.multiplicateur}).` : r.presque ? 'PERDU... à un cheveu !' : 'PERDU.',
+    ...(r.recuperes.length ? [`Souvenirs récupérés : ${r.recuperes.join(', ')}`] : []),
+    ...(r.perdus.length ? [`Souvenirs PERDUS : ${r.perdus.join(', ')}`] : []),
+    ...croupier(r.croupier), '',
+    `Neurones : ${e.neurones}   Musée : ${barre(e.progression.obtenus, e.progression.total, 20)}`,
+    e.fin ? 'PARTIE TERMINÉE : curl -sL "$P/fin"' : 'Suite : curl -sL "$P"',
+  ]);
+}
+
+export function verite(v: Verite): string {
+  const pct = (x: number) => `${Math.round(x * 1000) / 10} %`.padStart(7);
+  return cadre('ÉCRAN DE VÉRITÉ', [
+    'Ce que le casino ne te disait pas.', '',
+    'CAISSES          prix   commun   rare  épique  légend.  valeur moy.',
+    ...v.caisses.map((c) => `${c.nom.padEnd(14)} ${String(c.prix).padStart(5)} ${pct(c.probas.commun)}${pct(c.probas.rare)}${pct(c.probas.epique)}${pct(c.probas.legendaire)}   ${String(c.valeurMoyenne).padStart(5)}`),
+    '', "Coût moyen pour compléter le musée en n'achetant qu'un type de caisse :",
+    ...v.caisses.map((c) => `  ${c.nom.padEnd(14)} ${String(c.coutMoyenCollection).padStart(7)} neurones`),
+    `  (capital de départ : ${v.capitalInitial} ; valeur du musée complet : ${v.valeurCollection})`,
+    '', 'RETOUR AU JOUEUR : pour 100 neurones misés, en moyenne tu récupères',
+    ...Object.entries(v.retourAuJoueur).map(([j, r]) => `  ${j.padEnd(10)} ${r} neurones`),
+    'Plus tu joues longtemps, plus tu es sûr de perdre : la maison gagne toujours.',
+    '', `Besoin d'en parler ? ${v.aide}`,
+  ]);
+}
+
+export function fin(r: ResultatFin): string {
+  const b = r.bilan.resume;
+  const titre = { victoire: 'VICTOIRE — MUSÉE COMPLET', defaite: 'GAME OVER — TOUT EST PERDU', abandon: 'TU AS ARRÊTÉ' }[b.fin ?? 'abandon'];
+  return cadre(titre, [
+    `Durée : ${Math.round(b.dureeSecondes / 60)} min   Paris : ${b.paris}   Caisses : ${b.caisses}`,
+    `Souvenirs : ${b.souvenirs}/${b.totalSouvenirs}   Neurones restants : ${b.soldeFinal}`,
+    `Souvenirs misés : ${b.souvenirsMises}   perdus : ${b.souvenirsPerdus}   Acharnement : ${b.acharnement}`,
+    '', "BILAN DE L'ANALYSTE", r.bilan.analyse.texte,
+  ]) + verite(r.verite);
+}
+
+export function casse(t: TirCasse, catalogue: readonly Souvenir[], base: string): string {
+  const tombes = t.cassees.slice(0, 6).map((i) => catalogue[i % catalogue.length]?.titre).filter(Boolean) as string[];
+  return cadre('CASSE-MÉMOIRE (1 tir)', [
+    `Angle ${t.angle}°  Force ${t.force}/10`, '',
+    ...t.briques.map((r) => r.map((b) => (b ? '[#####]' : '       ')).join('')),
+    '', 'o'.padStart(38), '====='.padStart(40), '',
+    `${t.cassees.length} brique(s) cassée(s) : des souvenirs tombent du plafond !`,
+    ...tombes.map((x) => `  * ${x.slice(0, 70)}`),
+    "(clin d'œil au musée : sans effet sur ta partie)",
+    `Rejouer : curl -sL "${base}/casse-briques?angle=70&force=8"`,
+  ]);
+}
+
+export function erreur(message: string): string {
+  return cadre('OUPS', [message]);
+}

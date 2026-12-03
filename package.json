@@ -1,21 +1,25 @@
 {
   "name": "une-nuit-au-musee",
-  "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Une nuit au musée (2046) — Nuit de l'Info 2026",
+  "packageManager": "pnpm@10.28.0",
   "engines": {
-    "node": ">=20"
+    "node": ">=22.18"
   },
   "scripts": {
-    "start": "node --env-file-if-exists=.env server/index.js",
-    "test": "node --test",
-    "valider-souvenirs": "node scripts/valider-souvenirs.js",
-    "simuler": "node scripts/simuler.js"
+    "dev": "pnpm --parallel -r dev",
+    "build": "pnpm -r build",
+    "start": "pnpm --filter @musee/server start",
+    "test": "pnpm -r test",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "valider-souvenirs": "pnpm --filter @musee/server valider-souvenirs",
+    "simuler": "pnpm --filter @musee/server simuler"
   },
-  "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.32.2",
-    "three": "^0.187.0",
-    "zod": "^4.6.7"
+  "devDependencies": {
+    "eslint": "^10.16.0",
+    "prettier": "^3.10.2",
+    "typescript": "^5.9.3"
   }
 }
