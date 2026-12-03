@@ -35,14 +35,14 @@ export async function routesJeu(app: FastifyInstance, c: Conteneur): Promise<voi
     const { id, type } = ParamsCaisse.parse(req.params);
     const { ia } = CorpsCaisse.parse(entree(req));
     const r = await c.ouvrirCaisse.executer(id, type, { iaDifferee: ia === 'async' });
-    return repondre(req, reply, r, () => texte.caisse(r, baseUrl(req)));
+    return repondre(req, reply, r, () => texte.caisse(r));
   } });
 
   app.route({ method: [...deux], url: '/p/:id/jouer/:jeu', handler: async (req, reply) => {
     const { id, jeu } = ParamsJeu.parse(req.params);
     const { mise, souvenirs: ids, couleur, ia } = CorpsJeu.parse(entree(req));
     const r = await c.jouer.executer(id, jeu, { mise, souvenirs: ids, couleur }, { iaDifferee: ia === 'async' });
-    return repondre(req, reply, r, () => texte.jeu(r, baseUrl(req)));
+    return repondre(req, reply, r, () => texte.jeu(r));
   } });
 
   app.get('/p/:id/croupier', async (req, reply) => {

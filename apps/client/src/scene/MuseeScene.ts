@@ -210,14 +210,20 @@ export class MuseeScene {
       if (obtenu === t.obtenu) continue;
       t.obtenu = obtenu;
       if (obtenu) this.chargerImage(t.s);
-      t.toile.material.map = this.textureTableau(t.s, obtenu);
-      t.toile.material.needsUpdate = true;
+      this.peindre(t, obtenu);
       // Le cadre et sa lumière dépendent de la rareté.
       const couleur = obtenu ? RARETE_COULEUR[t.s.rarete] : 0x333333;
       t.cadre.material.color.setHex(couleur);
       t.cadre.material.emissive.setHex(obtenu && t.s.rarete !== 'commun' ? couleur : 0x000000);
       t.cadre.material.emissiveIntensity = t.s.rarete === 'legendaire' ? 1.2 : 0.5;
     }
+  }
+
+  /** Remplace la toile d'un tableau en libérant l'ancienne texture. */
+  private peindre(t: Tableau, obtenu: boolean): void {
+    t.toile.material.map?.dispose();
+    t.toile.material.map = this.textureTableau(t.s, obtenu);
+    t.toile.material.needsUpdate = true;
   }
 
   private chargerImage(s: Souvenir): void {
@@ -227,8 +233,7 @@ export class MuseeScene {
       this.images.set(s.id, img);
       const t = this.tableaux.get(s.id);
       if (t?.obtenu) {
-        t.toile.material.map = this.textureTableau(s, true);
-        t.toile.material.needsUpdate = true;
+        this.peindre(t, true);
       }
     };
     img.src = `/${s.image}`;
@@ -347,6 +352,7 @@ export class MuseeScene {
       if (g.vie <= 0) {
         this.scene.remove(g.points);
         g.points.geometry.dispose();
+        g.points.material.dispose();
       }
     }
     for (let i = this.gerbes.length - 1; i >= 0; i--) if (this.gerbes[i]!.vie <= 0) this.gerbes.splice(i, 1);
@@ -371,7 +377,16 @@ export class MuseeScene {
 
   private redimensionner(): void {
     this.renderer.setSize(innerWidth, innerHeight, false);
-    this.camera.aspect = innerWidth / innerHeight;
+    const aspect = innerWidth / innerHeight;
+    this.camera.aspect = aspect;
+    // En portrait : champ plus large et caméra reculée pour garder les machines visibles.
+    const recul = Math.max(0, 1 - aspect) * 16;
+    this.camera.fov = aspect < 1 ? 75 : 60;
+    this.camera.position.z = 9 + recul;
+    if (this.scene.fog instanceof THREE.Fog) {
+      this.scene.fog.near = 14 + recul;
+      this.scene.fog.far = 30 + recul;
+    }
     this.camera.updateProjectionMatrix();
   }
 }

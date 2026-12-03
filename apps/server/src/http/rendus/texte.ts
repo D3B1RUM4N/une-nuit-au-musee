@@ -83,7 +83,7 @@ export function caisses(liste: InfoCaisse[]): string {
     `${c.type.padEnd(8)} ${c.nom.padEnd(16)} ${String(c.prix).padStart(5)} neurones   ${c.quantite} souvenir(s)`));
 }
 
-export function caisse(r: ResultatCaisse, base: string): string {
+export function caisse(r: ResultatCaisse): string {
   const s = r.souvenir;
   const e = r.etat;
   return cadre(`CAISSE ${r.caisse.toUpperCase()}`, [
@@ -112,7 +112,7 @@ function detailsJeu(r: ResultatJeu): string[] {
   }
 }
 
-export function jeu(r: ResultatJeu, base: string): string {
+export function jeu(r: ResultatJeu): string {
   const e = r.etat;
   return cadre(r.jeu.toUpperCase(), [
     `Mise : ${r.mise} neurones${r.souvenirs.length ? ` + ${r.souvenirs.length} souvenir(s)` : ''} = ${r.total}`, '',

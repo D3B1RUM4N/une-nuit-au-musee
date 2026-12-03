@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import Fastify, { type FastifyInstance } from 'fastify';
+import fastifyCompress from '@fastify/compress';
 import fastifyStatic from '@fastify/static';
 import { ZodError } from 'zod';
 import type { Conteneur } from '../application/conteneur.ts';
@@ -29,9 +30,13 @@ const ENTETES = {
 export async function construireApp(c: Conteneur, o: OptionsApp): Promise<FastifyInstance> {
   const app = Fastify({ logger: o.journal ?? false, trustProxy: true });
 
-  app.addHook('onSend', async (_req, reply) => {
+  app.addHook('onSend', async (req, reply) => {
     reply.headers(ENTETES);
+    // Les fichiers de /assets/ portent une empreinte dans leur nom : cache sans limite.
+    if (req.url.startsWith('/assets/') && reply.statusCode < 400) reply.header('cache-control', 'public, max-age=31536000, immutable');
   });
+  // Compression (Three.js pèse lourd sans elle).
+  await app.register(fastifyCompress);
 
   // Erreurs : métier (400/404), validation zod (400), autres (500). Rendu JSON ou texte.
   app.setErrorHandler((err: Error, req, reply) => {

@@ -7,8 +7,8 @@
   <link rel="stylesheet" href="/src/style.css">
   <!-- UMAMI -->
   <style>
-    body { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; gap: .6rem; }
-    #jeu { background: #0b0718; border: 1px solid var(--neon); box-shadow: 0 0 24px #ff2bd655; max-width: 96vw; max-height: 78vh; }
+    body { overflow: auto; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; gap: .6rem; }
+    #jeu { background: #0b0718; border: 1px solid var(--neon); box-shadow: 0 0 24px #ff2bd655; width: min(96vw, 111vh); height: auto; touch-action: none; }
     .barre { display: flex; gap: 1.5rem; align-items: center; }
     h1 { margin: 0; color: var(--neon); text-shadow: 0 0 12px var(--neon); font-size: 1.6rem; }
   </style>
@@ -21,7 +21,7 @@
     <a href="/">Retour au musée</a>
   </div>
   <canvas id="jeu" width="800" height="560" aria-label="Casse-briques : déplace la raquette à la souris ou aux flèches, espace pour lancer"></canvas>
-  <p class="petit">Souris ou flèches pour bouger, clic ou espace pour lancer. Les briques cachent des souvenirs : rattrape-les quand ils tombent. Sans effet sur ta partie au musée.</p>
+  <p class="petit">Souris, doigt ou flèches pour bouger ; clic, toucher ou espace pour lancer. Les briques cachent des souvenirs : rattrape-les quand ils tombent. Sans effet sur ta partie au musée.</p>
   <script type="module" src="/src/casse-briques.ts"></script>
 </body>
 </html>
