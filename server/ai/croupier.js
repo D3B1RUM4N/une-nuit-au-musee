@@ -70,17 +70,17 @@ async function appelerClaude({ systeme, message, modele, maxTokens, delaiMs }) {
 // Choisit l'événement le plus marquant et renvoie la réplique.
 const PRIORITE = ['victoire', 'defaite', 'abandon', 'faillite', 'souvenir_perdu', 'gros_gain', 'caisse_rare', 'presque', 'doublon', 'gain', 'caisse', 'perte'];
 
-export async function repliqueCroupier(evenements, contexte = {}) {
+export async function repliqueCroupier(evenements, contexte = {}, { ia = true } = {}) {
   const types = evenements.map((e) => e.type);
   const type = PRIORITE.find((t) => types.includes(t)) ?? 'perte';
-  if (EVENEMENTS_IA.has(type)) {
+  if (ia && EVENEMENTS_IA.has(type)) {
     const message = `Événement : ${type}. Contexte : ${JSON.stringify(contexte)}`;
     const texte = await appelerClaude({ systeme: SYSTEME_CROUPIER, message, modele: MODELE_CROUPIER, maxTokens: 80, delaiMs: DELAI_MS });
     if (texte) return { type, texte, source: 'ia' };
   }
   // Une réplique propre au souvenir (écrite par l'équipe) passe avant les génériques.
   if ((type === 'caisse' || type === 'caisse_rare') && contexte.replique) return { type, texte: contexte.replique, source: 'ecrite' };
-  return { type, texte: repliqueEcrite(type), source: 'ecrite' };
+  return { type, texte: repliqueEcrite(type), source: 'ecrite', iaPossible: !ia && EVENEMENTS_IA.has(type) && !!process.env.ANTHROPIC_API_KEY };
 }
 
 // ---------- Analyste de fin (un seul appel) ----------

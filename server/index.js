@@ -146,14 +146,25 @@ async function router(req, res) {
     if (action === 'caisse' && morceaux[3]) {
       const r = ouvrirCaisse(partie, morceaux[3]);
       const e = etat(partie);
-      const replique = await repliqueCroupier(r.evenements, { souvenir: r.souvenir.titre, rarete: r.souvenir.rarete, neurones: e.neurones, replique: r.doublon ? null : r.souvenir.replique_croupier });
+      const ctx = { souvenir: r.souvenir.titre, rarete: r.souvenir.rarete, neurones: e.neurones, replique: r.doublon ? null : r.souvenir.replique_croupier };
+      partie.dernierCroupier = { evenements: r.evenements, ctx };
+      // Le client 3D demande la réplique IA à part (params.ia=async) pour ne pas ralentir le jeu.
+      const replique = await repliqueCroupier(r.evenements, ctx, { ia: params.ia !== 'async' });
       return repondre({ ...r, etat: e, croupier: replique }, txt.caisseTexte(r, e, base, replique));
     }
     if (action === 'jouer' && morceaux[3]) {
       const r = jouer(partie, morceaux[3], { ...params, mise: params.mise ?? 0, souvenirs: listeSouvenirs(params.souvenirs) });
       const e = etat(partie);
-      const replique = await repliqueCroupier(r.evenements, { jeu: r.jeu, mise: r.total, gain: r.gain, neurones: e.neurones, souvenirsRestants: e.musee.length });
+      const ctx = { jeu: r.jeu, mise: r.total, gain: r.gain, neurones: e.neurones, souvenirsRestants: e.musee.length };
+      partie.dernierCroupier = { evenements: r.evenements, ctx };
+      const replique = await repliqueCroupier(r.evenements, ctx, { ia: params.ia !== 'async' });
       return repondre({ ...r, etat: e, croupier: replique }, txt.jeuTexte(r, e, base, replique));
+    }
+    if (action === 'croupier') {
+      // Réplique IA du dernier événement, demandée en différé par le client 3D.
+      const d = partie.dernierCroupier;
+      const replique = d ? await repliqueCroupier(d.evenements, d.ctx) : null;
+      return repondre({ croupier: replique }, replique ? `${replique.texte}\n` : '\n');
     }
     if (action === 'arreter') {
       arreter(partie);

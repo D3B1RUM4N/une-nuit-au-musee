@@ -368,7 +368,8 @@ async function panneauCaisses() {
 async function ouvrir(type) {
   const zone = $('#res-caisse');
   try {
-    const r = await api(`/p/${etat.partie.id}/caisse/${type}`, {});
+    const r = await api(`/p/${etat.partie.id}/caisse/${type}`, { ia: 'async' });
+    const repliqueIa = r.croupier?.iaPossible ? api(`/p/${etat.partie.id}/croupier`).catch(() => null) : null;
     // Défilement façon roulette qui ralentit.
     const noms = r.defilement.map((id) => etat.catalogue.find((s) => s.id === id)?.titre ?? id);
     for (let i = 0; i < noms.length; i++) {
@@ -386,6 +387,7 @@ async function ouvrir(type) {
       if (s.rarete !== 'commun') effet('flash');
     }
     appliquer(r);
+    repliqueIa?.then((x) => { if (x?.croupier?.source === 'ia') dire(x.croupier.texte); });
   } catch (e) { zone.innerHTML = `<span class="erreur">${echapper(e.message)}</span>`; }
 }
 
@@ -479,7 +481,8 @@ async function miser(jeu) {
   };
   $('#btn-miser').disabled = true;
   try {
-    const r = await api(`/p/${etat.partie.id}/jouer/${jeu}`, corps);
+    const r = await api(`/p/${etat.partie.id}/jouer/${jeu}`, { ...corps, ia: 'async' });
+    const repliqueIa = r.croupier?.iaPossible ? api(`/p/${etat.partie.id}/croupier`).catch(() => null) : null;
     await animerJeu(jeu, r, zone);
     zone.innerHTML += `<br>${r.gagne ? `GAGNÉ : +${r.gain}` : r.presque ? 'PERDU... à un cheveu !' : r.gain > 0 ? `Retour : ${r.gain}` : 'PERDU'}
       ${r.perdus.length ? `<br><span class="erreur">${r.perdus.length} souvenir(s) perdu(s)</span>` : ''}`;
@@ -489,6 +492,8 @@ async function miser(jeu) {
       gerbe(m.getWorldPosition(new THREE.Vector3()), 0xffc83d, r.multiplicateur >= 5 ? 300 : 120);
     } else effet('secousse');
     appliquer(r);
+    // La réplique IA arrive pendant/après l'animation et remplace la réplique écrite.
+    repliqueIa?.then((x) => { if (x?.croupier?.source === 'ia') dire(x.croupier.texte); });
   } catch (e) { zone.innerHTML = `<span class="erreur">${echapper(e.message)}</span>`; }
   const btn = $('#btn-miser'); if (btn) btn.disabled = false;
 }
