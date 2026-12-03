@@ -83,3 +83,23 @@ RESTE À FAIRE, dans l'ordre :
 
 - API Claude (Anthropic) : événements et résumé chiffré, sans donnée personnelle.
 - Umami de l'équipe (sans cookie). Postgres de l'équipe : pas encore utilisé.
+
+## Installation sur Ubuntu (postes de l'équipe et serveur)
+
+Le projet est développé et testé sous Linux. Sur Ubuntu 22.04 ou 24.04 :
+
+```sh
+# Node 22 (la version d'Ubuntu par apt est trop ancienne)
+curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
+sudo apt-get install -y nodejs git
+# pnpm via corepack (fourni avec Node)
+sudo corepack enable && corepack prepare pnpm@10.28.0 --activate
+git clone https://github.com/D3B1RUM4N/une-nuit-au-musee && cd une-nuit-au-musee
+git checkout dev && pnpm install && pnpm test
+```
+
+Points d'attention : ne pas utiliser `apt install nodejs` seul (version < 22),
+chemins et scripts en `/` (pas de chemins Windows), `scripts/partie-curl.sh`
+demande `curl` et `sed` (présents par défaut). À vérifier lors de la fin de la
+migration : `pnpm build` et `pnpm start` sur un Ubuntu propre (conteneur
+`ubuntu:24.04` par exemple).
