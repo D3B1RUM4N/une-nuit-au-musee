@@ -76,7 +76,7 @@ const SYSTEME_ANALYSTE = `Tu es un analyste comportemental bienveillant mais luc
 
 export function bilanEcrit(r) {
   const phrases = [];
-  phrases.push(`Tu as fait ${r.paris} paris et ouvert ${r.caisses} caisses en ${Math.max(1, Math.round(r.dureeSecondes / 60))} minutes.`);
+  phrases.push(`Tu as fait ${r.paris} paris et ouvert ${r.caisses} caisses en ${Math.max(1, Math.round(r.dureeSecondes / 60))} minute(s).`);
   if (r.tauxPriseDeRisque >= 40) phrases.push(`Tu misais en moyenne ${r.tauxPriseDeRisque} % de ce que tu possédais : c'est une prise de risque très élevée.`);
   else phrases.push(`Tu misais en moyenne ${r.tauxPriseDeRisque} % de ce que tu possédais.`);
   if (r.acharnement > 0) phrases.push(`${r.acharnement} fois, tu as augmenté ta mise juste après une perte : c'est le réflexe de « se refaire », que les casinos savent exploiter.`);

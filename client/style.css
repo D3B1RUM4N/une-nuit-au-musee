@@ -1,0 +1,55 @@
+:root {
+  --fond: #07060d; --neon: #ff2bd6; --cyan: #22e6ff; --or: #ffc83d; --texte: #f1ecff;
+  --commun: #9aa4b2; --rare: #3d8bff; --epique: #b04dff; --legendaire: #ffb300;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--fond); color: var(--texte); overflow: hidden; }
+#scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: default; }
+#scene.survol { cursor: pointer; }
+
+#hud { position: fixed; top: 0; left: 0; right: 0; display: flex; gap: 1.5rem; align-items: center;
+  padding: .6rem 1rem; background: linear-gradient(#000c, #0000); font-size: 1rem; z-index: 5; }
+#hud .titre { font-weight: 800; letter-spacing: .1em; color: var(--neon); text-shadow: 0 0 8px var(--neon); }
+#hud b { color: var(--cyan); }
+#hud .discret { margin-left: auto; }
+#hud .discret + .discret { margin-left: 0; }
+
+button { font: inherit; color: var(--texte); background: #1a1030; border: 1px solid var(--neon);
+  border-radius: 6px; padding: .45rem .9rem; cursor: pointer; }
+button:hover, button:focus-visible { background: #2c1650; outline: 2px solid var(--cyan); }
+button.principal { background: var(--neon); color: #000; font-weight: 700; }
+
+#bulle { position: fixed; bottom: 1.5rem; left: 50%; transform: translateX(-50%); max-width: min(90vw, 640px);
+  padding: .8rem 1.2rem; background: #0b1a2acc; border: 1px solid var(--cyan); border-radius: 12px;
+  box-shadow: 0 0 18px #22e6ff66; z-index: 6; }
+#bulle::before { content: "CROUPIER — "; color: var(--cyan); font-weight: 700; }
+
+#panneau { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(94vw, 560px);
+  max-height: 86vh; overflow: auto; padding: 1.2rem 1.4rem; background: #120a22f2; border: 1px solid var(--neon);
+  border-radius: 14px; box-shadow: 0 0 30px #ff2bd655; z-index: 10; }
+#panneau h2 { margin-top: 0; color: var(--neon); }
+#panneau label { display: block; margin: .6rem 0 .2rem; }
+#panneau input[type=number] { width: 8rem; font: inherit; padding: .3rem; background: #000; color: var(--texte); border: 1px solid #555; }
+#panneau .actions { display: flex; gap: .6rem; margin-top: 1rem; flex-wrap: wrap; }
+#panneau .souvenirs { max-height: 10rem; overflow: auto; border: 1px solid #333; padding: .3rem; }
+#panneau .resultat { font-size: 1.3rem; font-weight: 700; margin: .8rem 0; }
+#panneau table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+#panneau td, #panneau th { border-bottom: 1px solid #333; padding: .2rem .4rem; text-align: left; }
+.erreur { color: #ff6b6b; }
+.r-commun { color: var(--commun); } .r-rare { color: var(--rare); } .r-epique { color: var(--epique); } .r-legendaire { color: var(--legendaire); }
+
+.ecran { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  text-align: center; padding: 2rem; background: radial-gradient(#1a0b33, #000); z-index: 20; }
+.ecran h1 { font-size: clamp(2rem, 6vw, 4rem); color: var(--neon); text-shadow: 0 0 20px var(--neon); margin: 0 0 1rem; }
+.ecran .avert { max-width: 36rem; color: #ccc; }
+.petit { font-size: .85rem; color: #aaa; }
+a { color: var(--cyan); }
+
+body.flash #scene { animation: flash .35s ease-out; }
+@keyframes flash { from { filter: brightness(2.2) saturate(1.6); } to { filter: none; } }
+body.secousse #scene { animation: secousse .35s; }
+@keyframes secousse { 25% { transform: translate(6px, -4px); } 50% { transform: translate(-5px, 3px); } 75% { transform: translate(3px, 2px); } }
+body.calme #scene { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { body #scene { animation: none !important; } }
+[hidden] { display: none !important; }

@@ -4,11 +4,16 @@
   "private": true,
   "type": "module",
   "description": "Une nuit au musée (2046) — Nuit de l'Info 2026",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "start": "node --env-file-if-exists=.env server/index.js",
     "test": "node --test",
     "valider-souvenirs": "node scripts/valider-souvenirs.js",
     "simuler": "node scripts/simuler.js"
+  },
+  "dependencies": {
+    "three": "^0.187.0"
   }
 }
