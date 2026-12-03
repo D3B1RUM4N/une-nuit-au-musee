@@ -92,6 +92,7 @@ export async function animerJeu(scene: MuseeScene, r: ResultatJeu, zone: HTMLEle
   if (r.gagne) {
     jingle();
     effet('flash');
+    scene.feter();
     scene.gerbe(scene.positionJeu(r.jeu), 0xe3c577, r.multiplicateur >= 5 ? 300 : 120);
   } else effet('secousse');
 }
@@ -113,12 +114,14 @@ export async function animerCaisse(scene: MuseeScene, r: ResultatCaisse, zone: H
   const tableau = scene.positionTableau(s.id);
   if (tableau) scene.gerbe(tableau, RARETE_COULEUR[s.rarete], 80);
   if (s.rarete !== 'commun') effet('flash');
+  if (s.rarete === 'epique' || s.rarete === 'legendaire') scene.feter();
 }
 
 /** Mise en scène de fin dans la 3D avant le bilan. */
 export async function sceneDeFin(scene: MuseeScene, fin: Fin): Promise<void> {
   if (fin === 'victoire') {
     scene.gerbesSurTousLesTableaux();
+    scene.feter();
     jingle();
     setTimeout(jingle, 500);
   } else if (fin === 'defaite') {

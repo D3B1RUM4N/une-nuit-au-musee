@@ -81,6 +81,9 @@ monorepo pnpm (apps/server, apps/client, packages/shared).
 - Direction artistique « casino moderne » (velours bordeaux, feutre vert, laiton,
   ivoire, titres à empattements du système) : couleurs dans `style.css`,
   `MuseeScene.ts` et `scripts/illustrations.ts`.
+- Lumières « bling-bling » (`scene/Lumieres.ts` + fin de `style.css`) : moins de
+  3 changements par seconde, tout coupé ou figé par « Réduire les effets » (aussi
+  sur l'accueil) et `prefers-reduced-motion`. À garder pour tout nouvel effet.
 - Commits sans aucune mention de Claude.
 
 ## Services externes (registre RGPD)

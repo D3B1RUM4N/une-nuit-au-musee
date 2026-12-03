@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import type { NomJeu, Souvenir } from '@musee/shared';
 import { RARETE_COULEUR, etat } from '../etat.ts';
+import { Lumieres, chapelet } from './Lumieres.ts';
 
 export type ActionScene =
   | { type: 'jeu'; jeu: NomJeu }
@@ -37,21 +38,23 @@ function peinture(largeur: number, hauteur: number, dessiner: (g: CanvasRenderin
 
 /** Enseigne : plaque sombre à liseré doré. */
 function etiquette(texte: string, taille = 1): THREE.Sprite {
-  const map = peinture(512, 128, (g) => {
+  const largeur = texte.length > 14 ? 1024 : 512;
+  const milieu = largeur / 2;
+  const map = peinture(largeur, 128, (g) => {
     g.font = `bold 52px ${SERIF}`;
-    const l = Math.min(500, g.measureText(texte).width + 70);
+    const l = Math.min(largeur - 12, g.measureText(texte).width + 70);
     g.fillStyle = '#14100e';
-    g.fillRect(256 - l / 2, 22, l, 84);
+    g.fillRect(milieu - l / 2, 22, l, 84);
     g.strokeStyle = '#c9a24b';
     g.lineWidth = 4;
-    g.strokeRect(256 - l / 2 + 6, 28, l - 12, 72);
+    g.strokeRect(milieu - l / 2 + 6, 28, l - 12, 72);
     g.fillStyle = '#ecd9a0';
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    g.fillText(texte, 256, 67);
+    g.fillText(texte, milieu, 67, l - 30);
   });
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true }));
-  s.scale.set(4 * taille, taille, 1);
+  s.scale.set((largeur / 128) * taille, taille, 1);
   return s;
 }
 
@@ -99,6 +102,7 @@ export class MuseeScene {
   private readonly camera = new THREE.PerspectiveCamera(60, 1, 0.1, 100);
   private readonly cible = new THREE.Vector3(0, 3.6, -4);
   private readonly lumieres: THREE.PointLight[] = [];
+  private readonly decor = new Lumieres(this.scene);
   private readonly cliquables: THREE.Object3D[] = [];
   private readonly tableaux = new Map<string, Tableau>();
   private readonly images = new Map<string, HTMLImageElement>();
@@ -123,6 +127,7 @@ export class MuseeScene {
     this.caisse = this.construireComptoir();
     this.croupier = this.construireCroupier();
     this.construireArcade();
+    this.illuminer();
     this.ecouter();
     this.redimensionner();
     addEventListener('resize', () => this.redimensionner());
@@ -184,6 +189,45 @@ export class MuseeScene {
       colonne.position.set(x, 7, -7.4);
       this.scene.add(colonne);
     }
+  }
+
+  /** Bling-bling : enseigne, guirlandes, lustres, projecteurs, paillettes. */
+  private illuminer(): void {
+    const d = this.decor;
+    d.guirlande(chapelet([[-10.2, 2.65, -7.7], [-10.2, 10.65, -7.7], [10.2, 10.65, -7.7], [10.2, 2.65, -7.7], [-10.2, 2.65, -7.7]], 0.46), 0.085);
+    // Machines : contour lumineux de la façade.
+    for (const x of [-6, -2.7, 2.7, 6]) {
+      d.guirlande(chapelet([[x - 0.84, 0.2, 1.1], [x - 0.84, 2.42, 1.1], [x + 0.84, 2.42, 1.1], [x + 0.84, 0.2, 1.1]], 0.2), 0.04);
+    }
+    // Comptoir des caisses et allée qui y mène.
+    d.guirlande(chapelet([[-1.58, 0.1, 4.68], [-1.58, 1.04, 4.68], [1.58, 1.04, 4.68], [1.58, 0.1, 4.68]], 0.2), 0.035);
+    for (const x of [-2.5, 2.5]) d.guirlande(chapelet([[x * 1.6, 0.05, 1.6], [x, 0.05, 7.5]], 0.55), 0.05);
+    // Colonnes.
+    for (const x of [-11, 11]) d.guirlande(chapelet([[x, 0.3, -7], [x, 12.8, -7]], 0.5), 0.07);
+    // Lustres : anneaux d'ampoules superposés.
+    for (const x of [-8.2, 8.2]) {
+      for (const [rayon, y] of [[1.1, 11.6], [0.75, 12.1], [0.4, 12.5]] as const) {
+        const anneau = Array.from({ length: Math.round(rayon * 16) }, (_, i, ) => {
+          const a = (i / Math.round(rayon * 16)) * Math.PI * 2;
+          return [x + Math.cos(a) * rayon, y, -5.5 + Math.sin(a) * rayon] as [number, number, number];
+        });
+        d.guirlande(anneau, 0.07);
+      }
+    }
+    // Enseigne au-dessus du mur.
+    const enseigne = etiquette('★ JACKPOT DES SOUVENIRS ★', 1.15);
+    enseigne.position.set(0, 11.65, -7.4);
+    (enseigne.material as THREE.SpriteMaterial).fog = false;
+    this.scene.add(enseigne);
+    d.guirlande(chapelet([[-4.4, 11.08, -7.3], [-4.4, 12.22, -7.3], [4.4, 12.22, -7.3], [4.4, 11.08, -7.3], [-4.4, 11.08, -7.3]], 0.3), 0.06);
+    for (const [x, couleur] of [[-7.5, 0xffd070], [-2.5, 0xff6a7a], [2.5, 0x7ab8ff], [7.5, 0xffd070]] as const) d.faisceau(x, couleur);
+    d.semerPaillettes(240);
+  }
+
+  /** Grand gain : les lumières s'emballent et l'or pleut. */
+  feter(): void {
+    this.decor.feter();
+    for (const x of [-6, -3, 0, 3, 6]) this.gerbe(new THREE.Vector3(x, 5.5, 0), 0xffd36a, 60);
   }
 
   private rendreCliquable(objet: THREE.Object3D, action: ActionScene): void {
@@ -485,6 +529,7 @@ export class MuseeScene {
       const roulette = this.facades.get('roulette');
       if (roulette) roulette.rotation.z += 0.004;
     }
+    this.decor.animer(t, etat.calme);
     this.majGerbes();
     this.renderer.render(this.scene, this.camera);
   }
