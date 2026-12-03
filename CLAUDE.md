@@ -69,6 +69,9 @@ test/               tests node:test
 | `/p/:id/arreter` | abandon volontaire |
 | `/p/:id/fin` | bilan + écran de vérité |
 | `/verite` | probabilités et espérances réelles |
+| `/p/:id/croupier` | réplique IA du dernier événement (le client 3D l'appelle en différé avec `ia=async`) |
+| `/souvenirs` | catalogue des souvenirs |
+| `/casse-briques?angle=&force=` | casse-briques (page canvas au navigateur, tir en un coup au terminal) |
 | `/mcp` | serveur MCP (POST, Streamable HTTP sans état) |
 
 ## Règles de jeu (résumé)
@@ -93,6 +96,7 @@ test/               tests node:test
   répliques écrites. Timeout court, repli écrit en cas d'échec.
 - Analyste : un seul appel en fin de partie, avec un résumé chiffré.
 - Sans clé, le jeu fonctionne entièrement avec les répliques écrites.
+- Plafond global `CLAUDE_APPELS_PAR_MINUTE` (30 par défaut) contre les abus.
 
 ## RGPD (défi Conforme by design)
 
