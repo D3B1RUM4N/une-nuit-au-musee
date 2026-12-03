@@ -67,6 +67,8 @@ export async function repliqueCroupier(evenements, contexte = {}) {
     const texte = await appelerClaude({ systeme: SYSTEME_CROUPIER, message, modele: MODELE_CROUPIER, maxTokens: 80, delaiMs: DELAI_MS });
     if (texte) return { type, texte, source: 'ia' };
   }
+  // Une réplique propre au souvenir (écrite par l'équipe) passe avant les génériques.
+  if ((type === 'caisse' || type === 'caisse_rare') && contexte.replique) return { type, texte: contexte.replique, source: 'ecrite' };
   return { type, texte: repliqueEcrite(type), source: 'ecrite' };
 }
 

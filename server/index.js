@@ -146,7 +146,7 @@ async function router(req, res) {
     if (action === 'caisse' && morceaux[3]) {
       const r = ouvrirCaisse(partie, morceaux[3]);
       const e = etat(partie);
-      const replique = await repliqueCroupier(r.evenements, { souvenir: r.souvenir.titre, rarete: r.souvenir.rarete, neurones: e.neurones });
+      const replique = await repliqueCroupier(r.evenements, { souvenir: r.souvenir.titre, rarete: r.souvenir.rarete, neurones: e.neurones, replique: r.doublon ? null : r.souvenir.replique_croupier });
       return repondre({ ...r, etat: e, croupier: replique }, txt.caisseTexte(r, e, base, replique));
     }
     if (action === 'jouer' && morceaux[3]) {
