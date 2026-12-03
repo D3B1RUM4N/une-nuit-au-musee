@@ -12,6 +12,7 @@
     "simuler": "tsx scripts/simuler.ts"
   },
   "dependencies": {
+    "@fastify/compress": "^9.3.1",
     "@fastify/formbody": "^9.0.2",
     "@fastify/static": "^11.0.0",
     "@modelcontextprotocol/sdk": "^1.32.2",

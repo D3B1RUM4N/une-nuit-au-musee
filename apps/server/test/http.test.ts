@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -52,6 +52,8 @@ describe('client compilé', () => {
   it('sert les pages HTML avec Umami injecté, sans route en double', async () => {
     const dossier = mkdtempSync(join(tmpdir(), 'musee-'));
     for (const nom of ['index.html', 'casse-briques.html', 'mentions-legales.html']) writeFileSync(join(dossier, nom), `<!-- UMAMI --><p>${nom}</p>`);
+    mkdirSync(join(dossier, 'assets'));
+    writeFileSync(join(dossier, 'assets', 'app-abc.js'), 'const x = 1;\n'.repeat(500));
     const avecClient = await construireApp(creerConteneur({ env: {} }), {
       dossierClient: dossier, dossierImages: '/inexistant', umami: { script: 'https://u.exemple/s.js', site: 'abc' },
     });
@@ -60,6 +62,9 @@ describe('client compilé', () => {
       expect(r.statusCode).toBe(200);
       expect(r.body).toContain('data-website-id="abc"');
     }
+    const js = await avecClient.inject({ url: '/assets/app-abc.js', headers: { 'accept-encoding': 'gzip' } });
+    expect(js.headers['content-encoding']).toBe('gzip');
+    expect(js.headers['cache-control']).toContain('immutable');
     await avecClient.close();
     rmSync(dossier, { recursive: true });
   });
