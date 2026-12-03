@@ -15,7 +15,8 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "valider-souvenirs": "pnpm --filter @musee/server valider-souvenirs",
-    "simuler": "pnpm --filter @musee/server simuler"
+    "simuler": "pnpm --filter @musee/server simuler",
+    "illustrer": "pnpm --filter @musee/server illustrer"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

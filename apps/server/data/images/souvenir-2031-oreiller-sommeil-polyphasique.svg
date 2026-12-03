@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="500" viewBox="0 0 512 500">
+<defs><radialGradient id="f" cx="50%" cy="45%" r="75%"><stop offset="0" stop-color="#33135e"/><stop offset="1" stop-color="#0c0420"/></radialGradient>
+<radialGradient id="h"><stop offset="0" stop-color="#9aa4b2" stop-opacity=".45"/><stop offset="1" stop-color="#9aa4b2" stop-opacity="0"/></radialGradient></defs>
+<rect width="512" height="500" fill="url(#f)"/><circle cx="256" cy="245" r="240" fill="url(#h)"/>
+<path d="M96 270q-25 -70 40 -60q120 30 240 0q65 -10 40 60q-15 45 0 90q25 70 -40 60q-120 -30 -240 0q-65 10 -40 -60q15 -45 0 -90Z" fill="#b04dff"/><path d="M130 315q32 -45 63 0t63 0t63 0t63 0" fill="none" stroke="#f4f1ff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><text x="300" y="175" fill="#22e6ff" font-family="monospace" font-weight="bold" font-size="50" text-anchor="middle">z</text><text x="340" y="135" fill="#22e6ff" font-family="monospace" font-weight="bold" font-size="66" text-anchor="middle">Z</text><text x="395" y="90" fill="#22e6ff" font-family="monospace" font-weight="bold" font-size="86" text-anchor="middle">Z</text><path d="M140 75a55 55 0 1 0 55 80a45 45 0 0 1 -55 -80Z" fill="#ffc83d"/>
+<rect x="8" y="8" width="496" height="484" rx="18" fill="none" stroke="#9aa4b2" stroke-width="6" opacity=".8"/>
+</svg>

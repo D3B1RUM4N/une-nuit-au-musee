@@ -8,7 +8,7 @@
     "valeur": 50,
     "description": "Inventée lors d'une nuit blanche informatique, elle téléporte instantanément la caféine dans le sang sans passer par la tasse.",
     "replique_croupier": "Un grand classique des nuits blanches. Ça réveille, mais ça ne paie pas le loyer.",
-    "image": "images/souvenir-2026-cafetiere-quantique.webp",
+    "image": "images/souvenir-2026-cafetiere-quantique.svg",
     "ascii": "[ COMMUN - CAFEINE ]"
   },
   {
@@ -20,7 +20,7 @@
     "valeur": 55,
     "description": "Interrupteur mécanique intelligent qui corrige les erreurs de syntaxe à 4h du matin avant même que le compilateur ne râle.",
     "replique_croupier": "Pratique pour survivre jusqu'à 8h01, mais ça reste du bricolage.",
-    "image": "images/souvenir-2026-clavier-auto-debogueur.webp",
+    "image": "images/souvenir-2026-clavier-auto-debogueur.svg",
     "ascii": "[ COMMUN - SYNTAXE ]"
   },
   {
@@ -32,7 +32,7 @@
     "valeur": 60,
     "description": "Dalle urbaine qui convertit les pas de danse et les sauts de joie en électricité verte pour éclairer les quartiers.",
     "replique_croupier": "Tu bouges bien, mais il va falloir danser toute la nuit pour faire sauter la banque.",
-    "image": "images/souvenir-2027-pave-piezo-festif.webp",
+    "image": "images/souvenir-2027-pave-piezo-festif.svg",
     "ascii": "[ COMMUN - ENERGIE ]"
   },
   {
@@ -44,7 +44,7 @@
     "valeur": 60,
     "description": "Lauréate du concours Lépine : émet un léger bip ultrasonique dès qu'elle se retrouve coincée derrière le tambour de la machine.",
     "replique_croupier": "L'Humanité a vaincu la perte de chaussettes. Un petit pas pour le style, un grand pas pour le tiroir.",
-    "image": "images/souvenir-2027-chaussette-gps.webp",
+    "image": "images/souvenir-2027-chaussette-gps.svg",
     "ascii": "[ COMMUN - LINGE ]"
   },
   {
@@ -56,7 +56,7 @@
     "valeur": 65,
     "description": "Un simple manche sans toile qui dévie les gouttes de pluie grâce à un dôme d'air ionisé silencieux.",
     "replique_croupier": "Pratique quand il pleut, dommage qu'il ne te protège pas de la défaite.",
-    "image": "images/souvenir-2028-parapluie-aerodynamique.webp",
+    "image": "images/souvenir-2028-parapluie-aerodynamique.svg",
     "ascii": "[ COMMUN - LEPINE ]"
   },
   {
@@ -68,7 +68,7 @@
     "valeur": 65,
     "description": "Mobilier urbain chauffé naturellement en hiver grâce à la fermentation maîtrisée des feuilles mortes du parc voisin.",
     "replique_croupier": "Confortable, écologique, mais un peu trop calme pour un joueur de ta trempe.",
-    "image": "images/souvenir-2028-banc-public-chauffant-compost.webp",
+    "image": "images/souvenir-2028-banc-public-chauffant-compost.svg",
     "ascii": "[ COMMUN - PARC ]"
   },
   {
@@ -80,7 +80,7 @@
     "valeur": 70,
     "description": "Capteur biologique traduisant les impulsions chimiques des champignons pour surveiller la santé des forêts en temps réel.",
     "replique_croupier": "Les arbres ont des secrets, mais celui-ci est à la portée du premier venu.",
-    "image": "images/souvenir-2029-traducteur-mycelium.webp",
+    "image": "images/souvenir-2029-traducteur-mycelium.svg",
     "ascii": "[ COMMUN - FORET ]"
   },
   {
@@ -92,7 +92,7 @@
     "valeur": 70,
     "description": "Lunettes légères affichant en temps réel la transcription et la traduction de n'importe quelle conversation sur le verre.",
     "replique_croupier": "Plus d'excuse pour ne pas comprendre les règles de la table.",
-    "image": "images/souvenir-2029-lunettes-sous-titres-irl.webp",
+    "image": "images/souvenir-2029-lunettes-sous-titres-irl.svg",
     "ascii": "[ COMMUN - LANGUES ]"
   },
   {
@@ -104,7 +104,7 @@
     "valeur": 75,
     "description": "Matériau de construction photosynthétique qui absorbe le CO2 ambiant et s'auto-répare en cas de microfissure.",
     "replique_croupier": "Solide comme de la pierre, vert comme un débutant.",
-    "image": "images/souvenir-2030-brique-algues-captantes.webp",
+    "image": "images/souvenir-2030-brique-algues-captantes.svg",
     "ascii": "[ COMMUN - BIOBETON ]"
   },
   {
@@ -116,7 +116,7 @@
     "valeur": 75,
     "description": "Un alliage souple qui se déplie en vélo rigide d'une simple impulsion électrique et se range dans un sac à dos.",
     "replique_croupier": "Idéal pour filer vite quand la chance tourne.",
-    "image": "images/souvenir-2030-velo-pliable-poche.webp",
+    "image": "images/souvenir-2030-velo-pliable-poche.svg",
     "ascii": "[ COMMUN - MOBILITE ]"
   },
   {
@@ -128,7 +128,7 @@
     "valeur": 80,
     "description": "Compresse une nuit réparatrice de huit heures en une sieste de quarante-cinq minutes grâce à des ondes acoustiques douces.",
     "replique_croupier": "Ne t'endors pas sur tes lauriers, la partie ne fait que commencer.",
-    "image": "images/souvenir-2031-oreiller-sommeil-polyphasique.webp",
+    "image": "images/souvenir-2031-oreiller-sommeil-polyphasique.svg",
     "ascii": "[ COMMUN - SIESTE ]"
   },
   {
@@ -140,7 +140,7 @@
     "valeur": 80,
     "description": "Norme européenne imposant des plans libres, des vis standardisées et des pièces détachées garanties un siècle sur tout appareil.",
     "replique_croupier": "L'obsolescence programmée est morte, mais ta série de tirages ne fait que débuter.",
-    "image": "images/souvenir-2031-label-reparabilite-infinie.webp",
+    "image": "images/souvenir-2031-label-reparabilite-infinie.svg",
     "ascii": "[ COMMUN - DURABLE ]"
   },
   {
@@ -152,7 +152,7 @@
     "valeur": 85,
     "description": "Peinture blanche à base de sulfate de baryum qui renvoie 98 % du rayonnement solaire vers l'espace, refroidissant les toits sans climatisation.",
     "replique_croupier": "Ça garde la tête froide, exactement ce qu'il faut ici.",
-    "image": "images/souvenir-2032-peinture-radiative-fraiche.webp",
+    "image": "images/souvenir-2032-peinture-radiative-fraiche.svg",
     "ascii": "[ COMMUN - FRAIS ]"
   },
   {
@@ -164,7 +164,7 @@
     "valeur": 90,
     "description": "Ancienne cabine téléphonique reconvertie en troc gratuit de plantes rustiques et de graines adaptées au climat local.",
     "replique_croupier": "On récolte ce que l'on sème. Continue de piocher.",
-    "image": "images/souvenir-2033-bibliotheque-semences-quartier.webp",
+    "image": "images/souvenir-2033-bibliotheque-semences-quartier.svg",
     "ascii": "[ COMMUN - GRAINES ]"
   },
   {
@@ -176,7 +176,7 @@
     "valeur": 90,
     "description": "Micro-planeur biodégradable largué par le vent pour aider les vergers fragilisés en attendant le retour des abeilles sauvages.",
     "replique_croupier": "Léger comme une plume, mais pas encore le gros lot.",
-    "image": "images/souvenir-2034-drone-pollinisateur-papier.webp",
+    "image": "images/souvenir-2034-drone-pollinisateur-papier.svg",
     "ascii": "[ COMMUN - VERGER ]"
   },
   {
@@ -188,7 +188,7 @@
     "valeur": 95,
     "description": "Projecteur nocturne utilisant l'humidité ambiante comme écran géant suspendu au-dessus des places publiques.",
     "replique_croupier": "Joli spectacle, mais la vraie magie est dans les étages supérieurs.",
-    "image": "images/souvenir-2035-cinema-holographique-plein-air.webp",
+    "image": "images/souvenir-2035-cinema-holographique-plein-air.svg",
     "ascii": "[ COMMUN - ECRAN ]"
   },
   {
@@ -200,7 +200,7 @@
     "valeur": 130,
     "description": "Batterie stationnaire sans lithium ni cobalt fonctionnant à l'eau salée filtrée, stockant l'énergie éolienne des villes côtières.",
     "replique_croupier": "Voilà qui a un peu plus de sel ! On monte d'un cran.",
-    "image": "images/souvenir-2028-batterie-sel-marin.webp",
+    "image": "images/souvenir-2028-batterie-sel-marin.svg",
     "ascii": "[ RARE - SODIUM ]"
   },
   {
@@ -212,7 +212,7 @@
     "valeur": 140,
     "description": "Assistance mécanique sans batterie soulageant 80 % de l'effort lombaire des maraîchers et artisans.",
     "replique_croupier": "Tu portes ta collection avec beaucoup plus d'aisance maintenant.",
-    "image": "images/souvenir-2030-exosquelette-maraicher.webp",
+    "image": "images/souvenir-2030-exosquelette-maraicher.svg",
     "ascii": "[ RARE - HARNAIS ]"
   },
   {
@@ -224,7 +224,7 @@
     "valeur": 145,
     "description": "Recharge de la taille d'une gourde offrant 1 000 km d'autonomie aux véhicules légers sans réservoir haute pression.",
     "replique_croupier": "Ah, là on commence à rouler avec du carburant de qualité.",
-    "image": "images/souvenir-2032-cartouche-hydrogene-pateux.webp",
+    "image": "images/souvenir-2032-cartouche-hydrogene-pateux.svg",
     "ascii": "[ RARE - HYDROGENE ]"
   },
   {
@@ -236,7 +236,7 @@
     "valeur": 150,
     "description": "Variété céréalière fixant directement l'azote de l'air, éliminant le besoin d'engrais chimiques et de labour annuel.",
     "replique_croupier": "Une belle récolte ! Tu commences à avoir la main verte.",
-    "image": "images/souvenir-2033-ble-perenne-azote.webp",
+    "image": "images/souvenir-2033-ble-perenne-azote.svg",
     "ascii": "[ RARE - RECOLTE ]"
   },
   {
@@ -248,7 +248,7 @@
     "valeur": 160,
     "description": "Protocole démocratique open-source permettant aux citoyens de déléguer ou reprendre leur voix sur chaque projet local en temps réel.",
     "replique_croupier": "Le peuple a parlé, et il semblerait que la chance te sourie.",
-    "image": "images/souvenir-2034-urne-consensus-liquide.webp",
+    "image": "images/souvenir-2034-urne-consensus-liquide.svg",
     "ascii": "[ RARE - AGORA ]"
   },
   {
@@ -260,7 +260,7 @@
     "valeur": 170,
     "description": "Micro-organisme marin biodégradable qui transforme les microplastiques océaniques en biomasse inoffensive pour les planctons.",
     "replique_croupier": "Tu viens de nettoyer la table d'un seul coup. Pas mal du tout.",
-    "image": "images/souvenir-2035-bacterie-plastivore-abysses.webp",
+    "image": "images/souvenir-2035-bacterie-plastivore-abysses.svg",
     "ascii": "[ RARE - OCEAN ]"
   },
   {
@@ -272,7 +272,7 @@
     "valeur": 180,
     "description": "Un milligramme d'ADN synthétique contenant l'intégralité du patrimoine culturel, musical et logiciel libre de l'Humanité.",
     "replique_croupier": "Toute la mémoire du monde tient dans ce petit tube. Ne le perds pas.",
-    "image": "images/souvenir-2036-capsule-archivage-adn.webp",
+    "image": "images/souvenir-2036-capsule-archivage-adn.svg",
     "ascii": "[ RARE - ARCHIVE ]"
   },
   {
@@ -284,7 +284,7 @@
     "valeur": 185,
     "description": "Aile autonome évoluant à 500 mètres d'altitude pour capter les vents réguliers sans tour d'acier ni socle en béton.",
     "replique_croupier": "Tu prends de la hauteur ! Les courants te sont favorables.",
-    "image": "images/souvenir-2037-cerf-volant-eolien-stratospherique.webp",
+    "image": "images/souvenir-2037-cerf-volant-eolien-stratospherique.svg",
     "ascii": "[ RARE - VENT ]"
   },
   {
@@ -296,7 +296,7 @@
     "valeur": 195,
     "description": "Timbre indolore à micro-aiguilles solubles protégeant durablement contre l'ensemble des variants respiratoires saisonniers.",
     "replique_croupier": "Te voilà immunisé contre la malchance... du moins pour ce tour.",
-    "image": "images/souvenir-2038-vaccin-universel-coronavirus.webp",
+    "image": "images/souvenir-2038-vaccin-universel-coronavirus.svg",
     "ascii": "[ RARE - SANTE ]"
   },
   {
@@ -308,7 +308,7 @@
     "valeur": 200,
     "description": "Réseau fibré dédié permettant à 10 000 musiciens répartis sur cinq continents de jouer un concert symphonique parfaitement synchronisé.",
     "replique_croupier": "Quelle harmonie ! Même les dés semblent rouler en rythme.",
-    "image": "images/souvenir-2039-symphonie-collaborative-planetaire.webp",
+    "image": "images/souvenir-2039-symphonie-collaborative-planetaire.svg",
     "ascii": "[ RARE - CONCERTO ]"
   },
   {
@@ -320,7 +320,7 @@
     "valeur": 205,
     "description": "Micro-robot autonome capable d'extraire et trier les terres rares des anciens appareils électroniques sans solvant toxique.",
     "replique_croupier": "Elle transforme la ferraille en or. Un talent que j'apprécie.",
-    "image": "images/souvenir-2040-robot-tri-urbain-biomimetique.webp",
+    "image": "images/souvenir-2040-robot-tri-urbain-biomimetique.svg",
     "ascii": "[ RARE - RECYCLAGE ]"
   },
   {
@@ -332,7 +332,7 @@
     "valeur": 210,
     "description": "Détecteur cristallin compact permettant d'observer le cœur du Soleil et les supernovas en plein jour depuis n'importe quelle université.",
     "replique_croupier": "Tu vois à travers la matière maintenant ? Impressionnant.",
-    "image": "images/souvenir-2041-observatoire-neutrinos-portatif.webp",
+    "image": "images/souvenir-2041-observatoire-neutrinos-portatif.svg",
     "ascii": "[ RARE - NEUTRINO ]"
   },
   {
@@ -344,7 +344,7 @@
     "valeur": 280,
     "description": "Aéronef silencieux recouvert de cellules photovoltaïques souples, reliant les continents et les zones enclavées sans piste d'atterrissage.",
     "replique_croupier": "Majestueux ! Ce souvenir pèse son poids d'hélium et d'or.",
-    "image": "images/souvenir-2036-dirigeable-cargo-solaire.webp",
+    "image": "images/souvenir-2036-dirigeable-cargo-solaire.svg",
     "ascii": "[ EPIQUE - DIRIGEABLE ]"
   },
   {
@@ -356,7 +356,7 @@
     "valeur": 300,
     "description": "Essaim de nano-satellites équipés de filets électrodynamiques ayant nettoyé l'orbite basse terrestre de ses 40 000 débris.",
     "replique_croupier": "Impressionnant ! Tu vises les étoiles maintenant.",
-    "image": "images/souvenir-2037-chalutier-magnetique-orbital.webp",
+    "image": "images/souvenir-2037-chalutier-magnetique-orbital.svg",
     "ascii": "[ EPIQUE - ORBITE ]"
   },
   {
@@ -368,7 +368,7 @@
     "valeur": 325,
     "description": "Filtre en graphène passif produisant 500 litres d'eau potable par heure à partir d'eau de mer uniquement grâce à la chaleur du soleil.",
     "replique_croupier": "De l'or bleu à l'état pur. Les collectionneurs s'arrachent cette pièce.",
-    "image": "images/souvenir-2038-membrane-osmotique-solaire.webp",
+    "image": "images/souvenir-2038-membrane-osmotique-solaire.svg",
     "ascii": "[ EPIQUE - EAU PURE ]"
   },
   {
@@ -380,7 +380,7 @@
     "valeur": 350,
     "description": "Vêtement léger doté de fibres musculaires artificielles qui redonne une mobilité complète et naturelle aux personnes paralysées.",
     "replique_croupier": "Une merveille de finesse. Tu viens de franchir un cap décisif.",
-    "image": "images/souvenir-2039-tissu-myoelectrique-regeneratif.webp",
+    "image": "images/souvenir-2039-tissu-myoelectrique-regeneratif.svg",
     "ascii": "[ EPIQUE - BIONIQUE ]"
   },
   {
@@ -392,7 +392,7 @@
     "valeur": 375,
     "description": "Traité international reconnaissant la maintenance de logiciels libres et de savoirs ouverts comme une contribution d'utilité publique.",
     "replique_croupier": "Le code libre a enfin sa place au panthéon. Bien joué.",
-    "image": "images/souvenir-2040-charte-communs-numeriques.webp",
+    "image": "images/souvenir-2040-charte-communs-numeriques.svg",
     "ascii": "[ EPIQUE - COMMUNS ]"
   },
   {
@@ -404,7 +404,7 @@
     "valeur": 400,
     "description": "Architecture neuromorphique consommant un million de fois moins d'énergie que les centres de données de 2026.",
     "replique_croupier": "Une puissance de calcul colossale dans un mouchoir de poche.",
-    "image": "images/souvenir-2041-processeur-neuromorphique.webp",
+    "image": "images/souvenir-2041-processeur-neuromorphique.svg",
     "ascii": "[ EPIQUE - NEURO ]"
   },
   {
@@ -416,7 +416,7 @@
     "valeur": 425,
     "description": "Gratte-ciel en bois lamellé abritant 20 000 arbres et produisant plus d'oxygène, d'eau filtrée et d'électricité qu'il n'en consomme.",
     "replique_croupier": "Une forêt entière dans ta manche ! La banque commence à transpirer.",
-    "image": "images/souvenir-2042-foret-urbaine-verticale-autonome.webp",
+    "image": "images/souvenir-2042-foret-urbaine-verticale-autonome.svg",
     "ascii": "[ EPIQUE - CANOPEE ]"
   },
   {
@@ -428,7 +428,7 @@
     "valeur": 450,
     "description": "Plateforme mondiale gratuite et décentralisée permettant à tout être humain d'apprendre et de faire valider n'importe quel métier.",
     "replique_croupier": "La connaissance n'a plus de prix, mais ce souvenir vaut une fortune.",
-    "image": "images/souvenir-2043-universite-ouverte-universelle.webp",
+    "image": "images/souvenir-2043-universite-ouverte-universelle.svg",
     "ascii": "[ EPIQUE - SAVOIR ]"
   },
   {
@@ -440,7 +440,7 @@
     "valeur": 650,
     "description": "Accord historique reliant 50 % des terres et des mers en corridors écologiques continus, inversant l'extinction des espèces.",
     "replique_croupier": "Par tous les astres... Tu tiens entre tes mains le tournant du siècle !",
-    "image": "images/souvenir-2042-traite-sanctuaire-planetaire.webp",
+    "image": "images/souvenir-2042-traite-sanctuaire-planetaire.svg",
     "ascii": "[ LEGENDAIRE - GAIA ]"
   },
   {
@@ -452,7 +452,7 @@
     "valeur": 780,
     "description": "Premier générateur à fusion propre sans déchets radioactifs, fournissant une énergie abondante et décarbonée à l'échelle d'une ville.",
     "replique_croupier": "Un soleil en boîte ! Je n'avais pas vu une telle prise depuis des décennies.",
-    "image": "images/souvenir-2044-coeur-fusion-aneutronique.webp",
+    "image": "images/souvenir-2044-coeur-fusion-aneutronique.svg",
     "ascii": "[ LEGENDAIRE - FUSION ]"
   },
   {
@@ -464,7 +464,7 @@
     "valeur": 900,
     "description": "Bouée sous-marine ayant permis le premier dialogue bidirectionnel documenté avec une colonie de cachalots dans l'Atlantique.",
     "replique_croupier": "Incroyable... L'Humanité n'est plus seule à raconter son histoire.",
-    "image": "images/souvenir-2045-interface-acoustique-cetaces.webp",
+    "image": "images/souvenir-2045-interface-acoustique-cetaces.svg",
     "ascii": "[ LEGENDAIRE - DIALOGUE ]"
   },
   {
@@ -476,7 +476,7 @@
     "valeur": 1000,
     "description": "Fragment de code retrouvé dans les archives de 2026 : la commande exacte tapée par un Nuitudiant fatigué qui a ouvert la faille temporelle.",
     "replique_croupier": "C'est... c'est la pièce maîtresse du musée ! La boucle est bouclée.",
-    "image": "images/souvenir-2046-prompt-originel-nuit-info.webp",
+    "image": "images/souvenir-2046-prompt-originel-nuit-info.svg",
     "ascii": "[ LEGENDAIRE - 20EME ]"
   }
 ]

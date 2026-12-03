@@ -9,7 +9,8 @@
     "test": "vitest run",
     "typecheck": "tsc -p .",
     "valider-souvenirs": "tsx scripts/valider-souvenirs.ts",
-    "simuler": "tsx scripts/simuler.ts"
+    "simuler": "tsx scripts/simuler.ts",
+    "illustrer": "tsx scripts/illustrations.ts"
   },
   "dependencies": {
     "@fastify/compress": "^9.3.1",

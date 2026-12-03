@@ -155,6 +155,7 @@ export const Bilan = z.object({
 export const ResultatFin = z.object({ etat: EtatPartie, bilan: Bilan, verite: Verite });
 
 export type Rarete = z.infer<typeof Rarete>;
+export type Categorie = z.infer<typeof Categorie>;
 export type NomJeu = z.infer<typeof NomJeu>;
 export type TypeCaisse = z.infer<typeof TypeCaisse>;
 export type Fin = z.infer<typeof Fin>;
