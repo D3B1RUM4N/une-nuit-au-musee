@@ -17,34 +17,93 @@ interface Gerbe { points: THREE.Points<THREE.BufferGeometry, THREE.PointsMateria
 /** Segments de la roue, identiques à ceux du serveur (RoueDeLaFortune). */
 const SEGMENTS_ROUE = [0, 5, 0, 1.5, 0, 0.5, 2, 0, 1.5, 0, 3, 0, 0.5, 0, 2, 1.5, 0, 0, 0, 0];
 
-function etiquette(texte: string, couleur = '#ff2bd6', taille = 1): THREE.Sprite {
+const OR = 0xc9a24b;
+const IVOIRE = 0xf4eee0;
+const SERIF = '"Didot", "Bodoni 72", "DejaVu Serif", Georgia, serif';
+
+const metal = (couleur = OR) => new THREE.MeshStandardMaterial({ color: couleur, metalness: 0.55, roughness: 0.3, emissive: couleur, emissiveIntensity: 0.12 });
+const mat = (color: number, roughness = 0.7) => new THREE.MeshStandardMaterial({ color, roughness, metalness: 0.1 });
+
+/** Texture dessinée sur un canevas : aucun fichier image à charger. */
+function peinture(largeur: number, hauteur: number, dessiner: (g: CanvasRenderingContext2D) => void): THREE.CanvasTexture {
   const c = document.createElement('canvas');
-  c.width = 512;
-  c.height = 128;
-  const g = c.getContext('2d')!;
-  g.font = 'bold 56px system-ui';
-  g.textAlign = 'center';
-  g.textBaseline = 'middle';
-  g.shadowColor = couleur;
-  g.shadowBlur = 18;
-  g.fillStyle = couleur;
-  g.fillText(texte, 256, 64);
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true }));
+  c.width = largeur;
+  c.height = hauteur;
+  dessiner(c.getContext('2d')!);
+  const texture = new THREE.CanvasTexture(c);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
+/** Enseigne : plaque sombre à liseré doré. */
+function etiquette(texte: string, taille = 1): THREE.Sprite {
+  const map = peinture(512, 128, (g) => {
+    g.font = `bold 52px ${SERIF}`;
+    const l = Math.min(500, g.measureText(texte).width + 70);
+    g.fillStyle = '#14100e';
+    g.fillRect(256 - l / 2, 22, l, 84);
+    g.strokeStyle = '#c9a24b';
+    g.lineWidth = 4;
+    g.strokeRect(256 - l / 2 + 6, 28, l - 12, 72);
+    g.fillStyle = '#ecd9a0';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText(texte, 256, 67);
+  });
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true }));
   s.scale.set(4 * taille, taille, 1);
   return s;
+}
+
+/** Disque à secteurs (roulette, roue de la fortune). */
+function disque(secteurs: { couleur: string; texte: string; encre: string }[]): THREE.CanvasTexture {
+  return peinture(512, 512, (g) => {
+    const pas = (Math.PI * 2) / secteurs.length;
+    secteurs.forEach((s, i) => {
+      const a0 = i * pas - Math.PI / 2 - pas / 2;
+      g.beginPath();
+      g.moveTo(256, 256);
+      g.arc(256, 256, 244, a0, a0 + pas);
+      g.closePath();
+      g.fillStyle = s.couleur;
+      g.fill();
+      g.strokeStyle = '#c9a24b';
+      g.lineWidth = 2;
+      g.stroke();
+      g.save();
+      g.translate(256, 256);
+      g.rotate(i * pas);
+      g.fillStyle = s.encre;
+      g.font = `bold ${secteurs.length > 25 ? 20 : 28}px ${SERIF}`;
+      g.textAlign = 'center';
+      g.fillText(s.texte, 0, -200);
+      g.restore();
+    });
+    for (const [rayon, couleur] of [[244, '#c9a24b'], [150, '#c9a24b']] as const) {
+      g.beginPath();
+      g.arc(256, 256, rayon, 0, Math.PI * 2);
+      g.strokeStyle = couleur;
+      g.lineWidth = 12;
+      g.stroke();
+    }
+    g.beginPath();
+    g.arc(256, 256, 70, 0, Math.PI * 2);
+    g.fillStyle = '#c9a24b';
+    g.fill();
+  });
 }
 
 export class MuseeScene {
   private readonly renderer: THREE.WebGLRenderer;
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.PerspectiveCamera(60, 1, 0.1, 100);
-  private readonly cible = new THREE.Vector3(0, 2.6, -4);
+  private readonly cible = new THREE.Vector3(0, 3.6, -4);
   private readonly lumieres: THREE.PointLight[] = [];
   private readonly cliquables: THREE.Object3D[] = [];
   private readonly tableaux = new Map<string, Tableau>();
   private readonly images = new Map<string, HTMLImageElement>();
   private readonly gerbes: Gerbe[] = [];
-  private readonly anneaux = new Map<NomJeu, THREE.Mesh>();
+  private readonly facades = new Map<NomJeu, THREE.Mesh>();
   private readonly raycaster = new THREE.Raycaster();
   private readonly horloge = new THREE.Timer();
   readonly roue: THREE.Mesh;
@@ -54,8 +113,8 @@ export class MuseeScene {
   constructor(private readonly canvas: HTMLCanvasElement, private readonly surAction: (a: ActionScene) => void) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-    this.scene.background = new THREE.Color(0x07060d);
-    this.scene.fog = new THREE.Fog(0x07060d, 14, 30);
+    this.scene.background = new THREE.Color(0x0c0a09);
+    this.scene.fog = new THREE.Fog(0x0c0a09, 16, 36);
     this.camera.position.set(0, 3.2, 9);
     this.eclairer();
     this.construireSalle();
@@ -73,21 +132,58 @@ export class MuseeScene {
   // ---------- Construction ----------
 
   private eclairer(): void {
-    this.scene.add(new THREE.AmbientLight(0x6655aa, 0.7));
-    const l1 = new THREE.PointLight(0xff2bd6, 40, 30);
-    l1.position.set(0, 7, 2);
-    const l2 = new THREE.PointLight(0x22e6ff, 30, 30);
-    l2.position.set(-6, 4, 4);
-    this.lumieres.push(l1, l2);
-    this.scene.add(l1, l2);
+    this.scene.add(new THREE.AmbientLight(0xfff1dc, 1.1));
+    const l1 = new THREE.PointLight(0xffd9a0, 60, 32);
+    l1.position.set(0, 8, 3);
+    const l2 = new THREE.PointLight(0xffe6c4, 35, 28);
+    l2.position.set(-7, 5, 4);
+    const l3 = new THREE.PointLight(0xffe6c4, 35, 28);
+    l3.position.set(7, 5, 4);
+    this.lumieres.push(l1, l2, l3);
+    this.scene.add(l1, l2, l3);
   }
 
   private construireSalle(): void {
-    const sol = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshStandardMaterial({ color: 0x120c22, metalness: 0.6, roughness: 0.35 }));
+    // Moquette de casino : bordeaux à losanges dorés.
+    const moquette = peinture(256, 256, (g) => {
+      g.fillStyle = '#2b0b12';
+      g.fillRect(0, 0, 256, 256);
+      g.strokeStyle = '#7d5f2a';
+      g.lineWidth = 3;
+      g.beginPath();
+      g.moveTo(128, 0); g.lineTo(256, 128); g.lineTo(128, 256); g.lineTo(0, 128); g.closePath();
+      g.stroke();
+      g.fillStyle = '#8f6d31';
+      for (const [x, y] of [[128, 128], [0, 0], [256, 0], [0, 256], [256, 256]] as const) {
+        g.beginPath(); g.arc(x, y, 9, 0, Math.PI * 2); g.fill();
+      }
+    });
+    moquette.wrapS = moquette.wrapT = THREE.RepeatWrapping;
+    moquette.repeat.set(16, 16);
+    const sol = new THREE.Mesh(new THREE.PlaneGeometry(48, 48), new THREE.MeshStandardMaterial({ map: moquette, roughness: 0.95 }));
     sol.rotation.x = -Math.PI / 2;
-    const mur = new THREE.Mesh(new THREE.PlaneGeometry(26, 10), new THREE.MeshStandardMaterial({ color: 0x1a1230 }));
-    mur.position.set(0, 5, -8);
-    this.scene.add(sol, mur);
+    // Mur tendu de velours, lambris et moulures en laiton.
+    const velours = peinture(512, 64, (g) => {
+      for (let x = 0; x < 512; x++) {
+        g.fillStyle = `hsl(348 58% ${9 + 5 * Math.sin((x / 512) * Math.PI * 26)}%)`;
+        g.fillRect(x, 0, 1, 64);
+      }
+    });
+    const mur = new THREE.Mesh(new THREE.PlaneGeometry(30, 15), new THREE.MeshStandardMaterial({ map: velours, roughness: 1 }));
+    mur.position.set(0, 7, -8.1);
+    const lambris = new THREE.Mesh(new THREE.BoxGeometry(30, 2.4, 0.2), mat(0x1c100c, 0.5));
+    lambris.position.set(0, 1.2, -8);
+    this.scene.add(sol, mur, lambris);
+    for (const y of [2.45, 10.85]) {
+      const moulure = new THREE.Mesh(new THREE.BoxGeometry(30, 0.09, 0.25), metal());
+      moulure.position.set(0, y, -7.9);
+      this.scene.add(moulure);
+    }
+    for (const x of [-11, 11]) {
+      const colonne = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 14, 20), metal(0x8d6f34));
+      colonne.position.set(x, 7, -7.4);
+      this.scene.add(colonne);
+    }
   }
 
   private rendreCliquable(objet: THREE.Object3D, action: ActionScene): void {
@@ -96,50 +192,75 @@ export class MuseeScene {
   }
 
   private construireMachines(): void {
-    const liste: [NomJeu, string, number][] = [['roulette', 'ROULETTE', -6], ['roue', 'ROUE', -2.2], ['machine', 'MACHINE', 2.2], ['grattage', 'GRATTAGE', 6]];
+    const liste: [NomJeu, string, number][] = [['roulette', 'Roulette', -6], ['roue', 'Roue', -2.7], ['machine', 'Machine', 2.7], ['grattage', 'Grattage', 6]];
     for (const [jeu, nom, x] of liste) {
       const g = new THREE.Group();
       g.position.set(x, 0, 0.5);
-      const corps = new THREE.Mesh(new THREE.BoxGeometry(1.6, 2.4, 1), new THREE.MeshStandardMaterial({ color: 0x241338, metalness: 0.5, roughness: 0.4 }));
-      corps.position.y = 1.2;
-      const anneau = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.08, 12, 40), new THREE.MeshStandardMaterial({ color: 0xff2bd6, emissive: 0xff2bd6, emissiveIntensity: 1.5 }));
-      anneau.position.set(0, 1.7, 0.55);
-      anneau.visible = jeu !== 'roue'; // la roue a son propre disque
-      const label = etiquette(nom, '#22e6ff', 0.55);
-      label.position.set(0, 2.85, 0);
-      g.add(corps, anneau, label);
+      const socle = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.14, 1.15), metal());
+      socle.position.y = 0.07;
+      const corps = new THREE.Mesh(new THREE.BoxGeometry(1.6, 2.2, 1), mat(jeu === 'machine' ? 0x4a0f1c : 0x1d1410, 0.35));
+      corps.position.y = 1.24;
+      const corniche = socle.clone();
+      corniche.position.y = 2.4;
+      const facade = this.facade(jeu);
+      facade.position.set(0, 1.55, 0.53);
+      facade.visible = jeu !== 'roue'; // la roue a son propre disque
+      const pupitre = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.1, 0.35), mat(0x0f3b2c, 0.9));
+      pupitre.position.set(0, 0.8, 0.62);
+      const label = etiquette(nom, 0.55);
+      label.position.set(0, 2.75, 0.2);
+      g.add(socle, corps, corniche, facade, pupitre, label);
       this.scene.add(g);
-      this.anneaux.set(jeu, anneau);
+      this.facades.set(jeu, facade);
       this.rendreCliquable(g, { type: 'jeu', jeu });
     }
   }
 
-  private construireRoue(): THREE.Mesh {
-    const c = document.createElement('canvas');
-    c.width = c.height = 512;
-    const g = c.getContext('2d')!;
-    const n = SEGMENTS_ROUE.length;
-    SEGMENTS_ROUE.forEach((m, i) => {
-      const a0 = (i / n) * Math.PI * 2 - Math.PI / 2 - Math.PI / n;
-      g.beginPath();
-      g.moveTo(256, 256);
-      g.arc(256, 256, 250, a0, a0 + (Math.PI * 2) / n);
-      g.closePath();
-      g.fillStyle = m === 0 ? '#1b1b25' : m >= 3 ? '#ffb300' : i % 2 ? '#ff2bd6' : '#22e6ff';
-      g.fill();
-      g.save();
-      g.translate(256, 256);
-      g.rotate(a0 + Math.PI / n + Math.PI / 2);
-      g.fillStyle = m === 0 ? '#777' : '#000';
-      g.font = 'bold 30px system-ui';
+  /** Ce que montre la face avant de chaque jeu. */
+  private facade(jeu: NomJeu): THREE.Mesh {
+    if (jeu === 'roulette' || jeu === 'roue') {
+      const cases = Array.from({ length: 37 }, (_, i) => ({ couleur: i === 0 ? '#1c7a4c' : i % 2 ? '#9e1f2d' : '#16110f', texte: String(i), encre: '#f4eee0' }));
+      return new THREE.Mesh(new THREE.CircleGeometry(0.6, 48), new THREE.MeshBasicMaterial({ map: disque(cases) }));
+    }
+    const map = peinture(512, 384, (g) => {
+      g.fillStyle = '#c9a24b';
+      g.fillRect(0, 0, 512, 384);
       g.textAlign = 'center';
-      g.fillText(m === 0 ? '✗' : `x${m}`, 0, -190);
-      g.restore();
+      g.textBaseline = 'middle';
+      if (jeu === 'machine') {
+        for (let i = 0; i < 3; i++) {
+          g.fillStyle = '#f4eee0';
+          g.fillRect(22 + i * 160, 40, 148, 304);
+          g.fillStyle = '#9e1f2d';
+          g.font = `bold 150px ${SERIF}`;
+          g.fillText('7', 96 + i * 160, 196);
+        }
+      } else {
+        g.fillStyle = '#0f3b2c';
+        g.fillRect(16, 16, 480, 352);
+        for (let i = 0; i < 9; i++) {
+          g.fillStyle = i === 4 ? '#ecd9a0' : '#8f949b';
+          g.fillRect(70 + (i % 3) * 132, 60 + Math.floor(i / 3) * 96, 108, 74);
+        }
+        g.fillStyle = '#14100e';
+        g.font = `bold 52px ${SERIF}`;
+        g.fillText('★', 256, 194);
+      }
     });
-    const roue = new THREE.Mesh(new THREE.CircleGeometry(0.62, 48), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c) }));
-    roue.position.set(-2.2, 1.7, 1.07);
-    const aiguille = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.22, 12), new THREE.MeshBasicMaterial({ color: 0xffffff }));
-    aiguille.position.set(-2.2, 2.38, 1.1);
+    return new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.9), new THREE.MeshBasicMaterial({ map }));
+  }
+
+  private construireRoue(): THREE.Mesh {
+    const secteurs = SEGMENTS_ROUE.map((m, i) => ({
+      couleur: m === 0 ? '#16110f' : m >= 3 ? '#d9a932' : i % 2 ? '#9e1f2d' : '#f4eee0',
+      texte: m === 0 ? '✕' : `x${m}`,
+      encre: m === 0 ? '#8d8478' : m >= 3 || i % 2 === 0 ? '#16110f' : '#f4eee0',
+    }));
+    // L'animation suppose le premier secteur en haut, comme sur le serveur.
+    const roue = new THREE.Mesh(new THREE.CircleGeometry(0.68, 48), new THREE.MeshBasicMaterial({ map: disque(secteurs) }));
+    roue.position.set(-2.7, 1.55, 1.07);
+    const aiguille = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.24, 12), metal(IVOIRE));
+    aiguille.position.set(-2.7, 2.28, 1.12);
     aiguille.rotation.z = Math.PI;
     this.scene.add(roue, aiguille);
     return roue;
@@ -147,25 +268,48 @@ export class MuseeScene {
 
   private construireComptoir(): THREE.Mesh {
     const comptoir = new THREE.Group();
-    const bloc = new THREE.Mesh(new THREE.BoxGeometry(3, 1.1, 1.2), new THREE.MeshStandardMaterial({ color: 0x3a2a08, emissive: 0x332200 }));
-    bloc.position.y = 0.55;
-    const caisse = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.7, 0.7), new THREE.MeshStandardMaterial({ color: 0xffc83d, emissive: 0xffa000, emissiveIntensity: 0.8 }));
-    caisse.position.y = 1.5;
-    const label = etiquette('CAISSES', '#ffc83d', 0.6);
-    label.position.y = 2.5;
-    comptoir.add(bloc, caisse, label);
+    const bloc = new THREE.Mesh(new THREE.BoxGeometry(3, 1.05, 1.2), mat(0x2a160f, 0.4));
+    bloc.position.y = 0.52;
+    const tapis = new THREE.Mesh(new THREE.BoxGeometry(3.1, 0.1, 1.3), mat(0x14523c, 0.95));
+    tapis.position.y = 1.1;
+    const filet = new THREE.Mesh(new THREE.BoxGeometry(3.14, 0.06, 1.34), metal());
+    filet.position.y = 1.03;
+    const coffret = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.55, 0.6), mat(0x5a1522, 0.35));
+    for (const x of [-0.24, 0.24]) {
+      const ferrure = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.58, 0.63), metal());
+      ferrure.position.x = x;
+      coffret.add(ferrure);
+    }
+    coffret.position.y = 1.52;
+    // Piles de jetons.
+    for (const [x, hauteur, couleur] of [[-1.15, 7, 0x9e1f2d], [-0.85, 4, 0x1c3f7a], [0.9, 5, 0x16110f], [1.2, 8, 0x1c7a4c]] as const) {
+      for (let i = 0; i < hauteur; i++) {
+        const jeton = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.04, 24), mat(i % 3 === 2 ? IVOIRE : couleur, 0.4));
+        jeton.position.set(x, 1.18 + i * 0.045, 0.3);
+        comptoir.add(jeton);
+      }
+    }
+    const label = etiquette('Caisses', 0.6);
+    label.position.y = 2.35;
+    comptoir.add(bloc, tapis, filet, coffret, label);
     comptoir.position.set(0, 0, 4);
     this.scene.add(comptoir);
     this.rendreCliquable(comptoir, { type: 'caisses' });
-    return caisse;
+    return coffret;
   }
 
   private construireCroupier() {
     const croupier = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.35, 0.5, 2.2, 24, 1, true),
-      new THREE.MeshStandardMaterial({ color: 0x22e6ff, emissive: 0x22e6ff, emissiveIntensity: 0.8, transparent: true, opacity: 0.35, side: THREE.DoubleSide }),
+      new THREE.CylinderGeometry(0.22, 0.48, 1.7, 24, 1, true),
+      new THREE.MeshStandardMaterial({ color: 0xecd9a0, emissive: 0xc9a24b, emissiveIntensity: 0.5, transparent: true, opacity: 0.45, side: THREE.DoubleSide }),
     );
-    croupier.position.set(4.1, 1.3, 1.4);
+    croupier.position.set(3.6, 1.05, 2);
+    const tete = new THREE.Mesh(new THREE.SphereGeometry(0.27, 24, 16), croupier.material);
+    tete.position.y = 1.15;
+    const noeud = new THREE.Mesh(new THREE.OctahedronGeometry(0.13), mat(0x9e1f2d, 0.4));
+    noeud.scale.set(1.7, 0.8, 0.6);
+    noeud.position.set(0, 0.8, 0.3);
+    croupier.add(tete, noeud);
     this.scene.add(croupier);
     this.rendreCliquable(croupier, { type: 'croupier' });
     return croupier;
@@ -173,13 +317,15 @@ export class MuseeScene {
 
   private construireArcade(): void {
     const borne = new THREE.Group();
-    const caisson = new THREE.Mesh(new THREE.BoxGeometry(1.2, 2.2, 0.9), new THREE.MeshStandardMaterial({ color: 0x0d2a33, emissive: 0x062026 }));
+    const caisson = new THREE.Mesh(new THREE.BoxGeometry(1.2, 2.2, 0.9), mat(0x1d1410, 0.35));
     caisson.position.y = 1.1;
-    const ecran = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.7), new THREE.MeshStandardMaterial({ color: 0x22e6ff, emissive: 0x22e6ff, emissiveIntensity: 0.9 }));
+    const ecran = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.7), new THREE.MeshBasicMaterial({ color: 0x14523c }));
     ecran.position.set(0, 1.55, 0.46);
-    const label = etiquette('ARCADE', '#22e6ff', 0.45);
+    const filet = new THREE.Mesh(new THREE.PlaneGeometry(1, 0.8), metal());
+    filet.position.set(0, 1.55, 0.455);
+    const label = etiquette('Arcade', 0.5);
     label.position.y = 2.55;
-    borne.add(caisson, ecran, label);
+    borne.add(caisson, filet, ecran, label);
     borne.position.set(3.4, 0, 5.2);
     borne.scale.setScalar(0.65);
     borne.rotation.y = -0.35;
@@ -192,8 +338,8 @@ export class MuseeScene {
   creerTableaux(catalogue: readonly Souvenir[]): void {
     catalogue.forEach((s, i) => {
       const groupe = new THREE.Group();
-      groupe.position.set(-9 + (i % 10) * 2, 8 - Math.floor(i / 10) * 2.1, -7.9);
-      const cadre = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.8, 0.08), new THREE.MeshStandardMaterial({ color: 0x333333, emissive: 0x000000 }));
+      groupe.position.set(-9 + (i % 10) * 2, 9.7 - Math.floor(i / 10) * 1.96, -7.9);
+      const cadre = new THREE.Mesh(new THREE.BoxGeometry(1.44, 1.74, 0.08), new THREE.MeshStandardMaterial({ color: 0x6b5530, metalness: 0.55, roughness: 0.35 }));
       const toile = new THREE.Mesh(new THREE.PlaneGeometry(1.25, 1.55), new THREE.MeshBasicMaterial({ map: this.textureTableau(s, false) }));
       toile.position.z = 0.05;
       groupe.add(cadre, toile);
@@ -212,10 +358,10 @@ export class MuseeScene {
       if (obtenu) this.chargerImage(t.s);
       this.peindre(t, obtenu);
       // Le cadre et sa lumière dépendent de la rareté.
-      const couleur = obtenu ? RARETE_COULEUR[t.s.rarete] : 0x333333;
+      const couleur = obtenu ? RARETE_COULEUR[t.s.rarete] : 0x6b5530;
       t.cadre.material.color.setHex(couleur);
       t.cadre.material.emissive.setHex(obtenu && t.s.rarete !== 'commun' ? couleur : 0x000000);
-      t.cadre.material.emissiveIntensity = t.s.rarete === 'legendaire' ? 1.2 : 0.5;
+      t.cadre.material.emissiveIntensity = t.s.rarete === 'legendaire' ? 0.7 : 0.3;
     }
   }
 
@@ -244,20 +390,20 @@ export class MuseeScene {
     c.width = 256;
     c.height = 320;
     const g = c.getContext('2d')!;
-    g.fillStyle = obtenu ? '#10162a' : '#1b1b1f';
+    g.fillStyle = obtenu ? '#14100e' : '#1d1412';
     g.fillRect(0, 0, 256, 320);
     g.textAlign = 'center';
-    g.fillStyle = obtenu ? '#fff' : '#555';
+    g.fillStyle = obtenu ? '#f4eee0' : '#6b5530';
     const img = this.images.get(s.id);
     if (!obtenu) {
-      g.font = 'bold 140px system-ui';
+      g.font = `bold 140px ${SERIF}`;
       g.fillText('?', 128, 200);
     } else if (img) {
       const ratio = Math.max(256 / img.width, 250 / img.height);
       g.drawImage(img, (256 - img.width * ratio) / 2, (250 - img.height * ratio) / 2, img.width * ratio, img.height * ratio);
-      g.fillStyle = '#000c';
+      g.fillStyle = '#14100ee6';
       g.fillRect(0, 250, 256, 70);
-      g.fillStyle = '#fff';
+      g.fillStyle = '#ecd9a0';
       g.font = 'bold 20px system-ui';
       g.fillText(s.titre.slice(0, 22), 128, 280);
       g.font = '18px system-ui';
@@ -276,7 +422,9 @@ export class MuseeScene {
       g.fillStyle = '#aaa';
       g.fillText(String(s.annee), 128, 290);
     }
-    return new THREE.CanvasTexture(c);
+    const texture = new THREE.CanvasTexture(c);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    return texture;
   }
 
   // ---------- Effets exposés à l'interface ----------
@@ -286,20 +434,22 @@ export class MuseeScene {
   }
 
   positionJeu(jeu: NomJeu): THREE.Vector3 {
-    const objet = jeu === 'roue' ? this.roue : this.anneaux.get(jeu)!;
+    const objet = jeu === 'roue' ? this.roue : this.facades.get(jeu)!;
     return objet.getWorldPosition(new THREE.Vector3());
   }
 
   readonly positionComptoir = new THREE.Vector3(0, 1.6, 4);
 
-  /** Fait tourner l'anneau lumineux d'une machine (pendant une animation). */
+  /** Anime la face d'un jeu : la roulette tourne, les autres frémissent. */
   secouerMachine(jeu: NomJeu, angle: number): void {
-    const a = this.anneaux.get(jeu);
-    if (a) a.rotation.z += angle;
+    const face = this.facades.get(jeu);
+    if (!face) return;
+    if (jeu === 'roulette') face.rotation.z += angle;
+    else face.rotation.z = face.rotation.z > 0 ? -0.04 : 0.04;
   }
 
   /** Gerbe de particules à une position donnée. */
-  gerbe(position: THREE.Vector3, couleur = 0xffb300, nombre = 120): void {
+  gerbe(position: THREE.Vector3, couleur = 0xe3c577, nombre = 120): void {
     if (etat.calme) return;
     const pos = new Float32Array(nombre * 3);
     const vit: THREE.Vector3[] = [];
@@ -320,9 +470,7 @@ export class MuseeScene {
 
   /** Intensité des lumières (0 à 1), pour éteindre le musée en cas de défaite. */
   lumiere(niveau: number): void {
-    const [a, b] = this.lumieres;
-    if (a) a.intensity = 40 * niveau;
-    if (b) b.intensity = 30 * niveau;
+    for (const [i, l] of this.lumieres.entries()) l.intensity = (i === 0 ? 60 : 35) * niveau;
   }
 
   // ---------- Boucle et interaction ----------
@@ -332,9 +480,10 @@ export class MuseeScene {
     const t = this.horloge.getElapsed();
     this.camera.lookAt(this.cible);
     if (!etat.calme) {
-      this.caisse.rotation.y = t * 0.8;
-      this.croupier.material.opacity = 0.3 + Math.sin(t * 3) * 0.08;
-      for (const a of this.anneaux.values()) a.rotation.z = t * 0.6;
+      this.caisse.rotation.y = Math.sin(t * 0.7) * 0.35;
+      this.croupier.material.opacity = 0.42 + Math.sin(t * 2) * 0.06;
+      const roulette = this.facades.get('roulette');
+      if (roulette) roulette.rotation.z += 0.004;
     }
     this.majGerbes();
     this.renderer.render(this.scene, this.camera);
@@ -384,8 +533,8 @@ export class MuseeScene {
     this.camera.fov = aspect < 1 ? 75 : 60;
     this.camera.position.z = 9 + recul;
     if (this.scene.fog instanceof THREE.Fog) {
-      this.scene.fog.near = 14 + recul;
-      this.scene.fog.far = 30 + recul;
+      this.scene.fog.near = 16 + recul;
+      this.scene.fog.far = 36 + recul;
     }
     this.camera.updateProjectionMatrix();
   }

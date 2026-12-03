@@ -1,73 +1,86 @@
+/* Thème « casino moderne » : noir chaud, velours, laiton et ivoire. Polices du système (RGPD). */
 :root {
-  --fond: #07060d; --neon: #ff2bd6; --cyan: #22e6ff; --or: #ffc83d; --texte: #f1ecff;
-  --commun: #9aa4b2; --rare: #3d8bff; --epique: #b04dff; --legendaire: #ffb300;
+  --fond: #0c0a09; --or: #c9a24b; --or-clair: #ecd9a0; --velours: #4a0f1c; --feutre: #0f3b2c; --texte: #f4eee0; --doux: #b9ae9a;
+  --commun: #b9bcc2; --rare: #6f9bd8; --epique: #bd8ad0; --legendaire: #e8bc4a;
+  --titres: "Didot", "Bodoni 72", "Playfair Display", "DejaVu Serif", Georgia, serif;
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; background: var(--fond); color: var(--texte); overflow: hidden; }
 #scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: default; }
 #scene.survol { cursor: pointer; }
+h1, h2, h3 { font-family: var(--titres); font-weight: 700; }
 
 #hud { position: fixed; top: 0; left: 0; right: 0; display: flex; gap: 1.5rem; align-items: center;
-  padding: .6rem 1rem; background: linear-gradient(#000c, #0000); font-size: 1rem; z-index: 5; }
-#hud .titre { font-weight: 800; letter-spacing: .1em; color: var(--neon); text-shadow: 0 0 8px var(--neon); }
-#hud b { color: var(--cyan); }
+  padding: .65rem 1.1rem; background: linear-gradient(#0c0a09ee, #0c0a0900); font-size: 1rem; z-index: 5; }
+#hud .titre { font-family: var(--titres); font-weight: 700; letter-spacing: .14em; color: var(--or-clair); }
+#hud b { color: var(--or-clair); font-variant-numeric: tabular-nums; }
 #hud .discret { margin-left: auto; }
 #hud .discret + .discret { margin-left: 0; }
 
-button { font: inherit; color: var(--texte); background: #1a1030; border: 1px solid var(--neon);
-  border-radius: 6px; padding: .45rem .9rem; cursor: pointer; }
-button:hover, button:focus-visible { background: #2c1650; outline: 2px solid var(--cyan); }
-button.principal { background: var(--neon); color: #000; font-weight: 700; }
+button { font: inherit; color: var(--texte); background: #1b1613; border: 1px solid #c9a24b80;
+  border-radius: 4px; padding: .45rem .95rem; cursor: pointer; transition: background .15s, border-color .15s; }
+button:hover { background: #2a211a; border-color: var(--or); }
+button:focus-visible { outline: 2px solid var(--or-clair); outline-offset: 2px; }
+button.principal { background: linear-gradient(#e3c577, #b58d38); border-color: #e9d08a; color: #1a1205; font-weight: 700; }
+button.principal:hover { background: linear-gradient(#efd48c, #c49b43); }
+button:disabled { opacity: .55; cursor: wait; }
 
 #bulle { position: fixed; bottom: 1.5rem; left: 50%; transform: translateX(-50%); max-width: min(90vw, 640px);
-  padding: .8rem 1.2rem; background: #0b1a2acc; border: 1px solid var(--cyan); border-radius: 12px;
-  box-shadow: 0 0 18px #22e6ff66; z-index: 6; }
-#bulle::before { content: "CROUPIER — "; color: var(--cyan); font-weight: 700; }
+  padding: .8rem 1.2rem; background: #14100ef2; border: 1px solid #c9a24b99; border-left: 3px solid var(--or); border-radius: 6px;
+  box-shadow: 0 12px 30px #000a; z-index: 6; }
+#bulle::before { content: "LE CROUPIER — "; color: var(--or); font-weight: 700; font-size: .8em; letter-spacing: .12em; }
 
 #panneau { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(94vw, 560px);
-  max-height: 86vh; overflow: auto; padding: 1.2rem 1.4rem; background: #120a22f2; border: 1px solid var(--neon);
-  border-radius: 14px; box-shadow: 0 0 30px #ff2bd655; z-index: 10; }
-#panneau h2 { margin-top: 0; color: var(--neon); }
+  max-height: 86vh; overflow: auto; padding: 1.3rem 1.5rem; background: linear-gradient(#1d1714f7, #120e0cf7); border: 1px solid var(--or);
+  border-radius: 8px; box-shadow: 0 0 0 4px #0c0a09, 0 0 0 5px #c9a24b55, 0 24px 60px #000c; z-index: 10; }
+#panneau h2 { margin-top: 0; color: var(--or-clair); letter-spacing: .02em; border-bottom: 1px solid #c9a24b44; padding-bottom: .5rem; }
+#panneau h3 { color: var(--or); }
 #panneau label { display: block; margin: .6rem 0 .2rem; }
-#panneau input[type=number] { width: 8rem; font: inherit; padding: .3rem; background: #000; color: var(--texte); border: 1px solid #555; }
+#panneau input[type=number] { width: 8rem; font: inherit; padding: .35rem .5rem; background: #0a0807; color: var(--texte); border: 1px solid #c9a24b66; border-radius: 4px; }
+#panneau input[type=radio], #panneau input[type=checkbox] { accent-color: var(--or); }
 #panneau .actions { display: flex; gap: .6rem; margin-top: 1rem; flex-wrap: wrap; }
-#panneau .souvenirs { max-height: 10rem; overflow: auto; border: 1px solid #333; padding: .3rem; }
+#panneau .souvenirs { max-height: 10rem; overflow: auto; border: 1px solid #c9a24b33; border-radius: 4px; padding: .3rem .5rem; }
 #panneau .resultat { font-size: 1.3rem; font-weight: 700; margin: .8rem 0; }
 #panneau table { border-collapse: collapse; width: 100%; font-size: .9rem; }
-#panneau td, #panneau th { border-bottom: 1px solid #333; padding: .2rem .4rem; text-align: left; }
-.erreur { color: #ff6b6b; }
+#panneau td, #panneau th { border-bottom: 1px solid #c9a24b2e; padding: .3rem .4rem; text-align: left; }
+#panneau th { color: var(--or); font-weight: 600; }
+.erreur { color: #ee8377; }
 .r-commun { color: var(--commun); } .r-rare { color: var(--rare); } .r-epique { color: var(--epique); } .r-legendaire { color: var(--legendaire); }
+.grille-grattage { display: grid; grid-template-columns: repeat(3, 4rem); gap: .35rem; justify-content: center; }
+.grille-grattage span { background: var(--feutre); border: 1px solid var(--or); border-radius: 4px; padding: .45rem; text-align: center; }
 
 .ecran { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
-  text-align: center; padding: 2rem; background: radial-gradient(#1a0b33, #000); z-index: 20; }
-.ecran h1 { font-size: clamp(2rem, 6vw, 4rem); color: var(--neon); text-shadow: 0 0 20px var(--neon); margin: 0 0 1rem; }
-.ecran .avert { max-width: 36rem; color: #ccc; }
-.petit { font-size: .85rem; color: #aaa; }
-a { color: var(--cyan); }
+  text-align: center; padding: 2rem; background: radial-gradient(ellipse at 50% 35%, #5c1424, #240810 55%, #0c0a09); z-index: 20; }
+.ecran h1 { font-size: clamp(2.2rem, 6vw, 4.2rem); color: var(--or-clair); letter-spacing: .03em; margin: 0 0 1rem; text-shadow: 0 3px 18px #000a; }
+.ecran h1::after { content: ""; display: block; width: 7rem; height: 1px; margin: .8rem auto 0; background: linear-gradient(90deg, #0000, var(--or), #0000); }
+.ecran .avert { max-width: 36rem; color: #ddd2bf; }
+.ecran button { font-size: 1.05rem; padding: .7rem 1.8rem; background: linear-gradient(#e3c577, #b58d38); border-color: #e9d08a; color: #1a1205; font-weight: 700; }
+.petit { font-size: .85rem; color: var(--doux); }
+a { color: var(--or-clair); }
 
 body.flash #scene { animation: flash .35s ease-out; }
-@keyframes flash { from { filter: brightness(2.2) saturate(1.6); } to { filter: none; } }
+@keyframes flash { from { filter: brightness(1.7) saturate(1.2); } to { filter: none; } }
 body.secousse #scene { animation: secousse .35s; }
 @keyframes secousse { 25% { transform: translate(6px, -4px); } 50% { transform: translate(-5px, 3px); } 75% { transform: translate(3px, 2px); } }
 body.calme #scene { animation: none !important; }
 @media (prefers-reduced-motion: reduce) { body #scene { animation: none !important; } }
 [hidden] { display: none !important; }
 
-/* Panneau de jeu sur le côté, pour voir la machine pendant l'animation. */
+/* Panneau de jeu sur le côté, pour voir la table pendant l'animation. */
 #panneau.lateral { left: auto; right: 1.2rem; transform: translateY(-50%); width: min(94vw, 400px); }
-@media (max-width: 700px) { #panneau.lateral { right: 3vw; } }
 
 /* Raccourcis : accès au clavier et au lecteur d'écran, en plus du clic 3D. */
 #raccourcis { position: fixed; left: .8rem; bottom: .8rem; display: flex; flex-direction: column; gap: .3rem; z-index: 5; }
-#raccourcis button { font-size: .8rem; padding: .25rem .6rem; background: #0b0718cc; }
+#raccourcis button { font-size: .8rem; padding: .3rem .7rem; background: #14100ee6; text-align: left; }
 
 /* Petits écrans : en-tête sur deux lignes, raccourcis en barre défilante en bas. */
 @media (max-width: 700px) {
+  #panneau.lateral { right: 3vw; }
   #hud { flex-wrap: wrap; gap: .35rem .8rem; padding: .4rem .6rem; font-size: .85rem; }
   #hud .titre { flex-basis: 100%; }
   #hud .discret { margin-left: 0; font-size: .75rem; padding: .3rem .55rem; }
-  #raccourcis { flex-direction: row; left: 0; right: 0; bottom: 0; overflow-x: auto; padding: .5rem; background: #000a; }
+  #raccourcis { flex-direction: row; left: 0; right: 0; bottom: 0; overflow-x: auto; padding: .5rem; background: #0c0a09ee; }
   #raccourcis button { flex: none; padding: .5rem .7rem; }
   #bulle { bottom: 4.2rem; width: 92vw; font-size: .9rem; }
   .ecran { padding: 1.2rem; }

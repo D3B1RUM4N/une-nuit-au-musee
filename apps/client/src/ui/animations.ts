@@ -15,7 +15,7 @@ const roulette: Animation = async (scene, r, zone) => {
   const d = r.details as { numero: number; tombe: string };
   for (let i = 0; i < 22; i++) {
     const n = i === 21 ? d.numero : Math.floor(Math.random() * 37);
-    const c = n === 0 ? '#1f9d55' : ROUGES.has(n) ? '#d62839' : '#222';
+    const c = n === 0 ? '#1c7a4c' : ROUGES.has(n) ? '#9e1f2d' : '#16110f';
     zone.innerHTML = `<span style="display:inline-block;min-width:3.5rem;padding:.3rem;border-radius:50%;background:${c}">${n}</span>`;
     bip(500 + (i % 2) * 120, 0.02);
     scene.secouerMachine('roulette', 0.6);
@@ -77,8 +77,7 @@ const grattage: Animation = async (_scene, r, zone) => {
   const cases = d.grille.map(() => '▒▒');
   for (let i = 0; i < d.grille.length; i++) {
     cases[i] = d.grille[i]!;
-    zone.innerHTML = `<div style="display:grid;grid-template-columns:repeat(3,4rem);gap:.3rem;justify-content:center">${cases.map((c) =>
-      `<span style="background:#2a1a40;border:1px solid #ff2bd6;padding:.4rem">${echapper(c)}</span>`).join('')}</div>`;
+    zone.innerHTML = `<div class="grille-grattage">${cases.map((c) => `<span>${echapper(c)}</span>`).join('')}</div>`;
     bip(900 - i * 40, 0.03, 'triangle');
     await attendre(i === d.grille.length - 1 && r.presque ? 700 : 160);
   }
@@ -93,7 +92,7 @@ export async function animerJeu(scene: MuseeScene, r: ResultatJeu, zone: HTMLEle
   if (r.gagne) {
     jingle();
     effet('flash');
-    scene.gerbe(scene.positionJeu(r.jeu), 0xffc83d, r.multiplicateur >= 5 ? 300 : 120);
+    scene.gerbe(scene.positionJeu(r.jeu), 0xe3c577, r.multiplicateur >= 5 ? 300 : 120);
   } else effet('secousse');
 }
 

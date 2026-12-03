@@ -1,7 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="512" height="500" viewBox="0 0 512 500">
-<defs><radialGradient id="f" cx="50%" cy="45%" r="75%"><stop offset="0" stop-color="#33135e"/><stop offset="1" stop-color="#0c0420"/></radialGradient>
-<radialGradient id="h"><stop offset="0" stop-color="#9aa4b2" stop-opacity=".45"/><stop offset="1" stop-color="#9aa4b2" stop-opacity="0"/></radialGradient></defs>
+<defs><radialGradient id="f" cx="50%" cy="45%" r="75%"><stop offset="0" stop-color="#3a2a22"/><stop offset="1" stop-color="#130d0a"/></radialGradient>
+<radialGradient id="h"><stop offset="0" stop-color="#aeb2b8" stop-opacity=".2"/><stop offset="1" stop-color="#aeb2b8" stop-opacity="0"/></radialGradient></defs>
 <rect width="512" height="500" fill="url(#f)"/><circle cx="256" cy="245" r="240" fill="url(#h)"/>
-<path d="M205 120h100v145l65 55a45 45 0 0 1 -55 70l-105 -75q-15 -12 -15 -35Z" fill="#b04dff"/><path d="M205 160h100M205 190h100" fill="none" stroke="#f4f1ff" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><circle cx="250" cy="290" r="18" fill="#ffc83d"/><circle cx="250" cy="290" r="40" fill="none" stroke="#22e6ff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M130 230a130 130 0 0 1 40 -75M100 220a165 165 0 0 1 48 -95" fill="none" stroke="#22e6ff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><text x="385" y="190" fill="#22e6ff" font-family="monospace" font-weight="bold" font-size="44" text-anchor="middle">bip</text>
-<rect x="8" y="8" width="496" height="484" rx="18" fill="none" stroke="#9aa4b2" stroke-width="6" opacity=".8"/>
+<path d="M205 120h100v145l65 55a45 45 0 0 1 -55 70l-105 -75q-15 -12 -15 -35Z" fill="#8f5f8e"/><path d="M205 160h100M205 190h100" fill="none" stroke="#f4eee0" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><circle cx="250" cy="290" r="18" fill="#d6a73a"/><circle cx="250" cy="290" r="40" fill="none" stroke="#e6cd8c" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M130 230a130 130 0 0 1 40 -75M100 220a165 165 0 0 1 48 -95" fill="none" stroke="#e6cd8c" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><text x="385" y="190" fill="#e6cd8c" font-family="monospace" font-weight="bold" font-size="44" text-anchor="middle">bip</text>
+<rect x="8" y="8" width="496" height="484" rx="6" fill="none" stroke="#aeb2b8" stroke-width="8"/>
+<rect x="24" y="24" width="464" height="452" rx="3" fill="none" stroke="#c9a24b" stroke-width="2" opacity=".7"/>
 </svg>

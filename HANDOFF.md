@@ -78,6 +78,9 @@ monorepo pnpm (apps/server, apps/client, packages/shared).
   repli en mémoire si la base est injoignable (message dans les logs).
   Test sur vraie base : `TEST_DATABASE_URL=postgres://... pnpm test`.
 - Client : la scène 3D et Three.js sont chargés après l'accueil.
+- Direction artistique « casino moderne » (velours bordeaux, feutre vert, laiton,
+  ivoire, titres à empattements du système) : couleurs dans `style.css`,
+  `MuseeScene.ts` et `scripts/illustrations.ts`.
 - Commits sans aucune mention de Claude.
 
 ## Services externes (registre RGPD)

@@ -8,7 +8,7 @@ import type { Categorie } from '@musee/shared';
 import { CatalogueFichier } from '../src/infrastructure/CatalogueFichier.ts';
 
 // ---------- Palette et primitives ----------
-const W = '#f4f1ff', C = '#22e6ff', M = '#ff2bd6', O = '#ffc83d', V = '#4dffa1', B = '#3d8bff', P = '#b04dff', R = '#ff6b6b', S = '#0e0a1c', G = '#8a86a8';
+const W = '#f4eee0', C = '#e6cd8c', M = '#c4455a', O = '#d6a73a', V = '#55a982', B = '#4f78ad', P = '#8f5f8e', R = '#cf6650', S = '#14100e', G = '#9a9082';
 
 const attrs = (couleur: string, plein: boolean, e: number) =>
   plein ? `fill="${couleur}"` : `fill="none" stroke="${couleur}" stroke-width="${e}" stroke-linecap="round" stroke-linejoin="round"`;
@@ -40,12 +40,12 @@ const DESSINS: Record<string, string> = {
   'souvenir-2026-clavier-auto-debogueur':
     r(136, 130, 240, 240, W, 14, 34) + r(172, 156, 168, 160, C, 8, 24) + t(256, 258, 'F13', W, 70) + t(256, 303, ';', M, 56) + o(256, 285, 36, R, 7) + p('M231 260l50 50', R, 7) + eclair(420, 150, 1.2),
   'souvenir-2027-pave-piezo-festif':
-    f('M256 250L430 320L256 390L82 320Z', '#2a1a55') + p('M256 250L430 320L256 390L82 320ZM169 285l174 70M343 285l-174 70', C, 7) + p('M82 320v34l174 70 174 -70v-34M256 390v34', C, 7) +
+    f('M256 250L430 320L256 390L82 320Z', '#33221a') + p('M256 250L430 320L256 390L82 320ZM169 285l174 70M343 285l-174 70', C, 7) + p('M82 320v34l174 70 174 -70v-34M256 390v34', C, 7) +
     eclair(256, 200, 1.7) + eclair(150, 210, 1, M) + eclair(365, 205, 1, M) + t(130, 130, '♪', V, 70) + t(390, 120, '♫', V, 70),
   'souvenir-2027-chaussette-gps':
     f('M205 120h100v145l65 55a45 45 0 0 1 -55 70l-105 -75q-15 -12 -15 -35Z', P) + p('M205 160h100M205 190h100', W, 12) + d(250, 290, 18, O) + o(250, 290, 40, C, 6) + p('M130 230a130 130 0 0 1 40 -75M100 220a165 165 0 0 1 48 -95', C, 8) + t(385, 190, 'bip', C, 44),
   'souvenir-2028-parapluie-aerodynamique':
-    p('M256 240v150a26 26 0 0 1 -52 0', W, 14) + bloc(240, 225, 32, 40, M) + `<path d="M96 250a160 140 0 0 1 320 0" fill="#22e6ff22" stroke="${C}" stroke-width="7" stroke-dasharray="18 14"/>` +
+    p('M256 240v150a26 26 0 0 1 -52 0', W, 14) + bloc(240, 225, 32, 40, M) + `<path d="M96 250a160 140 0 0 1 320 0" fill="#e6cd8c22" stroke="${C}" stroke-width="7" stroke-dasharray="18 14"/>` +
     goutte(120, 100, 0.8, B) + goutte(255, 60, 0.8, B) + goutte(400, 105, 0.8, B) + goutte(60, 200, 0.6, B) + goutte(455, 205, 0.6, B) + p('M140 135l-35 -10M372 135l35 -10', C, 5),
   'souvenir-2028-banc-public-chauffant-compost':
     bloc(112, 215, 288, 22, O) + bloc(112, 255, 288, 22, O) + bloc(96, 305, 320, 30, W) + p('M130 215v175M382 215v175M105 390h50M357 390h50') +
@@ -57,7 +57,7 @@ const DESSINS: Record<string, string> = {
     r(80, 170, 150, 100, W, 12, 40) + r(282, 170, 150, 100, W, 12, 40) + p('M230 200q26 -20 52 0M80 195l-35 -40M432 195l35 -40') +
     p('M110 225h90M312 225h90M125 245h60M327 245h60', C, 7) + r(130, 320, 252, 80, M, 8, 22) + f('M220 322l25 -30 15 30Z', M) + t(256, 373, 'hello=salut', W, 30),
   'souvenir-2030-brique-algues-captantes':
-    f('M96 220l90 -60h230l-90 60Z', '#2f8f66') + bloc(96, 220, 230, 150, '#1f6b4c', 0) + f('M326 220l90 -60v150l-90 60Z', '#154a35') + p('M96 220h230v150H96ZM96 220l90 -60h230l-90 60M416 160v150l-90 60', V, 7) +
+    f('M96 220l90 -60h230l-90 60Z', '#4c8267') + bloc(96, 220, 230, 150, '#2f5c47', 0) + f('M326 220l90 -60v150l-90 60Z', '#223f32') + p('M96 220h230v150H96ZM96 220l90 -60h230l-90 60M416 160v150l-90 60', V, 7) +
     d(140, 270, 16, V) + d(210, 320, 22, V) + d(270, 260, 12, V) + d(160, 340, 9, V) + t(135, 110, 'CO2', C, 44) + p('M180 120l45 60m0 -28v28h-28', C, 7),
   'souvenir-2030-velo-pliable-poche':
     o(140, 310, 75, C, 12) + o(372, 310, 75, C, 12) + p('M140 310l70 -120h110l-66 120H140M210 190l46 120M320 190l52 120M188 165h55M320 190l-10 -45h42', W, 11) + d(256, 310, 16, M) + eclair(256, 105, 1.2) + p('M90 140q30 -45 80 -45M422 140q-30 -45 -80 -45', M, 6),
@@ -76,7 +76,7 @@ const DESSINS: Record<string, string> = {
     f('M70 215L300 160L250 240Z', W) + f('M250 240L300 160L330 290Z', G) + p('M70 215L300 160L330 290L250 240Z', C, 6) + p('M345 270q45 30 25 80t30 55', M, 5) + d(345, 270, 10, O) +
     serie(5, (i) => d(140 + i * 22, 300 + i * 14, 6, O)) + serie(5, (i) => `<ellipse cx="150" cy="342" rx="17" ry="30" fill="${M}" transform="rotate(${i * 72} 150 372)"/>`) + d(150, 372, 17, O),
   'souvenir-2035-cinema-holographique-plein-air':
-    `<path d="M120 380L90 90h340l-50 290Z" fill="#22e6ff22"/>` + r(110, 100, 292, 175, C, 6, 8) + f('M228 148l75 40 -75 40Z', M) + bloc(200, 375, 112, 55, W, 12) + d(256, 375, 18, O) + p('M120 380L110 275M392 380l10 -105', C, 4) +
+    `<path d="M120 380L90 90h340l-50 290Z" fill="#e6cd8c22"/>` + r(110, 100, 292, 175, C, 6, 8) + f('M228 148l75 40 -75 40Z', M) + bloc(200, 375, 112, 55, W, 12) + d(256, 375, 18, O) + p('M120 380L110 275M392 380l10 -105', C, 4) +
     serie(14, (i) => d(80 + ((i * 97) % 360), 290 + ((i * 53) % 75), 4, B)),
   'souvenir-2028-batterie-sel-marin':
     r(140, 140, 232, 260, W, 14, 26) + bloc(185, 110, 45, 30, W) + bloc(282, 110, 45, 30, W) + f('M155 265q25 -22 50 0t50 0t50 0t52 0v108q0 12 -12 12H167q-12 0 -12 -12Z', B) + eclair(256, 220, 1.4) + t(208, 190, '+', C) + t(305, 190, '−', C) + t(256, 355, 'Na', W, 60),
@@ -122,28 +122,28 @@ const DESSINS: Record<string, string> = {
     r(150, 135, 212, 212, C, 12, 22) + serie(4, (i) => p(`M${185 + i * 47} 135V85M${185 + i * 47} 347v50M150 ${170 + i * 47}H100M362 ${170 + i * 47}h50`, W, 9)) +
     p('M200 200l60 25 55 -30M200 200l25 85 35 -60 40 65 15 -95M225 285h75', M, 5) + d(200, 200, 14, O) + d(260, 225, 17, O) + d(315, 195, 12, O) + d(225, 285, 12, O) + d(300, 290, 15, O) + feuille(380, 440, -35, V),
   'souvenir-2042-foret-urbaine-verticale-autonome':
-    r(190, 90, 132, 345, O, 9, 10) + serie(5, (i) => { const y = 135 + i * 65; return p(`M150 ${y + 25}h212`, W, 8) + d(160, y, 22, V) + d(190, y + 6, 15, '#2fbf7a') + d(352, y - 4, 24, V) + d(322, y + 8, 14, '#2fbf7a') + bloc(235, y - 12, 18, 26, C, 3) + bloc(268, y - 12, 18, 26, C, 3); }) +
+    r(190, 90, 132, 345, O, 9, 10) + serie(5, (i) => { const y = 135 + i * 65; return p(`M150 ${y + 25}h212`, W, 8) + d(160, y, 22, V) + d(190, y + 6, 15, '#3b7f5f') + d(352, y - 4, 24, V) + d(322, y + 8, 14, '#3b7f5f') + bloc(235, y - 12, 18, 26, C, 3) + bloc(268, y - 12, 18, 26, C, 3); }) +
     d(256, 80, 38, V) + p('M60 437h392', V, 10) + goutte(90, 250, 1) + eclair(425, 250, 1.2),
   'souvenir-2043-universite-ouverte-universelle':
     r(140, 90, 232, 330, P, 13, 20) + p('M175 90v330', P, 7) + f('M268 150l95 38 -95 38 -95 -38Z', O) + p('M220 210v38q48 30 96 0v-38M355 193v55', O, 9) + o(268, 325, 48, C, 7) + el(268, 325, 20, 48, C, 4) + p('M220 325h96', C, 4) + etoile(90, 140, 1.8, M) + etoile(425, 380, 2, M) + etoile(430, 110, 1.3),
   'souvenir-2042-traite-sanctuaire-planetaire':
-    d(256, 240, 150, '#1c56b8') + f('M150 160q50 -55 110 -35q10 35 -30 45q-5 45 -50 40q-40 -5 -30 -50Z', V) + f('M285 250q60 -30 90 15q-15 55 -60 85q-40 -15 -20 -50q-30 -20 -10 -50Z', V) + f('M180 300q35 -5 40 30q-10 30 -35 20Z', V) +
+    d(256, 240, 150, '#2c5a8c') + f('M150 160q50 -55 110 -35q10 35 -30 45q-5 45 -50 40q-40 -5 -30 -50Z', V) + f('M285 250q60 -30 90 15q-15 55 -60 85q-40 -15 -20 -50q-30 -20 -10 -50Z', V) + f('M180 300q35 -5 40 30q-10 30 -35 20Z', V) +
     p('M210 170Q300 190 330 275M205 190Q150 250 195 320M200 330q55 20 100 -5', O, 6) + o(256, 240, 150, W, 7) + p('M120 400q40 70 135 65M392 400q-40 70 -135 65', V, 9) + feuille(120, 400, -120, V) + feuille(392, 400, -60, V) + etoile(70, 80, 1.8, O) + etoile(450, 90, 1.8, O),
   'souvenir-2044-coeur-fusion-aneutronique':
-    d(256, 240, 105, '#ff2bd633') + d(256, 240, 68, M) + d(256, 240, 40, O) + d(256, 240, 18, W) + el(256, 240, 180, 62, C, 9) + el(256, 240, 180, 62, C, 9, 60) + el(256, 240, 180, 62, C, 9, -60) + d(436, 240, 15) + d(166, 84, 15) + d(166, 396, 15),
+    d(256, 240, 105, '#c4455a33') + d(256, 240, 68, M) + d(256, 240, 40, O) + d(256, 240, 18, W) + el(256, 240, 180, 62, C, 9) + el(256, 240, 180, 62, C, 9, 60) + el(256, 240, 180, 62, C, 9, -60) + d(436, 240, 15) + d(166, 84, 15) + d(166, 396, 15),
   'souvenir-2045-interface-acoustique-cetaces':
-    `<path d="M0 190q64 -30 128 0t128 0t128 0t128 0V500H0Z" fill="#12336e"/>` + f('M95 345q30 -95 170 -80q85 10 105 55l55 -45q-5 35 -25 55q25 15 30 45l-65 -30q-40 55 -150 50q-110 -5 -120 -50Z', B) + d(150, 335, 9, W) + p('M115 380q40 15 85 0', W, 6) +
+    `<path d="M0 190q64 -30 128 0t128 0t128 0t128 0V500H0Z" fill="#1a3350"/>` + f('M95 345q30 -95 170 -80q85 10 105 55l55 -45q-5 35 -25 55q25 15 30 45l-65 -30q-40 55 -150 50q-110 -5 -120 -50Z', B) + d(150, 335, 9, W) + p('M115 380q40 15 85 0', W, 6) +
     bloc(335, 130, 52, 75, O, 20) + p('M361 130V80', W, 7) + d(361, 75, 10, R) + p('M305 225q-30 15 -55 20M325 250q-35 35 -85 40', C, 6) + p('M135 255q-20 -40 10 -70M105 270q-45 -60 -5 -115', M, 7) + t(225, 130, '?!', W, 60),
   'souvenir-2046-prompt-originel-nuit-info':
-    f('M80 110h300l-18 40 52 30v230l-40 -14 -30 24H80l22 -55 -22 -30Z', '#171030') + p('M80 110h300l-18 40 52 30v230l-40 -14 -30 24H80l22 -55 -22 -30Z', O, 9) + d(115, 145, 9, R) + d(143, 145, 9, O) + d(171, 145, 9, V) +
+    f('M80 110h300l-18 40 52 30v230l-40 -14 -30 24H80l22 -55 -22 -30Z', '#1d1512') + p('M80 110h300l-18 40 52 30v230l-40 -14 -30 24H80l22 -55 -22 -30Z', O, 9) + d(115, 145, 9, R) + d(143, 145, 9, O) + d(171, 145, 9, V) +
     t(150, 245, '&gt;_', V, 66) + bloc(195, 205, 24, 48, V, 2) + p('M120 295h200M120 330h150M120 365h230', C, 8) + t(425, 110, '4h', M, 54) + etoile(450, 260, 2.4, O) + etoile(60, 440, 1.8, O),
 };
 
 const FONDS: Record<Categorie, [string, string]> = {
-  exploit: ['#4a1030', '#12040c'], decouverte: ['#10305a', '#040a18'], invention: ['#33135e', '#0c0420'],
-  culture: ['#541248', '#14030f'], meme: ['#4d3a08', '#120d02'], ecologie: ['#0c4034', '#03100c'], societe: ['#4a2410', '#120804'],
+  exploit: ['#5a1a24', '#1c080c'], decouverte: ['#1c3150', '#090f1a'], invention: ['#3a2a22', '#130d0a'],
+  culture: ['#521b30', '#1a0810'], meme: ['#4a3a17', '#171208'], ecologie: ['#17503a', '#071a13'], societe: ['#55301c', '#1b0f09'],
 };
-const HALOS = { commun: '#9aa4b2', rare: '#3d8bff', epique: '#b04dff', legendaire: '#ffb300' };
+const HALOS = { commun: '#aeb2b8', rare: '#5b87c7', epique: '#a870b8', legendaire: '#d9a932' };
 
 const racine = join(import.meta.dirname, '..');
 const dossier = join(racine, 'data/images');
@@ -162,10 +162,11 @@ for (const s of catalogue) {
   const halo = HALOS[s.rarete];
   writeFileSync(join(dossier, `${s.id}.svg`), `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="500" viewBox="0 0 512 500">
 <defs><radialGradient id="f" cx="50%" cy="45%" r="75%"><stop offset="0" stop-color="${clair}"/><stop offset="1" stop-color="${sombre}"/></radialGradient>
-<radialGradient id="h"><stop offset="0" stop-color="${halo}" stop-opacity=".45"/><stop offset="1" stop-color="${halo}" stop-opacity="0"/></radialGradient></defs>
+<radialGradient id="h"><stop offset="0" stop-color="${halo}" stop-opacity=".2"/><stop offset="1" stop-color="${halo}" stop-opacity="0"/></radialGradient></defs>
 <rect width="512" height="500" fill="url(#f)"/><circle cx="256" cy="245" r="240" fill="url(#h)"/>
 ${dessin}
-<rect x="8" y="8" width="496" height="484" rx="18" fill="none" stroke="${halo}" stroke-width="6" opacity=".8"/>
+<rect x="8" y="8" width="496" height="484" rx="6" fill="none" stroke="${halo}" stroke-width="8"/>
+<rect x="24" y="24" width="464" height="452" rx="3" fill="none" stroke="#c9a24b" stroke-width="2" opacity=".7"/>
 </svg>
 `);
   // Ne remplace que le chemin par défaut (.webp encore absent), pas une image choisie par l'équipe.

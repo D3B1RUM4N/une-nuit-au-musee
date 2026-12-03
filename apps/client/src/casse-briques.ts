@@ -132,14 +132,14 @@ function maj(): void {
 }
 
 function dessiner(): void {
-  g.fillStyle = '#0b0718';
+  g.fillStyle = '#0f3b2c';
   g.fillRect(0, 0, W, H);
   g.font = '10px system-ui';
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   for (const b of briques) {
     if (!b.vivante) continue;
-    g.fillStyle = '#1a1030';
+    g.fillStyle = '#14100e';
     g.fillRect(b.x, b.y, b.l, b.h);
     g.strokeStyle = couleur(b.s.rarete);
     g.lineWidth = 2;
@@ -159,11 +159,11 @@ function dessiner(): void {
     g.fillRect(p.x, p.y, 3, 3);
   }
   g.globalAlpha = 1;
-  g.shadowColor = '#ff2bd6';
-  g.shadowBlur = calme ? 0 : 14;
-  g.fillStyle = '#ff2bd6';
+  g.shadowColor = '#c9a24b';
+  g.shadowBlur = calme ? 0 : 6;
+  g.fillStyle = '#c9a24b';
   g.fillRect(raquette.x, H - 34, raquette.l, 10);
-  g.fillStyle = '#22e6ff';
+  g.fillStyle = '#f4eee0';
   g.beginPath();
   g.arc(balle.x, balle.y, balle.r, 0, Math.PI * 2);
   g.fill();
