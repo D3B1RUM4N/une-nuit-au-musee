@@ -337,11 +337,33 @@ async function afficherFin() {
     <p>Pour 100 neurones misés, tu récupères en moyenne : ${Object.entries(v.retourAuJoueur).map(([j, x]) => `${j} ${x}`).join(', ')}.
       La maison gagne toujours.</p>
     <p class="petit">${echapper(v.aide)}</p>
+    ${htmlPartage(`J'ai fini « Une nuit au musée » avec ${b.souvenirs}/${b.totalSouvenirs} souvenirs.`)}
     <div class="actions"><button class="principal" onclick="location.reload()">Rejouer</button></div>`);
+}
+
+// ---------- Partage : simples liens, aucun script tiers chargé (RGPD) ----------
+function liensPartage(message) {
+  const url = encodeURIComponent(location.origin);
+  const texte = encodeURIComponent(`${message} ${location.origin}`);
+  return {
+    linkedin: `https://www.linkedin.com/sharing/share-offsite/?url=${url}`,
+    bluesky: `https://bsky.app/intent/compose?text=${texte}`,
+    mastodon: `https://mastodonshare.com/?text=${texte}`,
+  };
+}
+function htmlPartage(message) {
+  const l = liensPartage(message);
+  return `<p class="petit">Partager : <a href="${l.linkedin}" target="_blank" rel="noopener noreferrer">LinkedIn</a> ·
+    <a href="${l.bluesky}" target="_blank" rel="noopener noreferrer">Bluesky</a> ·
+    <a href="${l.mastodon}" target="_blank" rel="noopener noreferrer">Mastodon</a></p>`;
 }
 
 // ---------- Démarrage ----------
 $('#url-curl').textContent = location.origin;
+{
+  const l = liensPartage("Une nuit au musée : reconstitue les souvenirs de l'humanité... sans te faire avoir par le casino.");
+  $('#partage-linkedin').href = l.linkedin; $('#partage-bluesky').href = l.bluesky; $('#partage-mastodon').href = l.mastodon;
+}
 $('#btn-calme').addEventListener('click', (e) => {
   etat.calme = !etat.calme;
   document.body.classList.toggle('calme', etat.calme);

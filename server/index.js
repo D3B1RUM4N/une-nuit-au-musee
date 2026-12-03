@@ -28,6 +28,13 @@ const TYPES = {
   '.svg': 'image/svg+xml', '.glb': 'model/gltf-binary', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.woff2': 'font/woff2',
 };
 
+function scriptUmami() {
+  const { UMAMI_SCRIPT_URL: src, UMAMI_WEBSITE_ID: id } = process.env;
+  if (!src || !id) return '';
+  const attr = (v) => String(v).replace(/[^\w:/.\-?=&]/g, '');
+  return `<script defer src="${attr(src)}" data-website-id="${attr(id)}" data-do-not-track="true"></script>`;
+}
+
 function format(req, url) {
   if (url.searchParams.get('format') === 'json') return 'json';
   if (url.searchParams.get('format') === 'text') return 'text';
@@ -55,6 +62,13 @@ function servirStatique(res, chemin) {
     if (!fichier.startsWith(dossier)) return false;
     if (existsSync(fichier) && statSync(fichier).isDirectory()) fichier = join(fichier, 'index.html');
     if (!existsSync(fichier)) continue;
+    if (fichier.endsWith('.html')) {
+      // Mesure d'audience Umami (sans cookie) injectée seulement si configurée.
+      const html = readFileSync(fichier, 'utf8').replace('<!-- UMAMI -->', scriptUmami());
+      res.writeHead(200, { 'content-type': TYPES['.html'] });
+      res.end(html);
+      return true;
+    }
     res.writeHead(200, { 'content-type': TYPES[extname(fichier)] ?? 'application/octet-stream' });
     createReadStream(fichier).pipe(res);
     return true;

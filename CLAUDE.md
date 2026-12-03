@@ -33,7 +33,7 @@ Toute la logique est sur le serveur. Trois clients utilisent les mêmes URL :
 
 1. Client 3D (Three.js, point and click) dans `client/` — reçoit du JSON.
 2. Terminal : `curl` reçoit du `text/plain` sur 80 colonnes.
-3. Serveur MCP (à faire) : expose les actions en tools.
+3. Serveur MCP (`server/mcp.js`, `POST /mcp`) : expose les actions en tools.
 
 ```
 server/
@@ -69,6 +69,7 @@ test/               tests node:test
 | `/p/:id/arreter` | abandon volontaire |
 | `/p/:id/fin` | bilan + écran de vérité |
 | `/verite` | probabilités et espérances réelles |
+| `/mcp` | serveur MCP (POST, Streamable HTTP sans état) |
 
 ## Règles de jeu (résumé)
 
