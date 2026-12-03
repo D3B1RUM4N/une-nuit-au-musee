@@ -3,19 +3,21 @@
 export const RARETES = ['commun', 'rare', 'epique', 'legendaire'];
 
 export const CONFIG = {
-  capitalInitial: 2600, // réglé avec npm run simuler (voir HANDOFF.md)
+  capitalInitial: 2200, // réglé avec npm run simuler (voir HANDOFF.md)
   miseMin: 10,
   miseMax: 1000,
   remboursementDoublon: 0.5,
+  // Plafond du remboursement d'un doublon : part du prix payé pour ce souvenir.
+  plafondRemboursement: 0.5,
   // Après ce nombre de doublons d'affilée, la caisse suivante donne un souvenir manquant.
   garantieAntiDoublons: 1,
   dureePartieMaxMs: 2 * 60 * 60 * 1000,
 
-  // Poids de tirage par rareté (pas forcément sur 100).
+  // Poids de tirage par rareté (pas forcément sur 100). quantite = souvenirs par caisse.
   caisses: {
     bronze: { nom: 'Caisse Bronze', prix: 35, poids: { commun: 78, rare: 18, epique: 4, legendaire: 0 } },
-    argent: { nom: 'Caisse Argent', prix: 120, poids: { commun: 45, rare: 40, epique: 13, legendaire: 2 } },
-    or: { nom: 'Caisse Or', prix: 300, poids: { commun: 15, rare: 40, epique: 35, legendaire: 10 } },
+    argent: { nom: 'Caisse Argent', prix: 100, quantite: 3, poids: { commun: 45, rare: 40, epique: 13, legendaire: 2 } },
+    or: { nom: 'Caisse Or', prix: 240, quantite: 6, poids: { commun: 15, rare: 40, epique: 35, legendaire: 10 } },
   },
 
   jeux: {

@@ -48,13 +48,13 @@ function creerMcp({ store, catalogue }) {
 
   mcp.registerTool('ouvrir_caisse', {
     title: 'Ouvrir une caisse',
-    description: 'Dépense des neurones pour ouvrir une caisse (bronze 35, argent 120, or 300 par défaut) et obtenir un souvenir au hasard. Un doublon est détruit et remboursé à 50 %. Modifie la partie.',
+    description: 'Dépense des neurones pour ouvrir une caisse (bronze : 1 souvenir, argent : 3, or : 6 ; prix dans voir_musee ou verite) et obtenir des souvenirs au hasard. Un doublon est détruit et remboursé à 50 %. Modifie la partie.',
     inputSchema: { partie_id: idPartie, type: z.enum(['bronze', 'argent', 'or']).describe('Type de caisse.') },
   }, sur(async ({ partie_id, type }) => {
     const p = partie(partie_id);
     const r = ouvrirCaisse(p, type);
     const croupier = await repliqueCroupier(r.evenements, { souvenir: r.souvenir.titre });
-    return texte({ souvenir: { id: r.souvenir.id, titre: r.souvenir.titre, rarete: r.souvenir.rarete }, doublon: r.doublon, remboursement: r.remboursement, croupier: croupier.texte, etat: etat(p) });
+    return texte({ souvenirs: r.tirages.map((t) => ({ id: t.souvenir.id, titre: t.souvenir.titre, rarete: t.souvenir.rarete, doublon: t.doublon })), remboursement: r.remboursement, croupier: croupier.texte, etat: etat(p) });
   }));
 
   mcp.registerTool('jouer', {

@@ -15,6 +15,8 @@ for (const [k, v] of Object.entries(essai)) {
   if (k === 'prixBronze') CONFIG.caisses.bronze.prix = v;
   else if (k === 'prixArgent') CONFIG.caisses.argent.prix = v;
   else if (k === 'prixOr') CONFIG.caisses.or.prix = v;
+  else if (k === 'quantiteArgent') CONFIG.caisses.argent.quantite = v;
+  else if (k === 'quantiteOr') CONFIG.caisses.or.quantite = v;
   else CONFIG[k] = v;
 }
 const MAX_ACTIONS = 150;
@@ -28,7 +30,9 @@ function joueurType(p, rng) {
     const mise = Math.min(p.config.miseMax, Math.max(p.config.miseMin, Math.floor(p.neurones * (0.1 + rng() * 0.2))));
     return jouer(p, jeu, { mise, couleur: rng() < 0.5 ? 'rouge' : 'noir' });
   }
-  if (p.neurones >= prixArgent * 8) return ouvrirCaisse(p, 'argent');
+  // Achète la plus grosse caisse qu'il peut se payer.
+  if (p.neurones >= p.config.caisses.or.prix && rng() < 0.6) return ouvrirCaisse(p, 'or');
+  if (p.neurones >= prixArgent && rng() < 0.7) return ouvrirCaisse(p, 'argent');
   if (p.neurones >= prixBronze) return ouvrirCaisse(p, 'bronze');
   if (p.neurones >= p.config.miseMin) {
     // Joue au casino pour se refaire : mise une bonne part du solde.

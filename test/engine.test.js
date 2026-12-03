@@ -98,3 +98,10 @@ test('les quatre jeux se résolvent', () => {
     assert.ok(r.multiplicateur >= 0);
   }
 });
+
+test('caisse à plusieurs souvenirs', () => {
+  const p = partie(5);
+  const r = ouvrirCaisse(p, 'or');
+  assert.equal(r.tirages.length, CONFIG.caisses.or.quantite);
+  assert.ok(p.musee.size >= 1 && p.musee.size <= CONFIG.caisses.or.quantite);
+});
