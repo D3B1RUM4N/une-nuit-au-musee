@@ -3,6 +3,7 @@
 import type { NomJeu, Replique, TypeCaisse } from '@musee/shared';
 import { api } from './api.ts';
 import { $, echapper, etat } from './etat.ts';
+import { mesurer } from './mesure.ts';
 import { MuseeScene, type ActionScene } from './scene/MuseeScene.ts';
 import { bip, effet } from './sons.ts';
 import { animerCaisse, animerJeu, sceneDeFin } from './ui/animations.ts';
@@ -57,6 +58,7 @@ async function ouvrir(type: TypeCaisse): Promise<void> {
   const zone = $('#res-caisse');
   try {
     const r = await api.ouvrir(etat.partie.id, type);
+    mesurer('caisse-ouverte', { type, nouveaux: r.tirages.filter((t) => !t.doublon).length });
     const afficherRepliqueIa = repliqueIa(r.etat.id, r.croupier);
     await animerCaisse(scene, r, zone);
     appliquer(r);
@@ -77,6 +79,12 @@ async function miser(jeu: NomJeu, pari: ui.Pari): Promise<void> {
   bouton.disabled = true;
   try {
     const r = await api.jouer(etat.partie.id, jeu, pari);
+    mesurer('pari', {
+      jeu,
+      resultat: r.gagne ? 'gagne' : r.presque ? 'presque' : 'perdu',
+      souvenirs_mises: r.souvenirs.length,
+      souvenirs_perdus: r.perdus.length,
+    });
     const afficherRepliqueIa = repliqueIa(r.etat.id, r.croupier);
     await animerJeu(scene, r, zone);
     appliquer(r);
@@ -90,6 +98,7 @@ async function miser(jeu: NomJeu, pari: ui.Pari): Promise<void> {
 
 function alerteFaillite(): void {
   if (!etat.partie) return;
+  mesurer('faillite', { souvenirs: etat.partie.musee.length });
   if (ui.panneauLateralOuvert()) ui.fermerPanneau();
   effet('secousse');
   ui.panneauFaillite(etat.partie, { jouer, partir: () => void arreter() });
@@ -99,7 +108,10 @@ async function afficherFin(): Promise<void> {
   const p = etat.partie;
   if (!p?.fin) return;
   await sceneDeFin(scene, p.fin);
-  ui.panneauFin(await api.fin(p.id));
+  const r = await api.fin(p.id);
+  const b = r.bilan.resume;
+  mesurer('fin-de-partie', { issue: p.fin, souvenirs: b.souvenirs, paris: b.paris, caisses: b.caisses, minutes: Math.round(b.dureeSecondes / 60) });
+  ui.panneauFin(r);
 }
 
 async function arreter(): Promise<void> {
@@ -120,6 +132,7 @@ async function entrer(): Promise<void> {
     const { croupier, ...partie } = await api.nouvelle();
     etat.partie = partie;
     ui.dire(croupier.texte);
+    mesurer('partie-commencee', {});
   }
   sessionStorage.setItem('partie', etat.partie.id);
   rafraichir();
