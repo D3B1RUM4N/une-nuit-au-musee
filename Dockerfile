@@ -1,8 +1,11 @@
-FROM node:22-alpine
+FROM node:24-alpine
+RUN corepack enable
 WORKDIR /app
-COPY package*.json ./
-RUN npm ci --omit=dev
+# fetch only needs the lockfile: the dependency layer stays cached while code changes
+COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
+RUN pnpm fetch
 COPY . .
-ENV PORT=3000
+RUN pnpm install --offline --frozen-lockfile && pnpm build
+ENV NODE_ENV=production PORT=3000
 EXPOSE 3000
-CMD ["node", "server/index.js"]
+CMD ["pnpm", "start"]
