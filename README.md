@@ -3,11 +3,14 @@
 Jeu sérieux de la Nuit de l'Info 2026 : reconstitue le musée des souvenirs de
 l'humanité (2026-2046) dans un casino tenu par un croupier IA.
 
+Node 22.18 ou plus, pnpm (`corepack enable`).
+
 ```sh
-npm install
+pnpm install
 cp .env.example .env   # puis remplir ANTHROPIC_API_KEY si besoin
-npm start              # http://localhost:3000
-npm test
+pnpm build && pnpm start   # http://localhost:3000
+pnpm dev                   # développement : serveur + client Vite (port 5173)
+pnpm test && pnpm typecheck
 ```
 
 Au terminal : `curl -sL http://localhost:3000`

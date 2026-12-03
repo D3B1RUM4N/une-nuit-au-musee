@@ -12,10 +12,10 @@ en garde l'essentiel technique.
 ## Travail en relais
 
 - Un seul Claude travaille à la fois. Avant de partir : mettre à jour `HANDOFF.md`,
-  lancer `npm test`, commit, push.
-- En arrivant : lire ce fichier puis `HANDOFF.md`, `git pull`, `npm test`.
+  lancer `pnpm test`, commit, push.
+- En arrivant : lire ce fichier puis `HANDOFF.md`, `git pull`, `pnpm test`.
 - Petits commits fréquents sur la branche `dev`. Ne pas réécrire l'historique.
-- **Fusionner `dev` dans `main` de temps en temps**, uniquement quand `npm test`
+- **Fusionner `dev` dans `main` de temps en temps**, uniquement quand `pnpm test`
   et `scripts/partie-curl.sh` passent : la CI/CD déploie `main` pour que l'équipe
   teste en ligne. Fusion sans réécriture (`git checkout main && git merge --no-ff dev`).
 - **Commits : ne JAMAIS ajouter Claude en co-auteur.** Pas de ligne
@@ -24,8 +24,8 @@ en garde l'essentiel technique.
   configurée sur la machine.
 - **Ne jamais toucher à la CI/CD** (workflows, pipelines, déploiement) : c'est un
   humain de l'équipe qui s'en occupe.
-- Avant de passer la main, tester soi-même : `npm test`, puis une partie complète
-  avec curl (`npm start` puis `scripts/partie-curl.sh`).
+- Avant de passer la main, tester soi-même : `pnpm test`, puis une partie complète
+  avec curl (`pnpm build && pnpm start` puis `apps/server/scripts/partie-curl.sh`).
 
 ## Architecture (TypeScript, Fastify, SOLID, monorepo pnpm)
 
@@ -75,8 +75,8 @@ l'existant (nouvelle classe + enregistrement dans le registre ou le conteneur).
 
 ## Règles de jeu (résumé)
 
-- Monnaie : neurones. Capital initial dans `config.js`.
-- Caisses : bronze 1 souvenir, argent 3, or 6 (`quantite` dans config.js).
+- Monnaie : neurones. Capital initial dans `config.ts`.
+- Caisses : bronze 1 souvenir, argent 3, or 6 (`quantite` dans config.ts).
 - Doublon : détruit, remboursé à 50 % de sa valeur, plafonné à 50 % du prix payé
   pour ce souvenir (sinon les caisses pleines de doublons rapporteraient de
   l'argent). Garantie anti-doublons après N doublons d'affilée.
@@ -113,7 +113,7 @@ Liste d'objets : `id`, `titre` (≤ 60 car.), `annee` (2026-2046), `categorie`
 (exploit, decouverte, invention, culture, meme), `rarete` (commun, rare, epique,
 legendaire), `valeur` (50 / 150 / 400 / 1000), `description` (≤ 280 car.),
 `replique_croupier`, `image` (chemin local), `ascii` (≤ 10 lignes × 40 col.).
-Répartition : 20 / 12 / 6 / 2. Vérifier avec `npm run valider-souvenirs`.
+Répartition : 20 / 12 / 6 / 2. Vérifier avec `pnpm valider-souvenirs`.
 
 ## Commandes (pnpm, à la racine)
 
