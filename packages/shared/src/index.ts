@@ -1,6 +1,9 @@
 // Contrat d'API unique, partagé par le serveur (validation) et le client (types).
 import { z } from 'zod';
 
+// Messages de validation en français, pour le joueur comme pour l'équipe.
+z.config(z.locales.fr());
+
 export const RARETES = ['commun', 'rare', 'epique', 'legendaire'] as const;
 export const CATEGORIES = ['exploit', 'decouverte', 'invention', 'culture', 'meme'] as const;
 export const JEUX = ['roulette', 'machine', 'roue', 'grattage'] as const;

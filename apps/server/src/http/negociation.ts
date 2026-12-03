@@ -1,0 +1,33 @@
+import type { FastifyReply, FastifyRequest } from 'fastify';
+
+export type Format = 'json' | 'text' | 'html';
+
+/** JSON pour le client 3D et les outils, texte 80 colonnes pour curl, HTML pour le navigateur. */
+export function format(req: FastifyRequest): Format {
+  const q = req.query as Record<string, unknown> | undefined;
+  if (q?.format === 'json') return 'json';
+  if (q?.format === 'text') return 'text';
+  const accept = req.headers.accept ?? '';
+  const ua = req.headers['user-agent'] ?? '';
+  if (accept.includes('application/json')) return 'json';
+  if (/curl|wget|httpie/i.test(ua) || accept.startsWith('text/plain')) return 'text';
+  return 'html';
+}
+
+export function baseUrl(req: FastifyRequest): string {
+  const proto = (req.headers['x-forwarded-proto'] as string | undefined) ?? req.protocol;
+  const hote = (req.headers['x-forwarded-host'] as string | undefined) ?? req.headers.host;
+  return `${proto}://${hote}`;
+}
+
+/** Une même réponse, deux rendus : JSON (navigateur, outils) ou texte (curl). */
+export function repondre(req: FastifyRequest, reply: FastifyReply, json: unknown, texte: () => string) {
+  if (format(req) === 'text') return reply.type('text/plain; charset=utf-8').send(texte());
+  return reply.type('application/json').send(json);
+}
+
+/** Paramètres d'une action : query (curl, GET) et corps JSON (client, POST) fusionnés. */
+export function entree(req: FastifyRequest): Record<string, unknown> {
+  const corps = req.body && typeof req.body === 'object' ? (req.body as Record<string, unknown>) : {};
+  return { ...(req.query as Record<string, unknown>), ...corps };
+}

@@ -1,0 +1,98 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import Fastify, { type FastifyInstance } from 'fastify';
+import fastifyStatic from '@fastify/static';
+import { ZodError } from 'zod';
+import type { Conteneur } from '../application/conteneur.ts';
+import { ErreurJeu } from '../domain/erreurs.ts';
+import { routeMcp } from './mcp.ts';
+import { baseUrl, format } from './negociation.ts';
+import * as texte from './rendus/texte.ts';
+import { routesJeu } from './routes/jeu.ts';
+
+export interface OptionsApp {
+  /** Dossier du client 3D compilé (apps/client/dist). */
+  dossierClient: string;
+  /** Dossier des images des souvenirs. */
+  dossierImages: string;
+  umami?: { script?: string | undefined; site?: string | undefined };
+  journal?: boolean;
+}
+
+const ENTETES = {
+  'x-content-type-options': 'nosniff',
+  'referrer-policy': 'no-referrer',
+  'permissions-policy': 'camera=(), microphone=(), geolocation=(), interest-cohort=()',
+  'x-frame-options': 'SAMEORIGIN',
+};
+
+export async function construireApp(c: Conteneur, o: OptionsApp): Promise<FastifyInstance> {
+  const app = Fastify({ logger: o.journal ?? false, trustProxy: true });
+
+  app.addHook('onSend', async (_req, reply) => {
+    reply.headers(ENTETES);
+  });
+
+  // Erreurs : métier (400/404), validation zod (400), autres (500). Rendu JSON ou texte.
+  app.setErrorHandler((err: Error, req, reply) => {
+    let statut = 500;
+    let message = 'Erreur interne du serveur.';
+    if (err instanceof ErreurJeu) {
+      statut = err.code === 'introuvable' ? 404 : 400;
+      message = err.message;
+    } else if (err instanceof ZodError) {
+      statut = 400;
+      message = err.issues.map((i) => `${i.path.join('.') || 'entrée'} : ${i.message}`).join(' ; ');
+    } else if ('statusCode' in err && typeof err.statusCode === 'number' && err.statusCode < 500) {
+      statut = err.statusCode;
+      message = err.message;
+    } else req.log.error(err);
+    if (format(req) === 'text') return reply.code(statut).type('text/plain; charset=utf-8').send(texte.erreur(message));
+    return reply.code(statut).send({ erreur: message });
+  });
+
+  // Mesure d'audience Umami (sans cookie), injectée seulement si configurée.
+  const scriptUmami = () => {
+    const nettoyer = (v: string) => v.replace(/[^\w:/.\-?=&]/g, '');
+    return o.umami?.script && o.umami.site
+      ? `<script defer src="${nettoyer(o.umami.script)}" data-website-id="${nettoyer(o.umami.site)}" data-do-not-track="true"></script>`
+      : '';
+  };
+  const page = (nom: string) => {
+    const chemin = join(o.dossierClient, nom);
+    if (!existsSync(chemin)) return null;
+    return readFileSync(chemin, 'utf8').replace('<!-- UMAMI -->', scriptUmami());
+  };
+
+  if (existsSync(o.dossierClient)) {
+    await app.register(fastifyStatic, { root: o.dossierClient, index: false, wildcard: false, prefix: '/' });
+  }
+  if (existsSync(o.dossierImages)) {
+    await app.register(fastifyStatic, { root: o.dossierImages, prefix: '/images/', decorateReply: false });
+  }
+
+  // Pages HTML pour le navigateur, aide texte pour curl.
+  app.get('/', (req, reply) => {
+    const html = format(req) === 'html' ? page('index.html') : null;
+    if (html) return reply.type('text/html; charset=utf-8').send(html);
+    if (format(req) === 'json') return reply.send({ jeu: 'Une nuit au musée', nouvelle: `${baseUrl(req)}/nouvelle` });
+    return reply.type('text/plain; charset=utf-8').send(texte.accueil(baseUrl(req)));
+  });
+  for (const nom of ['mentions-legales.html', 'casse-briques.html']) {
+    app.get(`/${nom}`, (_req, reply) => {
+      const html = page(nom);
+      return html ? reply.type('text/html; charset=utf-8').send(html) : reply.code(404).send();
+    });
+  }
+  app.addHook('onRequest', async (req, reply) => {
+    // /casse-briques sert la page au navigateur, le tir en un coup aux autres.
+    if (req.url.split('?')[0] === '/casse-briques' && format(req) === 'html') {
+      const html = page('casse-briques.html');
+      if (html) return reply.type('text/html; charset=utf-8').send(html);
+    }
+  });
+
+  await routesJeu(app, c);
+  await routeMcp(app, c);
+  return app;
+}
