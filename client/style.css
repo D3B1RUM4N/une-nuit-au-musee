@@ -53,3 +53,7 @@ body.secousse #scene { animation: secousse .35s; }
 body.calme #scene { animation: none !important; }
 @media (prefers-reduced-motion: reduce) { body #scene { animation: none !important; } }
 [hidden] { display: none !important; }
+
+/* Panneau de jeu sur le côté, pour voir la machine pendant l'animation. */
+#panneau.lateral { left: auto; right: 1.2rem; transform: translateY(-50%); width: min(94vw, 400px); }
+@media (max-width: 700px) { #panneau.lateral { right: 3vw; } }
