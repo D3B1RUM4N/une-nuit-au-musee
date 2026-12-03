@@ -13,6 +13,7 @@ import * as ui from './ui/panneaux.ts';
 let scene: MuseeScene;
 const chargementScene = import('./scene/MuseeScene.ts').then(({ MuseeScene }) => {
   scene = new MuseeScene($<HTMLCanvasElement>('#scene'), surAction);
+  ui.siFermeture(() => void scene.allerA('hall'));
 });
 // L'échec est traité au clic sur « Entrer ».
 chargementScene.catch(() => {});
@@ -23,7 +24,9 @@ function surAction(a: ActionScene): void {
   switch (a.type) {
     case 'jeu': return jouer(a.jeu);
     case 'caisses': return void comptoir();
-    case 'souvenir': return ui.panneauSouvenir(a.id);
+    case 'souvenir':
+      void scene.allerA('musee');
+      return ui.panneauSouvenir(a.id);
     case 'arcade': return location.assign('/casse-briques');
     case 'croupier': return ui.dire(etat.partie.faillite ? "Plus de neurones ? Tes souvenirs valent de l'or..." : 'Une petite partie ? La chance tourne ce soir.');
   }
@@ -56,6 +59,7 @@ function erreur(zone: HTMLElement, e: unknown): void {
 
 async function comptoir(): Promise<void> {
   if (!etat.partie) return;
+  void scene.allerA('caisses');
   ui.panneauCaisses(await api.caisses(etat.partie.id), (type) => void ouvrir(type));
 }
 
@@ -75,6 +79,7 @@ async function ouvrir(type: TypeCaisse): Promise<void> {
 }
 
 function jouer(jeu: NomJeu): void {
+  void scene.allerA(jeu);
   ui.panneauJeu(jeu, (pari) => void miser(jeu, pari));
 }
 
@@ -150,8 +155,12 @@ async function entrer(): Promise<void> {
 document.querySelectorAll<HTMLButtonElement>('[data-aller]').forEach((b) => b.addEventListener('click', () => {
   if (!etat.partie) return;
   const lieu = b.dataset.aller;
-  if (lieu === 'caisses') void comptoir();
-  else if (lieu === 'musee') ui.panneauMusee(etat.partie.musee, etat.catalogue);
+  if (lieu === 'hall') ui.fermerPanneau();
+  else if (lieu === 'caisses') void comptoir();
+  else if (lieu === 'musee') {
+    void scene.allerA('musee');
+    ui.panneauMusee(etat.partie.musee, etat.catalogue);
+  }
   else if (lieu === 'arcade') location.assign('/casse-briques');
   else jouer(lieu as NomJeu);
 }));

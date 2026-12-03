@@ -35,8 +35,16 @@ export function ouvrirPanneau(html: string, lateral = false): void {
   p.querySelector<HTMLElement>('button, input')?.focus();
 }
 
+let auFermer = (): void => {};
+/** Appelé à chaque fermeture de panneau (la scène y ramène la caméra au hall). */
+export function siFermeture(action: () => void): void {
+  auFermer = action;
+}
+
 export function fermerPanneau(): void {
+  if ($('#panneau').hidden) return;
   $('#panneau').hidden = true;
+  auFermer();
 }
 
 export const panneauOuvert = () => !$('#panneau').hidden;
@@ -59,7 +67,7 @@ export function panneauCaisses(caisses: InfoCaisse[], ouvrir: (type: TypeCaisse)
   ouvrirPanneau(`<h2>Comptoir des caisses</h2>
     <div class="actions">${caisses.map((c) => `<button class="principal" data-caisse="${c.type}">${echapper(c.nom)} — ${c.prix} (${c.quantite} souvenir${c.quantite > 1 ? 's' : ''})</button>`).join('')}</div>
     <p id="res-caisse" class="resultat" aria-live="polite"></p>
-    ${boutonFermer}`);
+    ${boutonFermer}`, true);
   surClic('[data-caisse]', (b) => ouvrir(b.dataset.caisse as TypeCaisse));
 }
 

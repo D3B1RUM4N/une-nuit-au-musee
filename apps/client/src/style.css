@@ -26,7 +26,7 @@ button.principal { background: linear-gradient(#e3c577, #b58d38); border-color: 
 button.principal:hover { background: linear-gradient(#efd48c, #c49b43); }
 button:disabled { opacity: .55; cursor: wait; }
 
-#bulle { position: fixed; bottom: 1.5rem; left: 50%; transform: translateX(-50%); max-width: min(90vw, 640px);
+#bulle { position: fixed; bottom: 5.2rem; left: 50%; transform: translateX(-50%); max-width: min(90vw, 640px);
   padding: .8rem 1.2rem; background: #14100ef2; border: 1px solid #c9a24b99; border-left: 3px solid var(--or); border-radius: 6px;
   box-shadow: 0 12px 30px #000a; z-index: 6; }
 #bulle::before { content: "LE CROUPIER — "; color: var(--or); font-weight: 700; font-size: .8em; letter-spacing: .12em; }
@@ -68,13 +68,15 @@ body.calme #scene { animation: none !important; }
 [hidden] { display: none !important; }
 
 /* ---------- Bling-bling ---------- */
-/* Fronton de casino autour de l'accueil : deux rangs d'ampoules en alternance. */
-#accueil::before, #accueil::after { content: ""; position: absolute; inset: 14px; pointer-events: none; padding: 12px;
-  background: radial-gradient(circle, #fff6d8 0 3px, #ffc457 4px, #ffc45700 8px) 0 0 / 26px 26px round;
+/* Cadre de l'accueil : filet doré où passe une lueur, second filet fixe. */
+@property --angle { syntax: "<angle>"; initial-value: 0deg; inherits: false; }
+#accueil::before, #accueil::after { content: ""; position: absolute; pointer-events: none; border-radius: 6px; }
+#accueil::before { inset: 16px; padding: 2px;
+  background: conic-gradient(from var(--angle), #c9a24b55, #fff3c4 5%, #c9a24b55 12%, #c9a24b55 50%, #fff3c4 55%, #c9a24b55 62%);
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
-  animation: ampoules 1.2s steps(1) infinite; }
-#accueil::after { background-position: 13px 13px; animation-delay: -.6s; }
-@keyframes ampoules { 50% { opacity: .35; } }
+  filter: drop-shadow(0 0 6px #ffc45788); animation: tour 7s linear infinite; }
+#accueil::after { inset: 26px; border: 1px solid #c9a24b40; }
+@keyframes tour { to { --angle: 360deg; } }
 .ecran h1 { background: linear-gradient(100deg, #b58d38 20%, #fff7d6 40%, #e3c577 50%, #fff7d6 60%, #b58d38 80%) 0 0 / 250% 100%;
   -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none;
   filter: drop-shadow(0 0 14px #ffc45788); animation: reflet 4s linear infinite; }
@@ -86,9 +88,10 @@ button.principal::after, #btn-jouer::after { content: ""; position: absolute; to
 @keyframes eclat { 55%, 100% { left: 140%; } }
 #btn-calme-accueil { margin-top: .7rem; font-size: .85rem; background: #1b1613; border-color: #c9a24b80; color: var(--texte); font-weight: 400; padding: .4rem .9rem; }
 #panneau { border-width: 2px; box-shadow: 0 0 0 4px #0c0a09, 0 0 0 5px #c9a24b88, 0 0 45px #ffc45755, 0 24px 60px #000c; }
-#panneau::before { content: ""; display: block; height: 8px; margin: -.6rem 0 .6rem;
-  background: radial-gradient(circle, #fff6d8 0 2px, #ffc457 3px, #ffc45700 4px) 0 0 / 18px 8px repeat-x; animation: defile 1.5s steps(3) infinite; }
-@keyframes defile { to { background-position: 54px 0; } }
+#panneau::before { content: ""; display: block; height: 2px; margin: -.5rem 0 .8rem; border-radius: 2px;
+  background: linear-gradient(90deg, #c9a24b33, #c9a24baa 40%, #fff3c4 50%, #c9a24baa 60%, #c9a24b33) 0 0 / 200% 100%;
+  box-shadow: 0 0 8px #ffc45766; animation: filet 3.5s linear infinite; }
+@keyframes filet { from { background-position: 100% 0; } to { background-position: -100% 0; } }
 #hud .titre, #hud b { text-shadow: 0 0 10px #ffc45799; }
 .resultat { text-shadow: 0 0 14px #ffc45788; }
 /* Mode calme et préférence système : plus aucune animation décorative. */
@@ -99,8 +102,10 @@ body.calme *, body.calme *::before, body.calme *::after { animation: none !impor
 #panneau.lateral { left: auto; right: 1.2rem; transform: translateY(-50%); width: min(94vw, 400px); }
 
 /* Raccourcis : accès au clavier et au lecteur d'écran, en plus du clic 3D. */
-#raccourcis { position: fixed; left: .8rem; bottom: .8rem; display: flex; flex-direction: column; gap: .3rem; z-index: 5; }
-#raccourcis button { font-size: .8rem; padding: .3rem .7rem; background: #14100ee6; text-align: left; }
+#raccourcis { position: fixed; left: 50%; bottom: 1rem; transform: translateX(-50%); display: flex; gap: .25rem; z-index: 5;
+  padding: .35rem; background: #0e0b0aee; border: 1px solid #c9a24b66; border-radius: 14px; box-shadow: 0 10px 30px #000c, 0 0 18px #ffc45722; }
+#raccourcis button { font-size: .9rem; padding: .5rem .95rem; white-space: nowrap; background: transparent; border: 1px solid transparent; border-radius: 10px; }
+#raccourcis button:hover, #raccourcis button:focus-visible { background: #c9a24b22; border-color: #c9a24b88; }
 
 /* Petits écrans : en-tête sur deux lignes, raccourcis en barre défilante en bas. */
 @media (max-width: 700px) {
@@ -108,7 +113,7 @@ body.calme *, body.calme *::before, body.calme *::after { animation: none !impor
   #hud { flex-wrap: wrap; gap: .35rem .8rem; padding: .4rem .6rem; font-size: .85rem; }
   #hud .titre { flex-basis: 100%; }
   #hud .discret { margin-left: 0; font-size: .75rem; padding: .3rem .55rem; }
-  #raccourcis { flex-direction: row; left: 0; right: 0; bottom: 0; overflow-x: auto; padding: .5rem; background: #0c0a09ee; }
+  #raccourcis { left: 0; right: 0; bottom: 0; transform: none; overflow-x: auto; padding: .5rem; border-radius: 0; border-width: 1px 0 0; }
   #raccourcis button { flex: none; padding: .5rem .7rem; }
   #bulle { bottom: 4.2rem; width: 92vw; font-size: .9rem; }
   .ecran { padding: 1.2rem; }

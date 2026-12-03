@@ -10,39 +10,26 @@ const ROUGES = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 3
 
 type Animation = (scene: MuseeScene, r: ResultatJeu, zone: HTMLElement) => Promise<void>;
 
-// La bille passe sur des numéros de plus en plus lentement.
+// La vraie bille tourne dans le cylindre 3D et tombe sur le numéro tiré par le serveur.
 const roulette: Animation = async (scene, r, zone) => {
   const d = r.details as { numero: number; tombe: string };
-  for (let i = 0; i < 22; i++) {
-    const n = i === 21 ? d.numero : Math.floor(Math.random() * 37);
-    const c = n === 0 ? '#1c7a4c' : ROUGES.has(n) ? '#9e1f2d' : '#16110f';
-    zone.innerHTML = `<span style="display:inline-block;min-width:3.5rem;padding:.3rem;border-radius:50%;background:${c}">${n}</span>`;
-    bip(500 + (i % 2) * 120, 0.02);
-    scene.secouerMachine('roulette', 0.6);
-    await attendre(25 + i * i * 0.7);
-  }
-  zone.innerHTML += ` ${echapper(d.tombe.toUpperCase())}`;
+  zone.textContent = 'Rien ne va plus…';
+  const cliquetis = setInterval(() => bip(500 + Math.random() * 200, 0.015), 140);
+  await scene.lancerBille(d.numero);
+  clearInterval(cliquetis);
+  const c = d.numero === 0 ? '#1c7a4c' : ROUGES.has(d.numero) ? '#9e1f2d' : '#16110f';
+  zone.innerHTML = `<span style="display:inline-block;min-width:3.5rem;padding:.3rem;border-radius:50%;background:${c}">${d.numero}</span> ${echapper(d.tombe.toUpperCase())}`;
 };
 
-// Les rouleaux s'arrêtent un par un ; le dernier traîne (presque-gagné).
+// Les rouleaux 3D s'arrêtent un par un ; le dernier traîne (presque-gagné).
 const machine: Animation = async (scene, r, zone) => {
   const d = r.details as { rouleaux: string[] };
-  const cles = Object.keys(SYMB);
-  const affiche = ['❔', '❔', '❔'];
-  const rendre = () => { zone.innerHTML = `<span style="font-size:2.2rem;letter-spacing:.6rem">${affiche.join('')}</span>`; };
-  for (let rouleau = 0; rouleau < 3; rouleau++) {
-    const traine = rouleau === 2 && r.presque;
-    for (let i = 0; i < (traine ? 18 : 10); i++) {
-      affiche[rouleau] = SYMB[cles[Math.floor(Math.random() * cles.length)]!]!;
-      rendre();
-      bip(350 + i * 15, 0.02);
-      scene.secouerMachine('machine', 0.5);
-      await attendre(traine ? 40 + i * 6 : 45);
-    }
-    affiche[rouleau] = SYMB[d.rouleaux[rouleau]!] ?? '❔';
-    rendre();
-    bip(220, 0.08, 'sawtooth');
-  }
+  zone.textContent = 'Les rouleaux tournent…';
+  const cliquetis = setInterval(() => bip(350 + Math.random() * 120, 0.02), 90);
+  await scene.tournerRouleaux(d.rouleaux, r.presque);
+  clearInterval(cliquetis);
+  bip(220, 0.08, 'sawtooth');
+  zone.innerHTML = `<span style="font-size:2.2rem;letter-spacing:.6rem">${d.rouleaux.map((s) => SYMB[s] ?? '❔').join('')}</span>`;
 };
 
 // La roue 3D tourne et s'arrête sur le bon segment.
@@ -68,15 +55,18 @@ const roue: Animation = async (scene, r, zone) => {
     };
     tourner();
   });
-  zone.innerHTML = `🎡 La roue s'arrête sur <b>x${d.segments[d.index]}</b>`;
+  zone.innerHTML = d.segments[d.index] ? `🎡 La roue s'arrête sur <b>x${d.segments[d.index]}</b>` : "🎡 La roue s'arrête sur <b>✕</b>";
 };
 
 // Le ticket se gratte case par case.
-const grattage: Animation = async (_scene, r, zone) => {
+const grattage: Animation = async (scene, r, zone) => {
   const d = r.details as { grille: string[] };
   const cases = d.grille.map(() => '▒▒');
+  const ticket = d.grille.map(() => '');
   for (let i = 0; i < d.grille.length; i++) {
     cases[i] = d.grille[i]!;
+    ticket[i] = d.grille[i]!;
+    scene.majTicket(ticket);
     zone.innerHTML = `<div class="grille-grattage">${cases.map((c) => `<span>${echapper(c)}</span>`).join('')}</div>`;
     bip(900 - i * 40, 0.03, 'triangle');
     await attendre(i === d.grille.length - 1 && r.presque ? 700 : 160);

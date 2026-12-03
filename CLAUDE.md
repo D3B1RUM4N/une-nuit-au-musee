@@ -6,8 +6,9 @@ exploits, découvertes, inventions, mèmes). Le casino (caisses + mini-jeux) n'e
 qu'un support pour remplir le musée, et sert à montrer les mécanismes d'addiction.
 Un croupier IA manipule le joueur ; un analyste IA fait le bilan en fin de partie.
 
-Le cahier des charges complet est dans le doc partagé de l'équipe (V4). Ce fichier
-en garde l'essentiel technique.
+Le cahier des charges complet (V4) est dans `docs/cahier-des-charges.md` : à lire
+pour le contexte (objectifs, mécaniques, défis visés). Ce fichier en garde
+l'essentiel technique et prime en cas de différence.
 
 ## Travail en relais
 

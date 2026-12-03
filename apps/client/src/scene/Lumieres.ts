@@ -32,13 +32,39 @@ export function chapelet(sommets: Point[], espacement: number): Point[] {
   return points;
 }
 
+/** Motif d'une bande LED : laiton doux, avec une impulsion claire qui défile. */
+function motifRuban(): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 1;
+  const g = c.getContext('2d')!;
+  const d = g.createLinearGradient(0, 0, 256, 0);
+  d.addColorStop(0, '#a67c2e');
+  d.addColorStop(0.42, '#d9b25a');
+  d.addColorStop(0.5, '#fff4cf');
+  d.addColorStop(0.58, '#d9b25a');
+  d.addColorStop(1, '#a67c2e');
+  g.fillStyle = d;
+  g.fillRect(0, 0, 256, 1);
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = THREE.RepeatWrapping;
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
 interface Phase { ampoules: THREE.MeshBasicMaterial; halos: THREE.PointsMaterial; teinte: THREE.Color }
 
 export class Lumieres {
   private readonly texture = halo();
   private readonly faisceaux: THREE.Mesh<THREE.ConeGeometry, THREE.MeshBasicMaterial>[] = [];
   private readonly paillettes: THREE.Points<THREE.BufferGeometry, THREE.PointsMaterial>[] = [];
+  private readonly motif = motifRuban();
+  private readonly coeur = new THREE.MeshBasicMaterial({ map: this.motif, toneMapped: false, fog: false });
+  private readonly lueur = new THREE.MeshBasicMaterial({ map: this.motif, transparent: true, opacity: 0.18, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false });
+  private derniereImage = 0;
   private finFete = 0;
+  /** Projecteurs coupés en gros plan : ils traverseraient la caméra. */
+  faisceauxVisibles = true;
   private temps = 0;
 
   constructor(private readonly scene: THREE.Scene) {}
@@ -63,16 +89,39 @@ export class Lumieres {
 
   private readonly phases: Phase[] = [0xffe7a8, 0xffc457, 0xfff6dc].map((couleur) => ({
     ampoules: new THREE.MeshBasicMaterial({ color: couleur, toneMapped: false, fog: false }),
-    halos: new THREE.PointsMaterial({ color: couleur, size: 0.55, map: this.texture, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }),
+    halos: new THREE.PointsMaterial({ color: couleur, size: 0.22, map: this.texture, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }),
     teinte: new THREE.Color(couleur),
   }));
 
+  /** Bande LED : tube fin et net, entouré d'une lueur douce, lumière qui court le long. */
+  ruban(sommets: Point[], epaisseur = 0.025, parent: THREE.Object3D = this.scene): void {
+    const chemin = new THREE.CurvePath<THREE.Vector3>();
+    for (let i = 1; i < sommets.length; i++) chemin.add(new THREE.LineCurve3(new THREE.Vector3(...sommets[i - 1]!), new THREE.Vector3(...sommets[i]!)));
+    const segments = Math.max(8, Math.round(chemin.getLength() * 6));
+    for (const [rayon, matiere] of [[epaisseur, this.coeur], [epaisseur * 4, this.lueur]] as const) {
+      const tube = new THREE.Mesh(new THREE.TubeGeometry(chemin, segments, rayon, 8, false), matiere);
+      tube.raycast = () => {};
+      parent.add(tube);
+    }
+  }
+
+  /** Anneau de LED, horizontal (plan xz) ou vertical (plan xy). */
+  anneau(x: number, y: number, z: number, rayon: number, epaisseur = 0.03, parent: THREE.Object3D = this.scene, vertical = false): void {
+    const n = Math.max(32, Math.round(rayon * 14));
+    const points = Array.from({ length: n + 1 }, (_, i): Point => {
+      const a = (i / n) * Math.PI * 2;
+      return vertical ? [x + Math.cos(a) * rayon, y + Math.sin(a) * rayon, z] : [x + Math.cos(a) * rayon, y, z + Math.sin(a) * rayon];
+    });
+    this.ruban(points, epaisseur, parent);
+  }
+
   /** Faisceau de projecteur qui balaie la salle depuis le plafond. */
-  faisceau(x: number, couleur: number): void {
+  faisceau(x: number, z: number, couleur: number): void {
     const geo = new THREE.ConeGeometry(1.5, 13, 32, 1, true);
     geo.translate(0, -6.5, 0); // pivot au sommet
     const cone = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: couleur, transparent: true, opacity: 0.07, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
-    cone.position.set(x, 13, -4);
+    cone.position.set(x, 13, z);
+    cone.rotation.y = Math.atan2(x, z);
     cone.raycast = () => {};
     this.faisceaux.push(cone);
     this.scene.add(cone);
@@ -81,7 +130,11 @@ export class Lumieres {
   semerPaillettes(nombre: number): void {
     for (let groupe = 0; groupe < 3; groupe++) {
       const pos: number[] = [];
-      for (let i = 0; i < nombre / 3; i++) pos.push((Math.random() - 0.5) * 22, 0.5 + Math.random() * 11, -7 + Math.random() * 11);
+      for (let i = 0; i < nombre / 3; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const r = Math.sqrt(Math.random()) * 13;
+        pos.push(Math.cos(a) * r, 0.5 + Math.random() * 11, Math.sin(a) * r);
+      }
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
       const points = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xffe9b0, size: 0.16, map: this.texture, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
@@ -97,17 +150,22 @@ export class Lumieres {
   }
 
   animer(temps: number, calme: boolean): void {
+    const dt = Math.min(0.1, temps - this.derniereImage);
+    this.derniereImage = temps;
     this.temps = temps;
+    // Lumière qui court sur les bandes (immobile en mode calme).
+    if (!calme) this.motif.offset.x -= dt * (temps < this.finFete ? 0.9 : 0.22);
+    this.lueur.opacity = calme ? 0.12 : temps < this.finFete ? 0.38 : 0.18;
     const fete = !calme && temps < this.finFete;
     const actif = Math.floor(temps * PAS_PAR_SECONDE) % 3;
     this.phases.forEach((p, i) => {
       // En mode calme : lumière fixe et douce.
       const force = calme ? 0.65 : fete || i === actif ? 1 : 0.45;
       p.ampoules.color.copy(p.teinte).multiplyScalar(force);
-      p.halos.opacity = calme ? 0.2 : fete ? 0.95 : i === actif ? 0.8 : 0.2;
+      p.halos.opacity = calme ? 0.15 : fete ? 0.6 : i === actif ? 0.45 : 0.12;
     });
     this.faisceaux.forEach((f, i) => {
-      f.visible = !calme;
+      f.visible = !calme && this.faisceauxVisibles;
       f.rotation.z = Math.sin(temps * (fete ? 1.4 : 0.45) + i * 1.7) * 0.42;
       f.material.opacity = fete ? 0.15 : 0.07;
     });
