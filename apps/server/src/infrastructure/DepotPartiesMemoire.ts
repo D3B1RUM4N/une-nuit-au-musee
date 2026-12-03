@@ -15,16 +15,23 @@ export class DepotPartiesMemoire implements DepotParties {
     do id = randomBytes(3).toString('hex'); // 6 caractères, facile à taper dans curl
     while (this.parties.has(id));
     const partie = fabrique(id);
+    this.ajouter(partie);
+    return partie;
+  }
+
+  /** Place une partie existante (création ou restauration). */
+  ajouter(partie: Partie): void {
     // Borne la mémoire en cas de créations en masse : la plus ancienne partie part.
     const plusAncienne = this.parties.keys().next().value;
     if (this.parties.size >= this.maxParties && plusAncienne !== undefined) this.parties.delete(plusAncienne);
-    this.parties.set(id, partie);
-    return partie;
+    this.parties.set(partie.id, partie);
   }
 
   trouver(id: string): Partie | null {
     return this.parties.get(id) ?? null;
   }
+
+  async enregistrer(_partie: Partie): Promise<void> {}
 
   supprimerExpirees(): void {
     const limite = Date.now() - this.dureeMaxMs;

@@ -1,4 +1,4 @@
-import { RARETES, type EtatPartie, type Fin, type NomJeu, type ResumePartie, type Souvenir, type TypeCaisse } from '@musee/shared';
+import { RARETES, type Bilan, type EtatPartie, type Fin, type NomJeu, type ResumePartie, type Souvenir, type TypeCaisse } from '@musee/shared';
 import type { ConfigCaisse, ConfigEconomie } from './config.ts';
 import { ErreurJeu } from './erreurs.ts';
 import type { ParamsMiniJeu } from './minijeux/MiniJeu.ts';
@@ -61,6 +61,19 @@ interface Telemetrie {
   dernierPari: { total: number; gagne: boolean } | null;
 }
 
+/** Tout ce qu'il faut pour reconstruire une partie à l'identique (sauvegarde). */
+export interface InstantanePartie {
+  id: string;
+  debut: number;
+  neurones: number;
+  fin: Fin | null;
+  finA: number | null;
+  musee: string[];
+  doublonsDAffilee: number;
+  telemetrie: Telemetrie;
+  bilan: Bilan | null;
+}
+
 export interface DependancesPartie {
   id: string;
   catalogue: readonly Souvenir[];
@@ -73,8 +86,10 @@ export interface DependancesPartie {
 /** Une partie : état du joueur et règles qui le font évoluer. Aucune E/S. */
 export class Partie {
   readonly id: string;
-  readonly debut: number;
+  debut: number;
   neurones: number;
+  /** Bilan de fin, calculé une seule fois. */
+  bilan: Bilan | null = null;
   fin: Fin | null = null;
   finA: number | null = null;
   readonly musee = new Set<string>();
@@ -98,6 +113,27 @@ export class Partie {
     this.maintenant = d.maintenant ?? Date.now;
     this.debut = this.maintenant();
     this.neurones = d.config.capitalInitial;
+  }
+
+  static restaurer(d: Omit<DependancesPartie, 'id'>, i: InstantanePartie): Partie {
+    const p = new Partie({ ...d, id: i.id });
+    p.debut = i.debut;
+    p.neurones = i.neurones;
+    p.fin = i.fin;
+    p.finA = i.finA;
+    p.bilan = i.bilan;
+    p.doublonsDAffilee = i.doublonsDAffilee;
+    p.telemetrie = structuredClone(i.telemetrie);
+    // Un souvenir retiré du catalogue depuis la sauvegarde est simplement ignoré.
+    for (const id of i.musee) if (d.catalogue.some((s) => s.id === id)) p.musee.add(id);
+    return p;
+  }
+
+  instantane(): InstantanePartie {
+    return {
+      id: this.id, debut: this.debut, neurones: this.neurones, fin: this.fin, finA: this.finA, musee: [...this.musee],
+      doublonsDAffilee: this.doublonsDAffilee, telemetrie: structuredClone(this.telemetrie), bilan: this.bilan,
+    };
   }
 
   private souvenir(id: string): Souvenir {

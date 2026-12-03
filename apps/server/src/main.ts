@@ -1,9 +1,11 @@
 import { join } from 'node:path';
-import { creerConteneur } from './application/conteneur.ts';
+import { creerConteneur, creerDepot } from './application/conteneur.ts';
 import { construireApp } from './http/app.ts';
 
 const racine = join(import.meta.dirname, '../../..');
-const conteneur = creerConteneur();
+const conteneur = creerConteneur({ depot: await creerDepot() });
+// RGPD : les parties expirées sont supprimées même sans nouvelle visite.
+setInterval(() => conteneur.depot.supprimerExpirees(), 10 * 60 * 1000).unref();
 const app = await construireApp(conteneur, {
   dossierClient: process.env.DOSSIER_CLIENT ?? join(racine, 'apps/client/dist'),
   dossierImages: process.env.DOSSIER_IMAGES ?? join(racine, 'apps/server/data/images'),

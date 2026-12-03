@@ -70,14 +70,17 @@ monorepo pnpm (apps/server, apps/client, packages/shared).
 
 - Économie : caisses Argent x3 / Or x6, remboursement des doublons plafonné,
   capital 2200 (voir `apps/server/src/domain/config.ts`).
-- Parties en mémoire ; Postgres possible via une implémentation de
-  `DepotParties` branchée dans `conteneur.ts` (`DATABASE_URL` dans `.env`).
+- Parties en mémoire, recopiées dans Postgres si `DATABASE_URL` est défini
+  (`DepotPartiesPostgres`, table `musee_parties`, une seule instance serveur) ;
+  repli en mémoire si la base est injoignable (message dans les logs).
+  Test sur vraie base : `TEST_DATABASE_URL=postgres://... pnpm test`.
+- Client : la scène 3D et Three.js sont chargés après l'accueil.
 - Commits sans aucune mention de Claude.
 
 ## Services externes (registre RGPD)
 
 - API Claude (Anthropic) : événements et résumé chiffré, sans donnée personnelle.
-- Umami de l'équipe (sans cookie). Postgres de l'équipe : pas encore utilisé.
+- Umami de l'équipe (sans cookie). Postgres de l'équipe : parties en cours (si `DATABASE_URL` est défini).
 
 ## Installation sur Ubuntu (postes de l'équipe et serveur)
 

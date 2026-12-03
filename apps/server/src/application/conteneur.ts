@@ -5,15 +5,17 @@ import { CONFIG, type ConfigEconomie } from '../domain/config.ts';
 import { registreParDefaut } from '../domain/minijeux/registre.ts';
 import { CatalogueFichier } from '../infrastructure/CatalogueFichier.ts';
 import { DepotPartiesMemoire } from '../infrastructure/DepotPartiesMemoire.ts';
+import { DepotPartiesPostgres } from '../infrastructure/DepotPartiesPostgres.ts';
 import { AnalysteHybride } from '../infrastructure/ia/AnalysteHybride.ts';
 import { ClientClaude } from '../infrastructure/ia/ClientClaude.ts';
 import { CroupierHybride } from '../infrastructure/ia/CroupierHybride.ts';
 import {
   ConsulterPartie, ConsulterVerite, CreerPartie, Jouer, MemoireCroupier, OuvrirCaisse, RepliqueDifferee, TerminerPartie,
 } from './cas-usage.ts';
-import type { Catalogue } from './ports.ts';
+import type { Catalogue, DepotParties } from './ports.ts';
 
 export interface Conteneur {
+  depot: DepotParties;
   config: ConfigEconomie;
   catalogue: Catalogue;
   creerPartie: CreerPartie;
@@ -29,20 +31,37 @@ export interface OptionsConteneur {
   cheminCatalogue?: string;
   config?: ConfigEconomie;
   env?: NodeJS.ProcessEnv;
+  depot?: DepotParties;
+}
+
+const CATALOGUE = join(import.meta.dirname, '../../data/souvenirs.json');
+
+/** Dépôt Postgres si `DATABASE_URL` est défini et joignable, mémoire seule sinon. */
+export async function creerDepot(env: NodeJS.ProcessEnv = process.env, avertir: (m: string) => void = console.warn): Promise<DepotParties> {
+  const config = CONFIG;
+  if (!env.DATABASE_URL) return new DepotPartiesMemoire(config.dureePartieMaxMs);
+  const catalogue = new CatalogueFichier(CATALOGUE).tous();
+  try {
+    return await DepotPartiesPostgres.connecter(env.DATABASE_URL, { catalogue, config, jeux: registreParDefaut() }, avertir);
+  } catch (e) {
+    avertir(`Postgres indisponible (${e instanceof Error ? e.message : e}) : parties gardées en mémoire seulement.`);
+    return new DepotPartiesMemoire(config.dureePartieMaxMs);
+  }
 }
 
 export function creerConteneur(o: OptionsConteneur = {}): Conteneur {
   const env = o.env ?? process.env;
   const config = o.config ?? CONFIG;
-  const catalogue = new CatalogueFichier(o.cheminCatalogue ?? join(import.meta.dirname, '../../data/souvenirs.json'));
+  const catalogue = new CatalogueFichier(o.cheminCatalogue ?? CATALOGUE);
   const jeux = registreParDefaut();
-  const depot = new DepotPartiesMemoire(config.dureePartieMaxMs);
+  const depot = o.depot ?? new DepotPartiesMemoire(config.dureePartieMaxMs);
   const claude = new ClientClaude(env.ANTHROPIC_API_KEY || undefined, Number(env.CLAUDE_APPELS_PAR_MINUTE ?? 30));
   const croupier = new CroupierHybride(claude, env.CLAUDE_MODELE_CROUPIER ?? 'claude-haiku-5-5', Number(env.CLAUDE_DELAI_MS ?? 2500));
   const analyste = new AnalysteHybride(claude, env.CLAUDE_MODELE_ANALYSTE ?? 'claude-haiku-5-5');
   const memoire = new MemoireCroupier();
   const consulterVerite = new ConsulterVerite(catalogue, config, jeux);
   return {
+    depot,
     config,
     catalogue,
     creerPartie: new CreerPartie(depot, catalogue, config, jeux),

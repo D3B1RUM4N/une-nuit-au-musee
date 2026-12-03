@@ -4,12 +4,18 @@ import type { NomJeu, Replique, TypeCaisse } from '@musee/shared';
 import { api } from './api.ts';
 import { $, echapper, etat } from './etat.ts';
 import { mesurer } from './mesure.ts';
-import { MuseeScene, type ActionScene } from './scene/MuseeScene.ts';
+import type { ActionScene, MuseeScene } from './scene/MuseeScene.ts';
 import { bip, effet } from './sons.ts';
 import { animerCaisse, animerJeu, sceneDeFin } from './ui/animations.ts';
 import * as ui from './ui/panneaux.ts';
 
-const scene = new MuseeScene($<HTMLCanvasElement>('#scene'), surAction);
+// La 3D (Three.js, le plus lourd) se charge en arrière-plan : l'accueil s'affiche tout de suite.
+let scene: MuseeScene;
+const chargementScene = import('./scene/MuseeScene.ts').then(({ MuseeScene }) => {
+  scene = new MuseeScene($<HTMLCanvasElement>('#scene'), surAction);
+});
+// L'échec est traité au clic sur « Entrer ».
+chargementScene.catch(() => {});
 
 function surAction(a: ActionScene): void {
   if (ui.panneauOuvert() || !etat.partie) return;
@@ -122,6 +128,7 @@ async function arreter(): Promise<void> {
 }
 
 async function entrer(): Promise<void> {
+  await chargementScene;
   if (!etat.catalogue.length) {
     etat.catalogue = await api.souvenirs();
     scene.creerTableaux(etat.catalogue);
@@ -163,4 +170,15 @@ $('#btn-calme').addEventListener('click', () => {
   $('#btn-calme').setAttribute('aria-pressed', String(etat.calme));
 });
 $('#btn-arreter').addEventListener('click', () => void arreter());
-$('#btn-jouer').addEventListener('click', () => void entrer());
+$<HTMLButtonElement>('#btn-jouer').addEventListener('click', async (e) => {
+  const bouton = e.currentTarget as HTMLButtonElement;
+  bouton.disabled = true;
+  bouton.textContent = 'Chargement…';
+  try {
+    await entrer();
+  } catch {
+    bouton.disabled = false;
+    bouton.textContent = 'Échec du chargement : recharge la page';
+    bouton.onclick = () => location.reload();
+  }
+});
