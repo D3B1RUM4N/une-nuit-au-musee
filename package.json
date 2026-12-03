@@ -14,6 +14,8 @@
     "simuler": "node scripts/simuler.js"
   },
   "dependencies": {
-    "three": "^0.187.0"
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "three": "^0.187.0",
+    "zod": "^4.6.7"
   }
 }

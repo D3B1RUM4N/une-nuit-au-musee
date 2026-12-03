@@ -10,6 +10,7 @@ import { creerStore } from './game/store.js';
 import { verite } from './game/verite.js';
 import { repliqueCroupier, bilanAnalyste } from './ai/croupier.js';
 import * as txt from './render/text.js';
+import { gererMcp } from './mcp.js';
 
 const RACINE = fileURLToPath(new URL('..', import.meta.url));
 const catalogue = JSON.parse(readFileSync(join(RACINE, 'server/data/souvenirs.json'), 'utf8'));
@@ -86,6 +87,7 @@ async function bilan(partie) {
 
 async function router(req, res) {
   const url = new URL(req.url, 'http://x');
+  if (url.pathname === '/mcp') return gererMcp(req, res, { store, catalogue });
   const fmt = format(req, url);
   const base = baseUrl(req);
   const morceaux = url.pathname.split('/').filter(Boolean);
