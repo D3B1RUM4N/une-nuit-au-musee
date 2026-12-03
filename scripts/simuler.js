@@ -22,11 +22,17 @@ const MAX_ACTIONS = 150;
 function joueurType(p, rng) {
   const prixBronze = p.config.caisses.bronze.prix;
   const prixArgent = p.config.caisses.argent.prix;
-  if (p.neurones >= prixArgent * 8) return ouvrirCaisse(p, "argent");
+  // Joueur « réaliste » : il joue aussi au casino quand il a de l'argent.
+  if (p.neurones >= p.config.miseMin * 3 && rng() < 0.3) {
+    const jeu = ['roulette', 'machine', 'roue', 'grattage'][Math.floor(rng() * 4)];
+    const mise = Math.min(p.config.miseMax, Math.max(p.config.miseMin, Math.floor(p.neurones * (0.1 + rng() * 0.2))));
+    return jouer(p, jeu, { mise, couleur: rng() < 0.5 ? 'rouge' : 'noir' });
+  }
+  if (p.neurones >= prixArgent * 8) return ouvrirCaisse(p, 'argent');
   if (p.neurones >= prixBronze) return ouvrirCaisse(p, 'bronze');
   if (p.neurones >= p.config.miseMin) {
     // Joue au casino pour se refaire : mise une bonne part du solde.
-    const mise = Math.max(p.config.miseMin, Math.floor(p.neurones * (0.4 + rng() * 0.6)));
+    const mise = Math.min(p.config.miseMax, Math.max(p.config.miseMin, Math.floor(p.neurones * (0.4 + rng() * 0.6))));
     return jouer(p, 'roulette', { mise, couleur: rng() < 0.5 ? 'rouge' : 'noir' });
   }
   // Faillite : mise le souvenir le moins cher.

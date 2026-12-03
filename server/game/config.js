@@ -3,7 +3,7 @@
 export const RARETES = ['commun', 'rare', 'epique', 'legendaire'];
 
 export const CONFIG = {
-  capitalInitial: 1800, // réglé avec npm run simuler (voir HANDOFF.md)
+  capitalInitial: 2600, // réglé avec npm run simuler (voir HANDOFF.md)
   miseMin: 10,
   miseMax: 1000,
   remboursementDoublon: 0.5,
