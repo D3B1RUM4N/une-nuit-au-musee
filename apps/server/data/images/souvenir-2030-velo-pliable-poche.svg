@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="500" viewBox="0 0 512 500">
+<defs><radialGradient id="f" cx="50%" cy="45%" r="75%"><stop offset="0" stop-color="#33135e"/><stop offset="1" stop-color="#0c0420"/></radialGradient>
+<radialGradient id="h"><stop offset="0" stop-color="#9aa4b2" stop-opacity=".45"/><stop offset="1" stop-color="#9aa4b2" stop-opacity="0"/></radialGradient></defs>
+<rect width="512" height="500" fill="url(#f)"/><circle cx="256" cy="245" r="240" fill="url(#h)"/>
+<circle cx="140" cy="310" r="75" fill="none" stroke="#22e6ff" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><circle cx="372" cy="310" r="75" fill="none" stroke="#22e6ff" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><path d="M140 310l70 -120h110l-66 120H140M210 190l46 120M320 190l52 120M188 165h55M320 190l-10 -45h42" fill="none" stroke="#f4f1ff" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/><circle cx="256" cy="310" r="16" fill="#ff2bd6"/><path transform="translate(256 105) scale(1.2)" d="M8 -40L-22 8H-2L-10 40L22 -10H2Z" fill="#ffc83d"/><path d="M90 140q30 -45 80 -45M422 140q-30 -45 -80 -45" fill="none" stroke="#ff2bd6" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="8" y="8" width="496" height="484" rx="18" fill="none" stroke="#9aa4b2" stroke-width="6" opacity=".8"/>
+</svg>

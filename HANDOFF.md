@@ -56,8 +56,8 @@ monorepo pnpm (apps/server, apps/client, packages/shared).
 
 ## Toujours à faire côté équipe (humains)
 
-- 40 souvenirs : FAIT. Images à déposer dans `apps/server/data/images/`
-  (liste des noms : `docs/images-souvenirs.md`).
+- 40 souvenirs et illustrations SVG : FAIT (`pnpm illustrer`). Pour les remplacer :
+  `docs/images-souvenirs.md`.
 - Économie à trancher avec les vrais souvenirs : simulation 84 % de victoires,
   57 % de parties avec faillite (capital 2200) ; 80 % / 69 % à 2000 ; 75 % / 81 %
   à 1800.

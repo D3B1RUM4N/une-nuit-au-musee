@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="500" viewBox="0 0 512 500">
+<defs><radialGradient id="f" cx="50%" cy="45%" r="75%"><stop offset="0" stop-color="#0c4034"/><stop offset="1" stop-color="#03100c"/></radialGradient>
+<radialGradient id="h"><stop offset="0" stop-color="#9aa4b2" stop-opacity=".45"/><stop offset="1" stop-color="#9aa4b2" stop-opacity="0"/></radialGradient></defs>
+<rect width="512" height="500" fill="url(#f)"/><circle cx="256" cy="245" r="240" fill="url(#h)"/>
+<path d="M96 220l90 -60h230l-90 60Z" fill="#2f8f66"/><rect x="96" y="220" width="230" height="150" rx="0" fill="#1f6b4c"/><path d="M326 220l90 -60v150l-90 60Z" fill="#154a35"/><path d="M96 220h230v150H96ZM96 220l90 -60h230l-90 60M416 160v150l-90 60" fill="none" stroke="#4dffa1" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="140" cy="270" r="16" fill="#4dffa1"/><circle cx="210" cy="320" r="22" fill="#4dffa1"/><circle cx="270" cy="260" r="12" fill="#4dffa1"/><circle cx="160" cy="340" r="9" fill="#4dffa1"/><text x="135" y="110" fill="#22e6ff" font-family="monospace" font-weight="bold" font-size="44" text-anchor="middle">CO2</text><path d="M180 120l45 60m0 -28v28h-28" fill="none" stroke="#22e6ff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="8" y="8" width="496" height="484" rx="18" fill="none" stroke="#9aa4b2" stroke-width="6" opacity=".8"/>
+</svg>

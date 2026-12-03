@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="500" viewBox="0 0 512 500">
+<defs><radialGradient id="f" cx="50%" cy="45%" r="75%"><stop offset="0" stop-color="#0c4034"/><stop offset="1" stop-color="#03100c"/></radialGradient>
+<radialGradient id="h"><stop offset="0" stop-color="#3d8bff" stop-opacity=".45"/><stop offset="1" stop-color="#3d8bff" stop-opacity="0"/></radialGradient></defs>
+<rect width="512" height="500" fill="url(#f)"/><circle cx="256" cy="245" r="240" fill="url(#h)"/>
+<rect x="140" y="140" width="232" height="260" rx="26" fill="none" stroke="#f4f1ff" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/><rect x="185" y="110" width="45" height="30" rx="8" fill="#f4f1ff"/><rect x="282" y="110" width="45" height="30" rx="8" fill="#f4f1ff"/><path d="M155 265q25 -22 50 0t50 0t50 0t52 0v108q0 12 -12 12H167q-12 0 -12 -12Z" fill="#3d8bff"/><path transform="translate(256 220) scale(1.4)" d="M8 -40L-22 8H-2L-10 40L22 -10H2Z" fill="#ffc83d"/><text x="208" y="190" fill="#22e6ff" font-family="monospace" font-weight="bold" font-size="48" text-anchor="middle">+</text><text x="305" y="190" fill="#22e6ff" font-family="monospace" font-weight="bold" font-size="48" text-anchor="middle">−</text><text x="256" y="355" fill="#f4f1ff" font-family="monospace" font-weight="bold" font-size="60" text-anchor="middle">Na</text>
+<rect x="8" y="8" width="496" height="484" rx="18" fill="none" stroke="#3d8bff" stroke-width="6" opacity=".8"/>
+</svg>
