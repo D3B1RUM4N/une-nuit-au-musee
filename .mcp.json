@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "une-nuit-au-musee": {
+      "type": "http",
+      "url": "https://ndi26.cnampagnon.fr/mcp"
+    }
+  }
+}
