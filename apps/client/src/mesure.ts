@@ -1,6 +1,6 @@
 // Événements de jeu envoyés à l'instance Umami de l'équipe (sans cookie).
 // Jamais d'identifiant de partie, de texte saisi ni de donnée personnelle.
-// Toute nouveauté ici doit être reportée dans mentions-legales.html et docs/rgpd-brouillon.md.
+// Toute nouveauté ici doit être reportée dans mentions-legales.html et docs/rgpd.typ.
 import type { Fin, NomJeu, TypeCaisse, Rarete } from '@musee/shared';
 
 interface Evenements {
