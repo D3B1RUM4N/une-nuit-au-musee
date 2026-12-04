@@ -6,7 +6,7 @@ import * as texte from './texte.ts';
 import type { OptionsCadre } from './texte.ts';
 
 export const DUREE_ANIM_MS = 2000;
-export const DUREE_ACCUEIL_MS = 5000;
+export const DUREE_ACCUEIL_MS = 3000;
 
 const lignes = (image: string) => image.split('\n').length - 1;
 

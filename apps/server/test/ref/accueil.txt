@@ -1,13 +1,14 @@
 +========================== UNE NUIT AU MUSÉE · 2046 ==========================+
-| En 2046, les souvenirs de l'humanité (2026-2046) se sont effacés.            |
-| Reconstitue le musée en ouvrant des caisses... et en jouant au casino du     |
-| croupier holographique.                                                      |
+| 2046 : l'humanité a perdu ses souvenirs (2026-2046). Reconstitue le musée.   |
+| Ouvre des caisses et joue au casino du croupier IA pour le remplir.          |
+| Jeu sérieux sur l'addiction aux jeux d'argent. Aucun argent réel.            |
 |                                                                              |
-| Jeu sérieux sur les mécanismes d'addiction aux jeux d'argent. Aucun argent   |
-| réel.                                                                        |
-|                                                                              |
-| Commencer :      curl -sL "http://localhost:3000/nouvelle"                   |
-| La vérité :      curl -sL "http://localhost:3000/verite"                     |
-| Casse-mémoire :  curl -sL                                                    |
-| "http://localhost:3000/casse-briques?angle=70&force=8"                       |
+| SITE="http://localhost:3000"                                                 |
+| curl -sL "$SITE/nouvelle"                créer une partie (donne <id>)       |
+| curl -sL "$SITE/p/<id>/caisses"          les caisses, puis /caisse/bronze    |
+| curl -sL "$SITE/p/<id>/jouer/roulette?mise=50&pari=rouge"                    |
+| curl -sL "$SITE/verite"                  la vérité sur les probabilités      |
+| curl -sL "$SITE/classement"              le Hall of Fame                     |
+| curl -sL "$SITE/souvenirs"               le catalogue des souvenirs          |
+| curl -sL "$SITE/casse-briques?angle=70&force=8" le casse-briques             |
 +------------------------------------------------------------------------------+

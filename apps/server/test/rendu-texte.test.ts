@@ -44,6 +44,38 @@ describe('rendu texte ANSI', () => {
     expect(t.split('\n').every((l) => largeur(l) <= 80)).toBe(true);
   });
 
+  it('accueil : titre, pitch de 3 lignes, commandes, sans HTML, 80 colonnes', async () => {
+    const t = await get('/?ansi=0&anim=0');
+    const lignes = t.split('\n');
+    expect(lignes[0]).toContain('UNE NUIT AU MUSÉE');
+    const corps = lignes.slice(1).map((l) => l.replace(/^\| ?| *\|$/g, ''));
+    const fin = corps.findIndex((l) => l === '');
+    expect(corps.slice(0, fin).filter(Boolean)).toHaveLength(3);
+    for (const c of ['/nouvelle', '/verite', '/classement', '/souvenirs', '/casse-briques', '/p/<id>/caisses', '/p/<id>/jouer/roulette']) expect(t).toContain(c);
+    expect(t).not.toContain('<html');
+    expect(lignes.every((l) => largeur(l) <= 80)).toBe(true);
+  });
+
+  it('nouvelle partie : lien pour la voir dans le navigateur', async () => {
+    const id = await nouvelle();
+    for (const u of ['/nouvelle', `/p/${id}`]) {
+      const t = await get(`${u}${u.includes('?') ? '&' : '?'}ansi=0&anim=0`);
+      expect(t).toContain('Vois ta partie dans le navigateur :');
+      expect(t).toMatch(/http:\/\/localhost:3000\/\?partie=[\w-]+/);
+      expect(t.split('\n').every((l) => largeur(l) <= 80)).toBe(true);
+    }
+  });
+
+  it('parcours : chaque écran dit où aller ensuite, et la vérité oppose musée et casino', async () => {
+    const id = await nouvelle();
+    for (const u of ['/verite', '/classement', '/souvenirs', '/souvenirs/souvenir-2026-eclipse-12-aout', `/p/${id}/arreter`]) {
+      const t = await get(`${u}${u.includes('?') ? '&' : '?'}ansi=0&anim=0`);
+      expect(t, u).toMatch(/Ensuite : curl -sL "http:\/\/localhost:3000\//);
+      expect(t.split('\n').every((l) => largeur(l) <= 80), u).toBe(true);
+    }
+    expect(await get('/verite?ansi=0')).toContain('le musée garde la mémoire, le casino la vend');
+  });
+
   it('une réplique de 300 caractères reste dans 80 colonnes', () => {
     const l = couper(`\x1b[3m${'mot '.repeat(75)}\x1b[0m`);
     expect(l.length).toBeGreaterThan(1);

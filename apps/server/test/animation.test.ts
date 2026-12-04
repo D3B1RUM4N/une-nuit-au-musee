@@ -1,7 +1,7 @@
 import { PassThrough } from 'node:stream';
 import Fastify from 'fastify';
 import { describe, expect, it } from 'vitest';
-import { diffuser, imagesAccueil, imagesCaisse, imagesJeu, imagesNonTrouve } from '../src/http/rendus/animation.ts';
+import { DUREE_ACCUEIL_MS, diffuser, imagesAccueil, imagesCaisse, imagesJeu, imagesNonTrouve } from '../src/http/rendus/animation.ts';
 import { ALVEOLES } from '../src/http/rendus/roulette.ts';
 import { BRUT, COULEUR, largeur } from '../src/http/rendus/style.ts';
 import * as texte from '../src/http/rendus/texte.ts';
@@ -192,6 +192,8 @@ describe('images de coup et de caisse', () => {
 });
 
 describe('accueil animé', () => {
+  it('dure 3 s (marge sur les 10 s du jury)', () => expect(DUREE_ACCUEIL_MS).toBe(3000));
+
   const h = (x: string) => x.split('\n').length;
   const nu = (x: string) => x.replace(/\x1b\[[0-9;]*m/g, '');
   const bille = (x: string) => Number(/\[\s*(\d+)\]/.exec(nu(x))![1]);

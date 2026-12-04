@@ -290,8 +290,12 @@ $<HTMLButtonElement>('#btn-jouer').addEventListener('click', async (e) => {
     bouton.onclick = () => location.reload();
   }
 });
-// Retour de l'arcade : on rentre directement dans le hall, avec la partie en cours.
-if (new URLSearchParams(location.search).has('retour')) {
+// Retour de l'arcade, ou lien du terminal (`/?partie=<id>`, partie jouée avec curl) :
+// on rentre directement dans le hall, avec la partie en cours.
+const recu = new URLSearchParams(location.search);
+const lien = recu.get('partie');
+if (lien && /^[\w-]{1,64}$/.test(lien)) sessionStorage.setItem('partie', lien);
+if (recu.has('retour') || lien) {
   history.replaceState(null, '', '/');
   if (sessionStorage.getItem('partie')) $<HTMLButtonElement>('#btn-jouer').click();
 }
