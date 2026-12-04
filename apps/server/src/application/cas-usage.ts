@@ -1,6 +1,6 @@
 // Cas d'usage : une classe par action du joueur. Les routes HTTP, la version curl
 // et le serveur MCP appellent exactement les mêmes cas d'usage.
-import type { EtatPartie, NomJeu, ResultatCaisse, ResultatFin, ResultatJeu, TypeCaisse, Verite } from '@musee/shared';
+import type { EntreeClassement, EtatPartie, NomJeu, ResultatCaisse, ResultatDestruction, ResultatFin, ResultatJeu, TypeCaisse, Verite } from '@musee/shared';
 import type { ConfigEconomie } from '../domain/config.ts';
 import { ErreurJeu } from '../domain/erreurs.ts';
 import { resumerHistorique } from '../domain/historique.ts';
@@ -9,7 +9,13 @@ import type { RegistreMiniJeux } from '../domain/minijeux/registre.ts';
 import { Partie, type Evenement } from '../domain/Partie.ts';
 import { creerRng } from '../domain/rng.ts';
 import { calculerVerite } from '../domain/verite.ts';
-import type { Analyste, Catalogue, ContexteCroupier, Croupier, DepotParties } from './ports.ts';
+import type { Analyste, Catalogue, Classement, ContexteCroupier, Croupier, DepotParties } from './ports.ts';
+
+/** Une partie nommée inscrit son record au Hall of Fame après chaque coup. */
+function inscrire(classement: Classement, partie: Partie): void {
+  if (!partie.nom) return;
+  classement.noter({ partie: partie.id, nom: partie.nom, neurones: partie.record, souvenirs: partie.musee.size, quand: Date.now() });
+}
 
 /** Dernier événement et dernière réplique de chaque partie : réplique IA différée du client 3D, et pas de répétition. */
 export class MemoireCroupier {
@@ -58,10 +64,10 @@ export class CreerPartie {
     private readonly config: ConfigEconomie,
     private readonly jeux: RegistreMiniJeux,
   ) {}
-  executer(options: { prudent?: boolean } = {}): EtatPartie {
+  executer(nom?: string, options: { prudent?: boolean } = {}): EtatPartie {
     this.depot.supprimerExpirees();
     const partie = this.depot.creer((id) => {
-      const p = new Partie({ id, catalogue: this.catalogue.tous(), config: this.config, jeux: this.jeux, rng: creerRng() });
+      const p = new Partie({ id, nom, catalogue: this.catalogue.tous(), config: this.config, jeux: this.jeux, rng: creerRng() });
       p.prudent = options.prudent ?? false;
       return p;
     });
@@ -82,11 +88,13 @@ export class OuvrirCaisse {
     private readonly croupier: Croupier,
     private readonly memoire: MemoireCroupier,
     private readonly config: ConfigEconomie,
+    private readonly classement: Classement,
   ) {}
   async executer(id: string, type: TypeCaisse, options: { iaDifferee?: boolean; confirmer?: boolean } = {}): Promise<ResultatCaisse> {
     const partie = trouver(this.depot, id);
     const r = partie.ouvrirCaisse(type, options.confirmer);
     await this.depot.enregistrer(partie);
+    inscrire(this.classement, partie);
     const etat = partie.etat();
     const contexte = {
       coup: `caisse ${type}, ${r.doublon ? 'perte' : 'gain'}`, souvenir: r.souvenir.titre, rarete: r.souvenir.rarete,
@@ -107,6 +115,7 @@ export class Jouer {
     private readonly croupier: Croupier,
     private readonly memoire: MemoireCroupier,
     private readonly config: ConfigEconomie,
+    private readonly classement: Classement,
   ) {}
   async executer(
     id: string, jeu: NomJeu,
@@ -116,6 +125,7 @@ export class Jouer {
     const partie = trouver(this.depot, id);
     const r = partie.jouer(jeu, entree.mise, entree.souvenirs, { couleur: entree.couleur, pari: entree.pari, numeros: entree.numeros }, options.confirmer);
     await this.depot.enregistrer(partie);
+    inscrire(this.classement, partie);
     const etat = partie.etat();
     const contexte = {
       coup: `${jeu}, ${r.gagne ? 'gain' : 'perte'}, mise ${r.total}, gain ${r.gain}`,
@@ -129,6 +139,18 @@ export class Jouer {
   }
 }
 
+/** Casse-mémoire : un souvenir cassé quitte le musée contre une part de sa valeur. Réplique écrite seulement (un appel par brique). */
+export class DetruireSouvenir {
+  constructor(private readonly depot: DepotParties, private readonly croupier: Croupier) {}
+  async executer(id: string, idSouvenir: string): Promise<ResultatDestruction> {
+    const partie = trouver(this.depot, id);
+    const r = partie.detruire(idSouvenir);
+    await this.depot.enregistrer(partie);
+    const croupier = await this.croupier.replique(r.evenements, { coup: `souvenir cassé, +${r.gain}` }, { ia: false });
+    return { souvenir: r.souvenir, gain: r.gain, etat: partie.etat(), croupier };
+  }
+}
+
 export class RepliqueDifferee {
   constructor(private readonly croupier: Croupier, private readonly memoire: MemoireCroupier) {}
   async executer(id: string) {
@@ -137,6 +159,14 @@ export class RepliqueDifferee {
     const r = await this.croupier.replique(d.evenements, d.contexte);
     this.memoire.noterReplique(id, r.texte);
     return r;
+  }
+}
+
+/** Hall of Fame : les meilleurs records de neurones, du premier au n-ième. */
+export class ConsulterClassement {
+  constructor(private readonly classement: Classement) {}
+  executer(n = 10): EntreeClassement[] {
+    return this.classement.meilleurs(n).map((l, i) => ({ rang: i + 1, nom: l.nom, neurones: l.neurones, souvenirs: l.souvenirs }));
   }
 }
 

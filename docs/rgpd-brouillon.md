@@ -1,4 +1,4 @@
-# Défi « Conforme by design » — brouillon du PDF (4 pages max)
+# Défi « Conforme by design » : brouillon du PDF (4 pages max)
 
 BROUILLON à relire et compléter par un humain. Chaque affirmation doit rester vraie
 pour le site déployé : toute contradiction coûte 2 points, un document générique 4.
@@ -16,7 +16,8 @@ Les [À COMPLÉTER] sont des informations que seul l'équipe connaît.
 | Traitement | Finalité | Données | Base légale | Durée | Destinataires / sous-traitants | Transfert hors UE |
 | --- | --- | --- | --- | --- | --- | --- |
 | Partie de jeu | Faire fonctionner le jeu, bilan de fin | Identifiant aléatoire, solde, souvenirs, actions de jeu | Intérêt légitime (service demandé) | Mémoire vive et, si activée, base PostgreSQL de l'équipe ; détail effacé en fin de partie ; partie supprimée environ 2 h après sa création (purge toutes les 10 min) | Équipe | Non |
-| Identifiant de partie dans le navigateur | Retrouver sa partie au rechargement | Identifiant aléatoire (`sessionStorage`) | Strictement nécessaire (art. 82 loi Informatique et Libertés) | Fermeture de l'onglet | Aucun | Non |
+| Hall of Fame | Classement public des meilleurs scores | Pseudonyme facultatif (16 car.), record de neurones, souvenirs, date | Consentement (saisie volontaire) | 30 jours après le score (purge toutes les 10 min) ; mémoire et, si activée, base PostgreSQL | Public | Non |
+| Identifiant de partie dans le navigateur | Retrouver sa partie au rechargement | Identifiant aléatoire et indicateur « tuto vu » (`sessionStorage`) | Strictement nécessaire (art. 82 loi Informatique et Libertés) | Fermeture de l'onglet | Aucun | Non |
 | Croupier et analyste IA | Générer les textes du jeu | Événements et statistiques chiffrées, sans donnée personnelle | Intérêt légitime | [À COMPLÉTER : conditions de conservation de l'API] | Anthropic (API Claude) | [À COMPLÉTER : oui (États-Unis) ? garanties] |
 | Mesure d'audience | Statistiques de fréquentation et d'usage du jeu | Pages vues, référent, navigateur, appareil, pays, événements de jeu (voir ci-dessous) ; sans cookie | Intérêt légitime ; exemptée de consentement | [À COMPLÉTER : rétention Umami] | Instance Umami de l'équipe, hébergée par [À COMPLÉTER] | [À COMPLÉTER] |
 | Journaux serveur | Sécurité, diagnostic | [À COMPLÉTER : IP, date, URL ?] | Intérêt légitime | [À COMPLÉTER] | Équipe, hébergeur | [À COMPLÉTER] |
@@ -45,6 +46,7 @@ dans `apps/client/src/mesure.ts` :
 | `caisse-ouverte` | type de caisse, nombre de nouveaux souvenirs |
 | `pari` | jeu, résultat, nombre de souvenirs misés et perdus |
 | `faillite` | nombre de souvenirs au musée |
+| `souvenir-detruit` | rareté du souvenir cassé au casse-mémoire |
 | `fin-de-partie` | issue, souvenirs, paris, caisses, durée en minutes |
 
 Aucun identifiant de partie, aucun texte saisi. Umami rattache ces événements à la

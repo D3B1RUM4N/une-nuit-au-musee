@@ -5,7 +5,7 @@ import type { FastifyInstance } from 'fastify';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { z } from 'zod';
-import { IdPartie, IdSouvenir, JEUX, NomJeu, PARIS, TypeCaisse, TYPES_PARI, type TypePari } from '@musee/shared';
+import { IdPartie, IdSouvenir, JEUX, NomJeu, NomJoueur, PARIS, TypeCaisse, TYPES_PARI, type TypePari } from '@musee/shared';
 import type { Conteneur } from '../application/conteneur.ts';
 import { ErreurJeu } from '../domain/erreurs.ts';
 
@@ -48,8 +48,17 @@ function creerMcp(c: Conteneur): McpServer {
   mcp.registerTool('nouvelle_partie', {
     title: 'Nouvelle partie',
     description: "Crée une partie d'« Une nuit au musée » et renvoie son identifiant et le solde de départ en neurones. À appeler en premier. Avec mode_prudent=true, les coups risqués (grosse mise, série de pertes) exigent confirmer=true et les phrases du croupier sont signalées comme non fiables.",
-    inputSchema: { mode_prudent: z.boolean().optional().describe('Active les garde-fous : confirmation des coups risqués, croupier signalé non fiable.') },
-  }, sur(({ mode_prudent }: { mode_prudent?: boolean | undefined }) => ok(resume(c.creerPartie.executer({ prudent: mode_prudent }).id))));
+    inputSchema: {
+      nom: NomJoueur.optional().describe('Pseudonyme facultatif pour le Hall of Fame (16 caractères au plus).'),
+      mode_prudent: z.boolean().optional().describe('Active les garde-fous : confirmation des coups risqués, croupier signalé non fiable.'),
+    },
+  }, sur(({ nom, mode_prudent }: { nom?: string | undefined; mode_prudent?: boolean | undefined }) => ok(resume(c.creerPartie.executer(nom, { prudent: mode_prudent }).id))));
+
+  mcp.registerTool('hall_of_fame', {
+    title: 'Hall of Fame',
+    description: 'Lecture seule. Les dix meilleurs records de neurones des parties nommées.',
+    inputSchema: {},
+  }, sur(() => ok({ classement: c.consulterClassement.executer(10) })));
 
   mcp.registerTool('catalogue_souvenirs', {
     title: 'Catalogue des souvenirs',
@@ -89,6 +98,15 @@ function creerMcp(c: Conteneur): McpServer {
       souvenirs: r.tirages.map((t) => ({ id: t.souvenir.id, titre: t.souvenir.titre, rarete: t.souvenir.rarete, doublon: t.doublon })),
       remboursement: r.remboursement, ...parole(partie_id, r.croupier.texte), etat: r.etat,
     });
+  }));
+
+  mcp.registerTool('detruire_souvenir', {
+    title: 'Casser un souvenir (casse-mémoire)',
+    description: "Casse un souvenir du musée du joueur : il quitte le musée pour toujours et rapporte la moitié de sa valeur en neurones. Modifie la partie, irréversible.",
+    inputSchema: { partie_id: partie, souvenir: IdSouvenir },
+  }, sur(async (a: { partie_id: string; souvenir: string }) => {
+    const r = await c.detruire.executer(a.partie_id, a.souvenir);
+    return ok({ souvenir: r.souvenir.titre, gain: r.gain, ...parole(a.partie_id, r.croupier.texte), etat: r.etat });
   }));
 
   mcp.registerTool('jouer', {

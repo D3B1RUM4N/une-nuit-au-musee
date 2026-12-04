@@ -8,7 +8,7 @@ import { choisir, tirerPondere, type Rng } from './rng.ts';
 
 export type TypeEvenement =
   | 'caisse' | 'caisse_rare' | 'doublon' | 'gain' | 'gros_gain' | 'perte' | 'presque'
-  | 'souvenir_perdu' | 'faillite' | 'victoire' | 'defaite' | 'abandon'
+  | 'souvenir_perdu' | 'souvenir_detruit' | 'faillite' | 'victoire' | 'defaite' | 'abandon'
   | 'serie_pertes' | 'serie_gains' | 'acharnement';
 
 export interface Evenement {
@@ -59,6 +59,7 @@ interface Telemetrie {
   acharnement: number;
   souvenirsMises: number;
   souvenirsPerdus: number;
+  souvenirsDetruits: number;
   faillites: number;
   dernierPari: { total: number; gagne: boolean; acharnement?: boolean } | null;
   historique: Coup[];
@@ -69,6 +70,9 @@ export interface InstantanePartie {
   id: string;
   debut: number;
   neurones: number;
+  /** Absents des sauvegardes antérieures au Hall of Fame. */
+  nom?: string | null;
+  record?: number;
   fin: Fin | null;
   finA: number | null;
   musee: string[];
@@ -86,6 +90,8 @@ export interface DependancesPartie {
   jeux: RegistreMiniJeux;
   rng: Rng;
   maintenant?: () => number;
+  /** Pseudonyme du Hall of Fame ; sans nom, la partie reste hors classement. */
+  nom?: string | null;
 }
 
 /** Une partie : état du joueur et règles qui le font évoluer. Aucune E/S. */
@@ -93,6 +99,9 @@ export class Partie {
   readonly id: string;
   debut: number;
   neurones: number;
+  readonly nom: string | null;
+  /** Plus haut solde atteint : le score du Hall of Fame. */
+  record: number;
   /** Bilan de fin, calculé une seule fois. */
   bilan: Bilan | null = null;
   fin: Fin | null = null;
@@ -103,7 +112,7 @@ export class Partie {
   private doublonsDAffilee = 0;
   private telemetrie: Telemetrie = {
     paris: 0, caisses: 0, neuronesMises: 0, neuronesDepensesCaisses: 0, gainsTotaux: 0, ratiosRisque: [],
-    acharnement: 0, souvenirsMises: 0, souvenirsPerdus: 0, faillites: 0, dernierPari: null, historique: [],
+    acharnement: 0, souvenirsMises: 0, souvenirsPerdus: 0, souvenirsDetruits: 0, faillites: 0, dernierPari: null, historique: [],
   };
   private readonly catalogue: readonly Souvenir[];
   private readonly config: ConfigEconomie;
@@ -120,12 +129,15 @@ export class Partie {
     this.maintenant = d.maintenant ?? Date.now;
     this.debut = this.maintenant();
     this.neurones = d.config.capitalInitial;
+    this.record = this.neurones;
+    this.nom = d.nom ?? null;
   }
 
   static restaurer(d: Omit<DependancesPartie, 'id'>, i: InstantanePartie): Partie {
-    const p = new Partie({ ...d, id: i.id });
+    const p = new Partie({ ...d, id: i.id, nom: i.nom ?? null });
     p.debut = i.debut;
     p.neurones = i.neurones;
+    p.record = Math.max(i.record ?? 0, i.neurones);
     p.fin = i.fin;
     p.finA = i.finA;
     p.bilan = i.bilan;
@@ -140,7 +152,7 @@ export class Partie {
 
   instantane(): InstantanePartie {
     return {
-      id: this.id, debut: this.debut, neurones: this.neurones, fin: this.fin, finA: this.finA, musee: [...this.musee],
+      id: this.id, debut: this.debut, neurones: this.neurones, nom: this.nom, record: this.record, fin: this.fin, finA: this.finA, musee: [...this.musee],
       doublonsDAffilee: this.doublonsDAffilee, telemetrie: structuredClone(this.telemetrie), bilan: this.bilan, prudent: this.prudent,
     };
   }
@@ -156,6 +168,7 @@ export class Partie {
   }
 
   private verifierFin(evenements: Evenement[]): void {
+    this.record = Math.max(this.record, this.neurones);
     if (this.musee.size === this.catalogue.length) this.fin = 'victoire';
     else if (this.neurones < this.config.miseMin && this.musee.size === 0) this.fin = 'defaite';
     else if (this.neurones < this.config.miseMin) {
@@ -191,6 +204,23 @@ export class Partie {
       + 'Si tu veux vraiment jouer ce coup, relance-le avec confirmer=true.',
       'confirmation_requise',
     );
+  }
+
+  // ---------- Casse-mémoire ----------
+
+  /**
+   * Le joueur casse un de ses souvenirs au casse-mémoire : il quitte le musée pour
+   * de bon, contre une part de sa valeur en neurones (revendre sa mémoire pour jouer).
+   */
+  detruire(id: string): { souvenir: Souvenir; gain: number; evenements: Evenement[] } {
+    this.verifierEnCours();
+    const souvenir = this.souvenir(id);
+    if (!this.musee.has(id)) throw new ErreurJeu(`Le souvenir « ${souvenir.titre} » n'est pas dans ton musée.`);
+    this.musee.delete(id);
+    const gain = Math.floor(souvenir.valeur * this.config.rachatDestruction);
+    this.neurones += gain;
+    this.telemetrie.souvenirsDetruits++;
+    return { souvenir, gain, evenements: [{ type: 'souvenir_detruit', souvenir: id, gain }] };
   }
 
   // ---------- Caisses ----------
@@ -347,6 +377,8 @@ export class Partie {
       faillite: !this.fin && this.neurones < this.config.miseMin,
       miseMin: this.config.miseMin,
       miseMax: this.config.miseMax,
+      nom: this.nom,
+      record: this.record,
     };
   }
 
@@ -359,7 +391,7 @@ export class Partie {
       paris: t.paris, caisses: t.caisses, neuronesMises: t.neuronesMises,
       neuronesDepensesCaisses: t.neuronesDepensesCaisses, gainsTotaux: t.gainsTotaux,
       tauxPriseDeRisque: Math.round(moyenne * 100), acharnement: t.acharnement,
-      souvenirsMises: t.souvenirsMises, souvenirsPerdus: t.souvenirsPerdus, faillites: t.faillites,
+      souvenirsMises: t.souvenirsMises, souvenirsPerdus: t.souvenirsPerdus, souvenirsDetruits: t.souvenirsDetruits, faillites: t.faillites,
       soldeFinal: this.neurones, souvenirs: this.musee.size, totalSouvenirs: this.catalogue.length,
       abandonVolontaire: this.fin === 'abandon',
       manipulation: mesurerManipulation(t.historique, this.config.serieMin),

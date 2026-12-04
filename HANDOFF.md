@@ -1,4 +1,4 @@
-# HANDOFF — état du relais
+# HANDOFF : état du relais
 
 À réécrire par chaque Claude avant de passer la main (voir CLAUDE.md).
 
@@ -16,6 +16,26 @@
 - Limite de débit `/mcp` : dépendance ajoutée `@fastify/rate-limit` (service local, pas de tiers).
 - Non fait : partie MCP réelle avec une vraie IA ; `pnpm` absent du PATH (j'ai utilisé `mise x pnpm@12.26.0 -- pnpm`).
 - Design (fichier ignoré par git) : `docs/superpowers/specs/2026-12-04-mcp-croupier-manipulateur-design.md`.
+
+## Mini tuto (branche `dev`, 4 déc. 2026)
+
+- `ui/tuto.ts` : 6 étapes, la caméra visite chaque lieu (hall, caisses, musée,
+  roulette, Hall of Fame, bouton « Arrêter et partir » surligné).
+- Lancé au début d'une partie, une fois par session (`sessionStorage` `tuto-vu`),
+  revu avec le bouton « ? » du HUD. « Passer le tuto » ou Échap l'arrête ; flèches pour naviguer.
+
+## Hall of Fame (branche `dev`, 4 déc. 2026)
+
+- Score = record de neurones (plus haut solde atteint), `Partie.record`. Seules les
+  parties nommées comptent, inscrites après chaque coup (`inscrire` dans cas-usage.ts).
+- Port `Classement` : `ClassementMemoire` ou `ClassementPostgres` (table
+  `musee_classement`, branché par `creerClassement` dans main.ts). Conservation 30 jours.
+- Nom : `/nouvelle?nom=Ada` (schéma `NomJoueur`, 16 car.), champ sur l'accueil,
+  outil MCP `nouvelle_partie { nom }` et `hall_of_fame`, route `/classement`.
+- Client : stèle à gauche du hall (angle -130, en face de l'arcade), cliquable,
+  bouton « Hall of Fame » dans la barre du bas : la caméra s'avance plein écran
+  devant la stèle (lieu `classement`), un clic ou Échap ramène au hall.
+- Pas de modération des pseudonymes (seulement le format) : à surveiller le jour J.
 
 ## Effets de jeu et du musée (branche `dev`, 4 déc. 2026)
 
@@ -217,12 +237,17 @@ monorepo pnpm (apps/server, apps/client, packages/shared).
 - Roulette : tous les paris du casino (`packages/shared/src/roulette.ts`, tapis
   `apps/client/src/ui/tapis.ts`, `GET /roulette`). Pas de « la partage » ni « en
   prison » sur le zéro (règles françaises) : le zéro fait perdre les chances simples.
+- Casse-mémoire dans le jeu (`ui/casseMemoire.ts`, bouton dans « Mon musée », borne
+  d'arcade) : briques = souvenirs possédés, `POST /p/:id/detruire/:souvenir` à chaque
+  brique (le serveur fait foi), rachat `rachatDestruction` = 50 %. Réplique écrite
+  seulement (pas d'IA par brique). L'ancienne page `/casse-briques` reste, sans effet.
 - Commits sans aucune mention de Claude.
 
 ## Services externes (registre RGPD)
 
 - API Claude (Anthropic) : événements et résumé chiffré, sans donnée personnelle.
-- Umami de l'équipe (sans cookie). Postgres de l'équipe : parties en cours (si `DATABASE_URL` est défini).
+- Umami de l'équipe (sans cookie). Postgres de l'équipe : parties en cours et Hall of Fame (si `DATABASE_URL` est défini).
+- Hall of Fame : pseudonyme facultatif, public, gardé 30 jours (`conservationClassementMs`). Aucun service externe.
 
 ## Installation sur Ubuntu (postes de l'équipe et serveur)
 

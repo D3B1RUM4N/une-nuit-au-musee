@@ -1,4 +1,4 @@
-# Cahier des Charges Fonctionnel (V5) — Une nuit au musée (2046)
+# Cahier des Charges Fonctionnel (V5) : Une nuit au musée (2046)
 
 > Copie du cahier des charges de l'équipe (doc partagé, version du 3 décembre 2026),
 > pour donner le contexte aux Claude qui travaillent en relais.
@@ -118,7 +118,7 @@ Le joueur mise un montant de neurones (entre la mise minimale et la mise maximal
 
 ### F5. Intelligence artificielle générative (double rôle)
 
-**Rôle 1 — Le Croupier Manipulateur (temps réel)**
+**Rôle 1 : le Croupier Manipulateur (temps réel)**
 
 - Génère des répliques courtes et contextuelles après les actions du joueur (gains, défaites, ouverture de caisse, solde faible).
 - Exploite les biais cognitifs : flatterie lors des gains, minimisation des pertes (« C'était si proche, retente »), incitation explicite à parier ses souvenirs en cas de faillite.
@@ -126,7 +126,7 @@ Le joueur mise un montant de neurones (entre la mise minimale et la mise maximal
 - **[V4] Garde-fous :** prompt système qui maintient le croupier dans son rôle de personnage fictif, sans propos réellement blessants ni hors sujet.
 - **[V5]** Chaque souvenir a sa propre réplique, écrite par l'équipe, que le croupier dit quand il sort d'une caisse. Le client 3D affiche d'abord la réplique écrite, puis la remplace par celle de l'IA quand elle arrive : le jeu n'attend jamais l'API.
 
-**Rôle 2 — L'Analyste Comportemental (fin de partie)**
+**Rôle 2 : l'Analyste Comportemental (fin de partie)**
 
 - Enregistre silencieusement la télémétrie de la session.
 - Génère un bilan psychologique personnalisé et critique sur l'écran de fin pour sensibiliser le joueur à son propre comportement face au jeu.
@@ -273,10 +273,10 @@ Site en ligne : https://ndi26.cnampagnon.fr. Chaque fusion dans `main` est dépl
 
 | Défi | État | Reste à faire |
 | --- | --- | --- |
-| CGI — All in sur l'UX | Fait | Démo en ligne disponible |
-| Capgemini — Casse-site | Fait | « Casse-mémoire » : les briques libèrent des souvenirs à rattraper. Page `/casse-briques` et tir en un coup au terminal |
-| Othila — curl-moi ça | Fait | Partie complète au terminal (`apps/server/scripts/partie-curl.sh`) |
-| Cyberg — IA qu'à demander | Fait | Serveur MCP sur `/mcp`, avec les tools de la V4 et un README |
+| CGI : All in sur l'UX | Fait | Démo en ligne disponible |
+| Capgemini : Casse-site | Fait | « Casse-mémoire » dans « Mon musée » : les briques sont les souvenirs du joueur, chaque brique cassée est détruite pour de bon et rachetée à moitié prix (revendre sa mémoire pour jouer). Page `/casse-briques` (sans effet) et tir en un coup au terminal conservés |
+| Othila : curl-moi ça | Fait | Partie complète au terminal (`apps/server/scripts/partie-curl.sh`) |
+| Cyberg : IA qu'à demander | Fait | Serveur MCP sur `/mcp`, avec les tools de la V4 et un README |
 | Conforme by design | Presque | Compléter les `[À COMPLÉTER]` des mentions légales, puis écrire le PDF de 4 pages (brouillon : `docs/rgpd-brouillon.md`) |
 
 ### Technique (ajouts depuis la V4)

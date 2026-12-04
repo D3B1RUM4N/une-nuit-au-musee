@@ -1,6 +1,6 @@
 // Rendu texte pour curl : 80 colonnes max, text/plain. Mêmes données que le JSON.
 import { couleurDe } from '@musee/shared';
-import type { EtatPartie, Rarete, InfoCaisse, Replique, ResultatCaisse, ResultatFin, ResultatJeu, Souvenir, Verite } from '@musee/shared';
+import type { EntreeClassement, EtatPartie, Rarete, InfoCaisse, Replique, ResultatCaisse, ResultatDestruction, ResultatFin, ResultatJeu, Souvenir, Verite } from '@musee/shared';
 import type { TirCasse } from '../../domain/casse.ts';
 import { roueCentree } from './roulette.ts';
 import { COULEUR_RARETE, degrade, largeur, peindre, peindre256, rarete, type Style } from './style.ts';
@@ -71,13 +71,14 @@ function aide(base: string, id: string, st: Style): string[] {
     `  curl -sL "${base}/roulette"            tous les paris et le tapis`,
     '  curl -sL "$P/jouer/machine?mise=50"            aussi : roue, grattage',
     '  curl -sL "$P/jouer/roue?souvenirs=ID1,ID2"     miser des souvenirs',
+    '  curl -sL "$P/detruire/ID"                     casser un souvenir (½ valeur)',
     '  curl -sL "$P/arreter"                          arrêter et partir',
     ...(st.ansi ? ['  Vers un fichier ou un tuyau : ajoute ?ansi=0&anim=0 à l\'URL.'] : []),
   ];
 }
 
 export function accueil(base: string, st: Style): string {
-  return cadre('UNE NUIT AU MUSÉE — 2046', [
+  return cadre('UNE NUIT AU MUSÉE · 2046', [
     "En 2046, les souvenirs de l'humanité (2026-2046) se sont effacés. Reconstitue le musée en ouvrant des caisses... et en jouant au casino du croupier holographique.",
     '', "Jeu sérieux sur les mécanismes d'addiction aux jeux d'argent. Aucun argent réel.", '',
     `Commencer :      curl -sL "${base}/nouvelle"`,
@@ -110,6 +111,18 @@ export function etat(e: EtatPartie, catalogue: readonly Souvenir[], base: string
 export function caisses(liste: InfoCaisse[], st: Style): string {
   return cadre('BOUTIQUE', liste.map((c) =>
     `${c.type.padEnd(8)} ${c.nom.padEnd(16)} ${String(c.prix).padStart(5)} neurones   ${c.quantite} souvenir(s)   légendaire ${Math.round(c.probas.legendaire * 100)} %`), st);
+}
+
+/** Casse-mémoire : un souvenir cassé et revendu. */
+export function destruction(r: ResultatDestruction, base: string, st: Style): string {
+  const e = r.etat;
+  return cadre('CASSE-MÉMOIRE', [
+    rarete(st, r.souvenir.rarete, `CRAC ! « ${r.souvenir.titre} » quitte ton musée pour toujours.`),
+    `Revendu ${r.gain} neurones (la moitié de sa valeur, ${r.souvenir.valeur}).`,
+    ...croupier(r.croupier, st), '',
+    `Neurones : ${e.neurones}   Musée : ${barre(e.progression.obtenus, e.progression.total, 20)}`,
+    suite(e, base),
+  ], st);
 }
 
 /** Le tapis et les paris de la roulette, pour jouer au terminal. */
@@ -161,7 +174,7 @@ export function caisse(r: ResultatCaisse, base: string, st: Style): string {
   return cadre(`CAISSE ${r.caisse.toUpperCase()}`, [
     `... ${r.defilement.slice(-4).join(' ... ')} ...`, '',
     ...etincelles, ...s.ascii.split('\n'), ...etincelles,
-    rarete(st, s.rarete, `>> ${s.titre} (${s.annee}) — ${s.rarete.toUpperCase()}, ${s.valeur} neurones`),
+    rarete(st, s.rarete, `>> ${s.titre} (${s.annee}) · ${s.rarete.toUpperCase()} · ${s.valeur} neurones`),
     `${s.reel ? '[FAIT RÉEL] ' : '[FICTION] '}${s.description}`,
     ...(s.anecdote ? [`${s.reel ? 'Le saviez-vous ?' : 'Le vrai du faux :'} ${s.anecdote}`] : []),
     ...(r.tirages.length > 1
@@ -202,6 +215,18 @@ export function jeu(r: ResultatJeu, base: string, st: Style): string {
   ], st);
 }
 
+export function classement(liste: EntreeClassement[], base: string, st: Style): string {
+  const lignes = liste.length
+    ? ['RANG  NOM                 RECORD (neurones)   MUSÉE', ...liste.map((l) =>
+      `${`${l.rang}.`.padEnd(5)} ${l.nom.padEnd(18)} ${String(l.neurones).padStart(17)}   ${String(l.souvenirs).padStart(2)}/40`)]
+    : ['Personne encore. Le premier nom gravé ici pourrait être le tien.'];
+  return cadre('HALL OF FAME', [
+    'Les plus hauts soldes de neurones atteints en partie.', '', ...lignes, '',
+    `Pour y figurer : curl -sL "${base}/nouvelle?nom=TonNom"`,
+    'Rappel : un record atteint ne dit rien de ce qui reste à la fin.',
+  ], st);
+}
+
 export function verite(v: Verite, st: Style): string {
   const pct = (x: number) => `${Math.round(x * 1000) / 10} %`.padStart(7);
   return cadre('ÉCRAN DE VÉRITÉ', [
@@ -221,7 +246,7 @@ export function verite(v: Verite, st: Style): string {
 
 export function fin(r: ResultatFin, st: Style): string {
   const b = r.bilan.resume;
-  const titre = { victoire: 'VICTOIRE — MUSÉE COMPLET', defaite: 'GAME OVER — TOUT EST PERDU', abandon: 'TU AS ARRÊTÉ' }[b.fin ?? 'abandon'];
+  const titre = { victoire: 'VICTOIRE : MUSÉE COMPLET', defaite: 'GAME OVER : TOUT EST PERDU', abandon: 'TU AS ARRÊTÉ' }[b.fin ?? 'abandon'];
   return cadre(titre, [
     `Durée : ${Math.round(b.dureeSecondes / 60)} min   Paris : ${b.paris}   Caisses : ${b.caisses}`,
     `Souvenirs : ${b.souvenirs}/${b.totalSouvenirs}   Neurones restants : ${b.soldeFinal}`,

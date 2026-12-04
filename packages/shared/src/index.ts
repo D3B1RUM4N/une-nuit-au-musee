@@ -44,8 +44,14 @@ export const Souvenir = z.object({
 
 // ---------- Requêtes ----------
 
+/** Pseudonyme du Hall of Fame : court, lettres, chiffres, espaces et quelques signes. */
+export const NomJoueur = z.string().trim().min(1, 'Nom vide').max(16, '16 caractères au plus')
+  .regex(/^[\p{L}\p{N}][\p{L}\p{N} _.'-]*$/u, 'Lettres, chiffres, espaces et . _ \' - seulement');
+export const CorpsNouvelle = z.object({ nom: z.preprocess((v) => (v === '' ? undefined : v), NomJoueur.optional()) });
+
 export const ParamsPartie = z.object({ id: IdPartie });
 export const ParamsCaisse = z.object({ id: IdPartie, type: TypeCaisse });
+export const ParamsDestruction = z.object({ id: IdPartie, souvenir: IdSouvenir });
 export const ParamsJeu = z.object({ id: IdPartie, jeu: NomJeu });
 
 const listeSouvenirs = z
@@ -90,7 +96,14 @@ export const EtatPartie = z.object({
   faillite: z.boolean(),
   miseMin: z.number(),
   miseMax: z.number(),
+  /** Pseudonyme du Hall of Fame (null : partie anonyme, hors classement). */
+  nom: z.string().nullable(),
+  /** Plus haut solde atteint pendant la partie : c'est lui qui compte au Hall of Fame. */
+  record: z.number(),
 });
+
+/** Ligne du Hall of Fame. */
+export const EntreeClassement = z.object({ rang: z.number(), nom: z.string(), neurones: z.number(), souvenirs: z.number() });
 
 export const InfoCaisse = z.object({
   type: TypeCaisse, nom: z.string(), prix: z.number(), quantite: z.number(),
@@ -107,6 +120,14 @@ export const ResultatCaisse = z.object({
   remboursement: z.number(),
   tirages: z.array(Tirage),
   defilement: z.array(IdSouvenir),
+  etat: EtatPartie,
+  croupier: Replique,
+});
+
+/** Un souvenir cassé au casse-mémoire : il quitte le musée contre une part de sa valeur. */
+export const ResultatDestruction = z.object({
+  souvenir: Souvenir,
+  gain: z.number(),
   etat: EtatPartie,
   croupier: Replique,
 });
@@ -140,6 +161,8 @@ export const ResumePartie = z.object({
   acharnement: z.number(),
   souvenirsMises: z.number(),
   souvenirsPerdus: z.number(),
+  /** Souvenirs cassés au casse-mémoire, revendus à moitié prix. */
+  souvenirsDetruits: z.number().default(0),
   faillites: z.number(),
   soldeFinal: z.number(),
   souvenirs: z.number(),
@@ -196,7 +219,9 @@ export type InfoCaisse = z.infer<typeof InfoCaisse>;
 export type Tirage = z.infer<typeof Tirage>;
 export type ResultatCaisse = z.infer<typeof ResultatCaisse>;
 export type ResultatJeu = z.infer<typeof ResultatJeu>;
+export type ResultatDestruction = z.infer<typeof ResultatDestruction>;
 export type ResumePartie = z.infer<typeof ResumePartie>;
 export type Verite = z.infer<typeof Verite>;
 export type Bilan = z.infer<typeof Bilan>;
 export type ResultatFin = z.infer<typeof ResultatFin>;
+export type EntreeClassement = z.infer<typeof EntreeClassement>;

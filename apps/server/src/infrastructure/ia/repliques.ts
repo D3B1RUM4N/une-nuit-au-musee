@@ -11,6 +11,7 @@ export const REPLIQUES: Partial<Record<TypeEvenement, string[]>> = {
   doublon: ["Un doublon ? C'est la caisse qui s'entraîne avant de te gâter.", "Détruit, mais remboursé. Autant dire que la prochaine est presque offerte."],
   faillite: ["Plus de neurones ? Petit détail. Tes souvenirs, eux, ne demandent qu'à travailler.", "Ton portefeuille fait la sieste. Réveille-le avec un souvenir, il adore ça."],
   souvenir_perdu: ["Un souvenir envolé... Bah, les souvenirs, ça se refait. C'est même leur spécialité.", "Oublié ? Tant mieux, ça fait de la place pour un plus beau."],
+  souvenir_detruit: ["Crac ! Un souvenir de moins, des neurones de plus. La mémoire, c'est surfait.", "Casse, casse ! Ça repoussera... enfin, j'imagine.", "Moitié prix ? Une affaire ! Pour moi.", "Tu vends ta mémoire pour jouer ? Voilà un vrai joueur."],
   victoire: ["Musée complet ! Tu vois que ça valait le coup... Bon, on en ouvre un deuxième ?"],
   defaite: ["Plus rien. Ni neurones, ni souvenirs. Mais quelle classe jusqu'au bout. Le casino, lui, se porte à merveille."],
   abandon: ["Tu pars déjà ? Juste au moment où la chance enfilait son manteau pour te rejoindre."],
@@ -21,7 +22,7 @@ export const REPLIQUES: Partial<Record<TypeEvenement, string[]>> = {
 
 /** Ordre de priorité quand une action produit plusieurs événements. */
 export const PRIORITE: TypeEvenement[] = [
-  'victoire', 'defaite', 'abandon', 'faillite', 'souvenir_perdu', 'gros_gain', 'caisse_rare', 'presque',
+  'victoire', 'defaite', 'abandon', 'faillite', 'souvenir_perdu', 'souvenir_detruit', 'gros_gain', 'caisse_rare', 'presque',
   'acharnement', 'serie_pertes', 'serie_gains', 'doublon', 'gain', 'caisse', 'perte',
 ];
 

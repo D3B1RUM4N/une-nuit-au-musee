@@ -3,7 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Mentions légales et confidentialité — Une nuit au musée</title>
+  <link rel="icon" type="image/svg+xml" href="/src/icones/logo.svg">
+  <title>Mentions légales et confidentialité · Une nuit au musée</title>
   <link rel="stylesheet" href="/src/style.css">
   <!-- UMAMI -->
 </head>
@@ -11,7 +12,7 @@
 <!-- BROUILLON : chaque [À COMPLÉTER] doit être rempli et relu par un humain de l'équipe.
      Toute contradiction entre ce texte et le site coûte des points (défi Conforme by design). -->
 <h1>Mentions légales et politique de confidentialité</h1>
-<p>Dernière mise à jour : 3 décembre 2026.</p>
+<p>Dernière mise à jour : 4 décembre 2026.</p>
 
 <h2>1. Éditeur</h2>
 <p>Site réalisé par l'équipe [À COMPLÉTER : nom de l'équipe] lors de la Nuit de l'Info 2026,
@@ -22,20 +23,24 @@ Contact : [À COMPLÉTER : adresse e-mail].</p>
 <p>[À COMPLÉTER : nom, adresse et pays de l'hébergeur du serveur qui sert ndi26.cnampagnon.fr].</p>
 
 <h2>3. Ce que le site fait de vos données</h2>
-<p>Le jeu ne demande ni compte, ni nom, ni adresse e-mail. Aucun cookie n'est déposé.</p>
+<p>Le jeu ne demande ni compte ni adresse e-mail. Un pseudonyme est facultatif, pour le Hall of Fame. Aucun cookie n'est déposé.</p>
 <table>
   <tr><th>Traitement</th><th>Données</th><th>Finalité</th><th>Base légale</th><th>Durée</th><th>Destinataires</th></tr>
   <tr><td>Partie en cours</td><td>Identifiant de partie aléatoire, solde, souvenirs, actions de jeu (nombre de paris, mises)</td>
     <td>Faire fonctionner le jeu et produire le bilan de fin de partie</td><td>Exécution du service demandé (intérêt légitime)</td>
     <td>En mémoire sur notre serveur et, lorsqu'elle est activée, dans notre base PostgreSQL ; détail des actions effacé à la fin de la partie, partie supprimée environ 2 h après sa création (purge toutes les 10 minutes)</td>
     <td>Équipe</td></tr>
-  <tr><td>Identifiant de partie dans le navigateur</td><td>Identifiant aléatoire en <code>sessionStorage</code></td>
-    <td>Retrouver sa partie en cas de rechargement de la page</td><td>Stockage strictement nécessaire au service (exempté de consentement)</td>
+  <tr><td>Hall of Fame (facultatif)</td><td>Pseudonyme choisi (16 caractères au plus), meilleur solde de neurones atteint, nombre de souvenirs, date</td>
+    <td>Afficher le classement public des meilleurs scores, dans le jeu et sur <code>/classement</code></td><td>Consentement : le pseudonyme n'est publié que s'il est saisi</td>
+    <td>30 jours après le score, en mémoire sur notre serveur et, lorsqu'elle est activée, dans notre base PostgreSQL (purge toutes les 10 minutes)</td>
+    <td>Public (classement visible de tous)</td></tr>
+  <tr><td>Identifiant de partie dans le navigateur</td><td>Identifiant aléatoire et indicateur « tutoriel déjà vu » en <code>sessionStorage</code></td>
+    <td>Retrouver sa partie en cas de rechargement de la page, ne pas remontrer le tutoriel</td><td>Stockage strictement nécessaire au service (exempté de consentement)</td>
     <td>Effacé à la fermeture de l'onglet</td><td>Aucun</td></tr>
   <tr><td>Répliques du croupier et bilan de fin</td><td>Événements de jeu et statistiques chiffrées de la partie, sans donnée personnelle</td>
     <td>Générer les textes du croupier et de l'analyste</td><td>Intérêt légitime</td><td>[À COMPLÉTER : durée de conservation chez Anthropic selon ses conditions]</td>
     <td>Anthropic (API Claude), sous-traitant, [À COMPLÉTER : localisation, ex. États-Unis, et garanties de transfert]</td></tr>
-  <tr><td>Mesure d'audience</td><td>Pages vues, référent, type de navigateur et d'appareil, pays ; dans le jeu 3D, événements de jeu (partie commencée, caisse ouverte, pari et son résultat, faillite, fin de partie avec ses totaux), sans identifiant de partie ni texte saisi ; sans cookie ni identifiant persistant</td>
+  <tr><td>Mesure d'audience</td><td>Pages vues, référent, type de navigateur et d'appareil, pays ; dans le jeu 3D, événements de jeu (partie commencée, caisse ouverte, pari et son résultat, faillite, souvenir cassé au casse-mémoire et sa rareté, fin de partie avec ses totaux), sans identifiant de partie ni texte saisi ; sans cookie ni identifiant persistant</td>
     <td>Statistiques de fréquentation et d'usage du jeu</td><td>Intérêt légitime (mesure exemptée de consentement)</td>
     <td>[À COMPLÉTER : durée de conservation configurée dans Umami]</td>
     <td>Instance Umami de l'équipe, [À COMPLÉTER : hébergement et pays]</td></tr>
@@ -51,7 +56,8 @@ tant que vous ne cliquez pas. En cliquant, vous quittez le site et la politique 
 <p>Aucune police, bibliothèque ni image n'est chargée depuis un site tiers : tout est servi par notre serveur.</p>
 
 <h2>6. Vos droits</h2>
-<p>Le jeu ne permet pas de vous identifier. Vous disposez néanmoins des droits d'accès, de rectification,
+<p>Le jeu ne permet pas de vous identifier, sauf si vous saisissez votre vrai nom comme pseudonyme : choisissez plutôt
+un surnom. Pour retirer un pseudonyme du Hall of Fame avant les 30 jours, écrivez-nous. Vous disposez des droits d'accès, de rectification,
 d'effacement, d'opposition et de limitation : écrivez à [À COMPLÉTER : adresse e-mail]. Vous pouvez aussi
 saisir la CNIL (cnil.fr).</p>
 

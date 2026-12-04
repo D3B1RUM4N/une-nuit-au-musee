@@ -32,7 +32,7 @@ button:disabled { opacity: .55; cursor: wait; }
 #bulle { position: fixed; bottom: 6.2rem; left: 50%; transform: translateX(-50%); max-width: min(90vw, 640px);
   padding: .8rem 1.2rem; background: #14100ef2; border: 1px solid #c9a24b99; border-left: 3px solid var(--or); border-radius: 6px;
   box-shadow: 0 12px 30px #000a; z-index: 6; }
-#bulle::before { content: "LE CROUPIER — "; color: var(--or); font-weight: 700; font-size: .8em; letter-spacing: .12em; }
+#bulle::before { content: "LE CROUPIER : "; color: var(--or); font-weight: 700; font-size: .8em; letter-spacing: .12em; }
 
 #panneau { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(94vw, 560px);
   max-height: 86vh; overflow: auto; padding: 1.3rem 1.5rem; background: linear-gradient(#1d1714f7, #120e0cf7); border: 1px solid var(--or);
@@ -87,6 +87,14 @@ button.principal::after, #btn-jouer::after { content: ""; position: absolute; to
   background: linear-gradient(100deg, #fff0, #fffc, #fff0); transform: skewX(-20deg); animation: eclat 2.6s ease-in-out infinite; }
 @keyframes halo { 50% { box-shadow: 0 0 30px #ffd778cc; } }
 @keyframes eclat { 55%, 100% { left: 140%; } }
+/* Nom du joueur pour le Hall of Fame. */
+.nom-joueur { display: flex; flex-direction: column; align-items: center; gap: .35rem; margin: .4rem 0 1rem; max-width: 26rem; }
+.nom-joueur label { color: var(--or-clair); letter-spacing: .04em; }
+.nom-joueur input { width: 15rem; padding: .55rem .9rem; font: inherit; font-size: 1.05rem; text-align: center; color: var(--or-clair);
+  background: #120c08cc; border: 1px solid var(--or); border-radius: 6px; box-shadow: inset 0 0 12px #000a; }
+.nom-joueur input:focus { outline: 2px solid var(--or-clair); outline-offset: 2px; box-shadow: 0 0 16px #ffc45755, inset 0 0 12px #000a; }
+.nom-joueur input::placeholder { color: #8a7a5c; }
+.nom-joueur small { color: #b9ae9a; font-size: .8rem; }
 #btn-calme-accueil { margin-top: .7rem; font-size: .85rem; background: #1b1613; border-color: #c9a24b80; color: var(--texte); font-weight: 400; padding: .4rem .9rem; }
 #panneau { border-width: 2px; box-shadow: 0 0 0 4px #0c0a09, 0 0 0 5px #c9a24b88, 0 0 45px #ffc45755, 0 24px 60px #000c; }
 #panneau::before { content: ""; display: block; height: 2px; margin: -.5rem 0 .8rem; border-radius: 2px;
@@ -325,6 +333,20 @@ body.calme .grille-tapis .case.attente { animation: none; }
 .pari-resume.alerte { color: #ff9a9a; }
 .pari-joue { color: var(--doux); font-size: .8em; }
 
+/* Casse-mémoire intégré : plein écran au-dessus du mur du musée. */
+#casse-memoire { position: fixed; inset: 0; z-index: 55; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .5rem; padding: .6rem;
+  background: radial-gradient(ellipse at top, #3a1219cc 0, #0c0a09f0 65%); }
+#casse-memoire[hidden] { display: none; }
+.casse-tete { display: flex; gap: .7rem; align-items: center; flex-wrap: wrap; justify-content: center; }
+.casse-tete h2 { margin: 0 .4rem 0 0; font: 700 1.5rem var(--titres); color: var(--or-clair); letter-spacing: .08em; }
+.casse-tete > span { padding: .25rem .8rem; border: 1px solid #c9a24b66; border-radius: 2rem; background: #14100ee6; }
+.casse-tete b { color: var(--or-clair); }
+#cm-jeu { width: min(96vw, calc((100vh - 9rem) * 1.5)); height: auto; border: 8px solid #3a2415; outline: 2px solid var(--or); border-radius: 10px; box-shadow: 0 0 50px #ffc45733; touch-action: none; }
+.casse-aide { margin: 0; font-size: .8rem; color: var(--doux); }
+.casse-appel { margin: .5rem 0; padding: .6rem; border: 1px dashed #c4455a88; border-radius: 8px; background: #2a10141a; }
+.casse-appel button { width: 100%; margin-bottom: .3rem; }
+.casse-appel small { display: block; font-size: .78rem; color: var(--doux); }
+
 /* Comptoir : trois coffrets, du plus modeste au plus précieux. */
 .coffres { display: flex; flex-direction: column; gap: .55rem; }
 .coffret { display: grid; grid-template-columns: 86px 1fr auto; align-items: center; gap: .6rem; padding: .5rem .7rem; text-align: left;
@@ -488,3 +510,22 @@ a.retour { display: inline-block; padding: .4rem .9rem; border-radius: 6px; font
   .ecran { padding: 1.2rem; }
   table { display: block; overflow-x: auto; }
 }
+
+
+/* Mini tuto : voile qui bloque la scène, carte en bas, élément visé qui pulse. */
+#tuto { position: fixed; inset: 0; z-index: 55; display: flex; align-items: flex-end; justify-content: center; padding: 1rem 1rem 5.5rem;
+  background: radial-gradient(ellipse at 50% 40%, #0000 40%, #0008); }
+#tuto[hidden] { display: none; }
+.tuto-carte { position: relative; width: min(34rem, 100%); padding: 1.1rem 1.4rem 1rem; border: 1px solid var(--or); border-radius: 10px;
+  background: linear-gradient(#1d1410f2, #0f0a08f2); box-shadow: 0 10px 40px #000c, 0 0 24px #ffc45733; animation: tuto-entree .35s ease-out; }
+.tuto-carte h2 { margin: .1rem 0 .4rem; color: var(--or-clair); font-family: var(--titres); }
+.tuto-carte p { margin: 0 0 .6rem; line-height: 1.45; }
+.tuto-etape { font-size: .78rem; letter-spacing: .14em; color: #b9ae9a; text-transform: uppercase; }
+.tuto-actions { display: flex; gap: .6rem; justify-content: flex-end; align-items: center; margin-top: .8rem; }
+.tuto-actions [data-tuto="passer"] { margin-right: auto; }
+body:has(#tuto:not([hidden])) #hud { z-index: 57; pointer-events: none; }
+.tuto-cible { position: relative; outline: 2px solid var(--or-clair); outline-offset: 3px; animation: tuto-pulse 1.2s ease-in-out infinite; }
+#btn-tuto { min-width: 2.2rem; font-weight: 700; }
+@keyframes tuto-entree { from { opacity: 0; transform: translateY(14px); } }
+@keyframes tuto-pulse { 50% { box-shadow: 0 0 0 6px #ffc45755, 0 0 22px #ffc457aa; } }
+body.calme .tuto-carte, body.calme .tuto-cible { animation: none; }

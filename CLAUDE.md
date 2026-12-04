@@ -1,4 +1,4 @@
-# CLAUDE.md — Une nuit au musée (2046)
+# CLAUDE.md : Une nuit au musée (2046)
 
 Jeu sérieux pour la Nuit de l'Info 2026 (sujet national « Musée 2026 »).
 Le joueur, en 2046, reconstitue le musée des souvenirs de l'humanité (2026-2046 :
@@ -72,15 +72,17 @@ l'existant (nouvelle classe + enregistrement dans le registre ou le conteneur).
 | Route | Effet |
 | --- | --- |
 | `/` | accueil (client 3D ou aide texte) |
-| `/nouvelle` | crée une partie, renvoie son id |
+| `/nouvelle?nom=` | crée une partie, renvoie son id (`nom` facultatif : pseudonyme du Hall of Fame) |
 | `/p/:id` | état : solde, musée, fin éventuelle |
 | `/p/:id/caisses` | catalogue des caisses |
 | `/p/:id/caisse/:type` | ouvre une caisse (alias `/p/:id/caisses/:type`) |
 | `/p/:id/jouer/:jeu?mise=&souvenirs=a,b&...` | mini-jeu (roulette, machine, roue, grattage) |
 | `/roulette` | tapis et paris de la roulette (`pari=plein&numeros=17`, `pari=douzaine&numeros=2`…) |
+| `/p/:id/detruire/:souvenir` | casse-mémoire : casse un souvenir du musée, racheté à `rachatDestruction` (50 %) |
 | `/p/:id/arreter` | abandon volontaire |
 | `/p/:id/fin` | bilan + écran de vérité |
 | `/verite` | probabilités et espérances réelles |
+| `/classement` | Hall of Fame : dix meilleurs records de neurones des parties nommées |
 | `/p/:id/croupier` | réplique IA du dernier événement (le client 3D l'appelle en différé avec `ia=async`) |
 | `/souvenirs` | catalogue des souvenirs |
 | `/souvenirs/:id` | fiche complète d'un souvenir (récit, le vrai du faux) |
@@ -103,7 +105,9 @@ l'existant (nouvelle classe + enregistrement dans le registre ou le conteneur).
   neurones (valeur) et le gain se calcule sur la mise totale. À la fin du jeu,
   pour chaque souvenir misé : si le solde couvre sa valeur, elle est déduite et
   le souvenir revient au musée ; sinon le souvenir est perdu.
-- Sous la mise minimale, miser des souvenirs est le seul moyen de continuer.
+- Sous la mise minimale, miser des souvenirs (ou les casser au casse-mémoire) est le seul moyen de continuer.
+- Casse-mémoire (« Mon musée » et borne d'arcade) : les briques sont les souvenirs
+  du joueur ; une brique cassée est détruite côté serveur et rachetée à 50 % de sa valeur.
 - Fins : victoire (musée complet), défaite (solde < mise min ET musée vide),
   abandon (bouton « Arrêter et partir », meilleure issue du diagnostic).
 - Écran de vérité : vraies probabilités, espérances, coût moyen de la collection.
@@ -146,8 +150,8 @@ legendaire), `valeur` (commun 50-99, rare 100-249, epique 250-499, legendaire 50
 ## Commandes (pnpm, à la racine)
 
 - `pnpm install`
-- `pnpm dev` — serveur (tsx watch, port 3000) + client Vite
-- `pnpm start` — serveur ; il sert `apps/client/dist` (faire `pnpm build` avant)
+- `pnpm dev` : serveur (tsx watch, port 3000) + client Vite
+- `pnpm start` : serveur ; il sert `apps/client/dist` (faire `pnpm build` avant)
 - `pnpm test` / `pnpm typecheck`
 - `pnpm valider-souvenirs` / `pnpm simuler`
-- `apps/server/scripts/partie-curl.sh [URL]` — partie complète au terminal
+- `apps/server/scripts/partie-curl.sh [URL]` : partie complète au terminal
