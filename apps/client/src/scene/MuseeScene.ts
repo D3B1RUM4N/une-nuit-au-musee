@@ -64,6 +64,8 @@ const TROP_PRES = 1.1;
 const FACE_A_FACE = 1.6;
 /** Hauteur de ses yeux (modèle de 1,8 m agrandi 1,5 fois), plus un peu : ils passent sous la bulle de la réplique. */
 const YEUX_CROUPIER = 2.9;
+/** Durée du tremblement de la caméra quand il attrape le joueur (ms). */
+const TREMBLEMENT = 500;
 
 const adoucir = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 
@@ -478,7 +480,7 @@ export class MuseeScene {
 
   /**
    * Accroupi pendant l'élan, puis bond en arc jusque sous le nez du joueur à `IMPACT_RETENUE`, puis recul d'un pas.
-   * Une fois qu'il le tient par les épaules, il tremble légèrement (pas en mode calme).
+   * Quand il attrape le joueur par les épaules, la caméra tremble légèrement une demi-seconde (pas en mode calme).
    */
   private animerSaut(): void {
     const c = this.croupier;
@@ -490,15 +492,18 @@ export class MuseeScene {
     const arrivee = this.camera.position.clone()
       .addScaledVector(devant, THREE.MathUtils.lerp(TROP_PRES, FACE_A_FACE, recul))
       .setY(this.camera.position.y - YEUX_CROUPIER);
-    const tient = ms >= IMPACT_RETENUE && ms !== Infinity;
-    const tremble = (f: number) => (tient ? Math.sin(ms * f) * 0.012 : 0);
-    c.position.lerpVectors(this.saut!.de, arrivee, vol * vol).add(new THREE.Vector3(tremble(0.09), tremble(0.13), 0));
-    c.position.y += Math.sin(vol * Math.PI) * 0.8;
+    c.position.lerpVectors(this.saut!.de, arrivee, vol * vol).y += Math.sin(vol * Math.PI) * 0.8;
     c.scale.set(1, 1 - Math.sin(elan * Math.PI) * 0.15 * (1 - vol), 1);
     c.lookAt(this.camera.position.x, c.position.y, this.camera.position.z);
     // Penché vers le joueur pendant le bond, puis il se redresse un peu en reculant.
     c.rotateX(vol * (0.35 - recul * 0.2));
-    tendreBras(c, Math.max(vol, elan * 0.3) + tremble(0.11));
+    tendreBras(c, Math.max(vol, elan * 0.3));
+    // La caméra est replacée à chaque image : ce tremblement ne s'accumule pas.
+    if (ms >= IMPACT_RETENUE && ms < IMPACT_RETENUE + TREMBLEMENT) {
+      this.camera.translateX(Math.sin(ms * 0.09) * 0.012);
+      this.camera.translateY(Math.sin(ms * 0.13) * 0.012);
+      this.camera.rotateZ(Math.sin(ms * 0.11) * 0.006);
+    }
   }
 
   /**
