@@ -146,27 +146,43 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 @keyframes effondre { 0% { transform: scale(1.3); opacity: 0; } 15% { transform: scale(1); opacity: 1; } 55% { transform: translateY(0) rotate(0); opacity: 1; } 100% { transform: translateY(40vh) rotate(14deg); opacity: 0; } }
 #perte .rejouer { position: absolute; bottom: 22vh; pointer-events: auto; font-size: 1.15rem; padding: .7rem 1.6rem; animation: entree .4s .5s both; }
 
-/* Le croupier surgit et retient le joueur : surprise bon enfant, pas de frayeur. */
+/* Le croupier surgit et retient le joueur : il guette dans le noir, puis fonce sur
+   le joueur jusqu'à remplir l'écran, et l'attrape par les épaules (façon jumpscare). */
 #retenue { position: fixed; inset: 0; z-index: 60; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
-  background: radial-gradient(circle at 50% 40%, #3a1a10cc, #0c0a09f2 70%); animation: voile-retenue .25s ease-out; }
+  background: radial-gradient(circle at 50% 40%, #3a1a10cc, #0c0a09f2 70%); }
 #retenue[hidden] { display: none; }
-@keyframes voile-retenue { from { opacity: 0; } }
-.croupier-proche { width: min(70vw, 440px); margin-bottom: -6vh; animation: approche .45s cubic-bezier(.2, 1.5, .4, 1) both; transform-origin: 50% 100%; }
+#retenue::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 50% 45%, #0b0606ee, #000 60%); animation: noir-retenue 1.3s both; }
+#retenue::after { content: ""; position: absolute; inset: 0; z-index: 3; background: #ffe2c0; pointer-events: none; animation: flash-retenue 1.3s both; }
+@keyframes noir-retenue { 0% { opacity: 0; } 8%, 52% { opacity: 1; } 62%, 100% { opacity: 0; } }
+@keyframes flash-retenue { 0%, 54% { opacity: 0; } 57% { opacity: .55; } 70%, 100% { opacity: 0; } }
+.croupier-proche { position: relative; z-index: 1; width: min(70vw, 440px); margin-bottom: -6vh; transform-origin: 50% 100%;
+  animation: surgir 1.3s both, trembler .3s 1.3s 2; }
 .croupier-proche .visage { width: 100%; filter: drop-shadow(0 10px 30px #000); }
-.croupier-proche .pupille { animation: regard 2.4s ease-in-out infinite; }
-@keyframes approche { 0% { transform: translateY(60%) scale(.35); } 100% { transform: none; } }
+.croupier-proche .pupille { animation: regard 2.4s 1.6s ease-in-out infinite; }
+/* Au loin, immobile et sombre (le joueur le devine) ; puis la ruée en 0,2 s, trop près, et il recule d'un pas. */
+@keyframes surgir {
+  0% { transform: translateY(-42vh) scale(.1); filter: brightness(.15); opacity: 0; }
+  12% { opacity: 1; }
+  44% { transform: translateY(-40vh) scale(.13); filter: brightness(.3); animation-timing-function: cubic-bezier(.7, 0, 1, .6); }
+  58% { transform: translateY(12%) scale(2.1); filter: brightness(1.15); animation-timing-function: cubic-bezier(.2, .8, .3, 1); }
+  72% { transform: translateY(4%) scale(1.3) rotate(-2deg); filter: none; }
+  86% { transform: scale(1.06) rotate(1deg); }
+  100% { transform: none; }
+}
+@keyframes trembler { 25% { translate: -3px 1px; } 75% { translate: 3px -1px; } }
 @keyframes regard { 0%, 70%, 100% { transform: none; } 80% { transform: translateX(-2px); } 90% { transform: translateX(2px); } }
-#retenue .main { position: absolute; bottom: 4vh; width: min(30vw, 190px); z-index: 2; animation: saisir .4s .2s cubic-bezier(.3, 1.6, .5, 1) both; }
-#retenue .main.gauche { left: 2vw; --depart: -120%; transform: rotate(20deg); }
-#retenue .main.droite { right: 2vw; --depart: 120%; transform: scaleX(-1) rotate(20deg); }
-@keyframes saisir { from { translate: var(--depart) 40%; } }
+#retenue .main { position: absolute; bottom: 4vh; width: min(30vw, 190px); z-index: 2; animation: saisir .16s .78s cubic-bezier(.3, 1.8, .5, 1) both; }
+#retenue .main.gauche { left: 2vw; --depart: -130%; transform: rotate(20deg); }
+#retenue .main.droite { right: 2vw; --depart: 130%; transform: scaleX(-1) rotate(20deg); }
+@keyframes saisir { from { translate: var(--depart) 60%; } }
 #retenue .replique { position: absolute; top: 9vh; max-width: min(90vw, 560px); padding: 1rem 1.3rem; background: #fff8e8; color: #2b1a10; border-radius: 18px;
-  box-shadow: 0 10px 40px #000a; text-align: center; animation: entree .35s .35s both cubic-bezier(.2, 1.6, .4, 1); }
+  box-shadow: 0 10px 40px #000a; text-align: center; z-index: 4; animation: entree .3s 1.15s both cubic-bezier(.2, 1.6, .4, 1); }
 #retenue .replique::after { content: ""; position: absolute; bottom: -14px; left: 50%; border: 14px solid transparent; border-top-color: #fff8e8; border-bottom: 0; transform: translateX(-50%); }
 #retenue .replique p { margin: 0 0 .7rem; font: 700 clamp(1.1rem, 3.2vw, 1.5rem) var(--titres); }
 #retenue .replique .actions { justify-content: center; margin: 0; }
 #retenue .replique button:not(.principal) { background: #2b1a10; color: #fff8e8; }
-#retenue.calme *, #retenue.calme { animation: none !important; }
+#retenue.calme *, #retenue.calme, #retenue.calme::before, #retenue.calme::after { animation: none !important; }
+#retenue.calme::before, #retenue.calme::after { opacity: 0; }
 
 /* Souvenir obtenu : grande carte qui se retourne. */
 .revelation { perspective: 1200px; }

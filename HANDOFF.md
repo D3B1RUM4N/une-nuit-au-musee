@@ -104,7 +104,7 @@ monorepo pnpm (apps/server, apps/client, packages/shared).
   3 changements par seconde, tout coupé ou figé par « Réduire les effets » (aussi
   sur l'accueil) et `prefers-reduced-motion`. À garder pour tout nouvel effet.
 - Croupier qui retient le joueur (`ui/retenue.ts`, après `PERTES_AVANT_RETENUE = 3` pertes
-  d'affilée, dès la 1re avec `?croupier`) : **à faire valider par l'équipe** (effet surprise, pas un screamer).
+  d'affilée, dès la 1re avec `?croupier`) : **à faire valider par l'équipe** (jumpscare : ruée depuis le noir, flash, son).
 - Commits sans aucune mention de Claude.
 
 ## Services externes (registre RGPD)

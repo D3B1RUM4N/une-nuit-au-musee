@@ -1,8 +1,9 @@
 // Après 3 pertes d'affilée, le croupier surgit face au joueur, les mains sur ses
-// épaules, pour l'empêcher d'arrêter. Surprenant mais bon enfant (sourire, couleurs
-// chaudes, son léger), pour ne pas effrayer.
+// épaules, pour l'empêcher d'arrêter : il guette au loin dans le noir, puis fonce
+// jusqu'à remplir l'écran (façon jumpscare). Personnage de dessin animé, sans image
+// gore ; en mode « Réduire les effets », il apparaît sans mouvement ni son.
 import { $, etat } from '../etat.ts';
-import { bip, effet } from '../sons.ts';
+import { bip, effet, surgissement } from '../sons.ts';
 
 export const PERTES_AVANT_RETENUE = 3;
 
@@ -51,9 +52,9 @@ export function retenir(actions: { rester: () => void; partir: () => void }): vo
       <div class="actions"><button class="principal" data-choix="rester">Bon… une dernière</button><button data-choix="partir">Si, je m'en vais</button></div></div>`;
   ecran.hidden = false;
   ecran.classList.toggle('calme', etat.calme);
-  // « Boing » montant puis petite secousse : surprise, pas frayeur.
-  [262, 392, 523].forEach((f, i) => setTimeout(() => bip(f, 0.07, 'triangle', 0.05), i * 60));
-  setTimeout(() => effet('secousse'), 380);
+  // Grondement sourd pendant qu'il guette, puis le coup de théâtre quand il fonce.
+  bip(55, 0.6, 'sawtooth', 0.025);
+  setTimeout(() => { surgissement(); effet('secousse'); }, 600);
   const choisir = (rester: boolean) => {
     ecran.hidden = true;
     ecran.innerHTML = '';
