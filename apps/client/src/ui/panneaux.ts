@@ -73,7 +73,7 @@ export function panneauSouvenir(id: string): void {
       ${rang >= 2 ? `<div class="objet-3d fiche-objet" data-objet="${s.id}">${s.image ? `<img src="/${echapper(s.image)}" alt="">` : ''}</div>`
         : s.image ? `<div class="fiche-image${rang >= 1 ? ' holo' : ''}"><img src="/${echapper(s.image)}" alt=""></div>` : ''}
       ${rang >= 1 ? `<div class="drop-bandeau">${RARETE_NOM[s.rarete]}</div>` : ''}
-      <h2>${echapper(s.titre)}</h2><p class="r-${s.rarete}">${RARETE_NOM[s.rarete]} — ${s.valeur} neurones — ${s.annee}</p>
+      <h2>${echapper(s.titre)}</h2><p class="r-${s.rarete}">${RARETE_NOM[s.rarete]} · ${s.valeur} neurones · ${s.annee}</p>
     </div>
     <p><span class="badge-${s.reel ? 'reel' : 'fiction'}">${s.reel ? 'Fait réel' : 'Fiction'}</span> ${echapper(s.description)}</p>
     ${s.recit ? `<section class="recit"><h3>Ce qui s'est passé</h3><p>${echapper(s.recit)}</p></section>` : ''}
@@ -232,7 +232,7 @@ export function majMise(p: EtatPartie): void {
 export function panneauFaillite(p: EtatPartie, actions: { jouer: (jeu: NomJeu) => void; partir: () => void }): void {
   ouvrirPanneau(`<h2>Plus assez de neurones</h2>
     <p>Il te reste ${p.neurones} neurones, moins que la mise minimale (${p.miseMin}).</p>
-    <p><b>« Tes souvenirs valent de l'or. Un seul pari et tu repars. »</b> — le croupier</p>
+    <p>Le croupier : <b>« Tes souvenirs valent de l'or. Un seul pari et tu repars. »</b></p>
     <p>Mise un souvenir sur un jeu : si tu gagnes, tu le gardes et tu empoches sa valeur. Si tu perds, il disparaît du musée.</p>
     <div class="actions">${JEUX.map((j) => `<button class="principal" data-jeu="${j}">${j}</button>`).join('')}</div>
     <div class="actions"><button id="btn-partir">Arrêter et partir</button><button data-fermer>Regarder le musée</button></div>`);

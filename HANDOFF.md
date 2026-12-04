@@ -1,4 +1,4 @@
-# HANDOFF — état du relais
+# HANDOFF : état du relais
 
 À réécrire par chaque Claude avant de passer la main (voir CLAUDE.md).
 

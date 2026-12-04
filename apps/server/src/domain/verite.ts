@@ -13,7 +13,7 @@ export const TRUCAGES = [
   'Les lumières, la pluie d\'or et la musique saluent chaque gain, même petit, jamais les pertes : ta mémoire retient surtout les victoires.',
 ];
 
-export const AIDE = 'Joueurs Info Service : 09 74 75 13 13, 7j/7 de 8h à 2h, anonyme et non surtaxé — joueurs-info-service.fr';
+export const AIDE = 'Joueurs Info Service : 09 74 75 13 13, 7j/7 de 8h à 2h, anonyme et non surtaxé (joueurs-info-service.fr)';
 
 /** Écran de vérité : probabilités et espérances réelles, calculées depuis les réglages. */
 export function calculerVerite(catalogue: readonly Souvenir[], config: ConfigEconomie, jeux: RegistreMiniJeux): Verite {

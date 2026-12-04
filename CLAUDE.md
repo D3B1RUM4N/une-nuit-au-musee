@@ -1,4 +1,4 @@
-# CLAUDE.md — Une nuit au musée (2046)
+# CLAUDE.md : Une nuit au musée (2046)
 
 Jeu sérieux pour la Nuit de l'Info 2026 (sujet national « Musée 2026 »).
 Le joueur, en 2046, reconstitue le musée des souvenirs de l'humanité (2026-2046 :
@@ -146,8 +146,8 @@ legendaire), `valeur` (commun 50-99, rare 100-249, epique 250-499, legendaire 50
 ## Commandes (pnpm, à la racine)
 
 - `pnpm install`
-- `pnpm dev` — serveur (tsx watch, port 3000) + client Vite
-- `pnpm start` — serveur ; il sert `apps/client/dist` (faire `pnpm build` avant)
+- `pnpm dev` : serveur (tsx watch, port 3000) + client Vite
+- `pnpm start` : serveur ; il sert `apps/client/dist` (faire `pnpm build` avant)
 - `pnpm test` / `pnpm typecheck`
 - `pnpm valider-souvenirs` / `pnpm simuler`
-- `apps/server/scripts/partie-curl.sh [URL]` — partie complète au terminal
+- `apps/server/scripts/partie-curl.sh [URL]` : partie complète au terminal

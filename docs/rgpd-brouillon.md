@@ -1,4 +1,4 @@
-# Défi « Conforme by design » — brouillon du PDF (4 pages max)
+# Défi « Conforme by design » : brouillon du PDF (4 pages max)
 
 BROUILLON à relire et compléter par un humain. Chaque affirmation doit rester vraie
 pour le site déployé : toute contradiction coûte 2 points, un document générique 4.
