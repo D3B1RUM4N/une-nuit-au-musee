@@ -3,13 +3,15 @@ import { join } from 'node:path';
 import Fastify, { type FastifyInstance } from 'fastify';
 import fastifyCompress from '@fastify/compress';
 import fastifyStatic from '@fastify/static';
+import { JEUX, TYPES_CAISSE } from '@musee/shared';
 import { ZodError } from 'zod';
 import type { Conteneur } from '../application/conteneur.ts';
 import { ErreurJeu } from '../domain/erreurs.ts';
 import { routeMcp } from './mcp.ts';
-import { baseUrl, format, styleDe } from './negociation.ts';
+import { baseUrl, format, repondre, styleDe } from './negociation.ts';
 import * as texte from './rendus/texte.ts';
 import { routesJeu } from './routes/jeu.ts';
+import { suggerer } from './suggestion.ts';
 
 export interface OptionsApp {
   /** Dossier du client 3D compilé (apps/client/dist). */
@@ -75,6 +77,23 @@ export async function construireApp(c: Conteneur, o: OptionsApp): Promise<Fastif
     } else req.log.error(err);
     if (format(req) === 'text') return reply.code(statut).type('text/plain; charset=utf-8').send(texte.erreur(message, styleDe(req)));
     return reply.code(statut).send({ erreur: message });
+  });
+
+  // Motifs de routes connus (avant l'enregistrement des routes), pour suggérer une correction au 404.
+  const motifs: string[] = [];
+  app.addHook('onRoute', (r) => {
+    if (typeof r.url === 'string' && r.url !== '/mcp' && !r.url.includes('*') && !motifs.includes(r.url)) motifs.push(r.url);
+  });
+  app.setNotFoundHandler((req, reply) => {
+    if (format(req) !== 'text') {
+      return reply.code(404).send({ message: `Route ${req.method}:${req.url} not found`, error: 'Not Found', statusCode: 404 });
+    }
+    const [chemin = '', requete = ''] = req.url.split('?', 2);
+    let suggestion = suggerer(chemin, motifs, { ':type': [...TYPES_CAISSE], ':jeu': [...JEUX] });
+    if (suggestion && /^[\w=&,.\-]+$/.test(requete)) suggestion += `?${requete}`;
+    const json = { erreur: `Route ${req.method}:${chemin} introuvable.`, suggestion };
+    reply.code(404);
+    return repondre(req, reply, json, () => texte.nonTrouve(chemin, suggestion, baseUrl(req), styleDe(req)));
   });
 
   // Mesure d'audience Umami (sans cookie), injectée seulement si configurée.

@@ -200,3 +200,16 @@ export function casse(t: TirCasse, catalogue: readonly Souvenir[], base: string,
 export function erreur(message: string, st: Style): string {
   return cadre('OUPS', [peindre(st, 'rouge', message)], st);
 }
+
+/** Le chemin tapé est un texte non fiable : rien d'autre que des caractères d'URL ne doit atteindre le terminal. */
+export function nettoyer(chemin: string): string {
+  const propre = chemin.replace(/[^\w/.\-?=&,%:~]/g, '?');
+  return propre.length > 60 ? propre.slice(0, 59) + '…' : propre;
+}
+
+export function nonTrouve(chemin: string, suggestion: string | null, base: string, st: Style): string {
+  const aide = suggestion
+    ? [`Tu voulais dire : curl -sL "${base}${suggestion}" ?`]
+    : [`Retour à l'accueil : curl -sL "${base}/"`];
+  return cadre('OUPS', [peindre(st, 'rouge', `Introuvable : ${nettoyer(chemin)}`), '', ...aide], st);
+}
