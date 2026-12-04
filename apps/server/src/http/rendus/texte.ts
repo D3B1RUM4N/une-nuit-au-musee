@@ -111,9 +111,10 @@ export function caisses(liste: InfoCaisse[], st: Style): string {
 export function caisse(r: ResultatCaisse, base: string, st: Style): string {
   const s = r.souvenir;
   const e = r.etat;
+  const etincelles = s.rarete === 'legendaire' && st.ansi ? [peindre256(st, COULEUR_RARETE.legendaire, '✦ ✧ '.repeat(19).trimEnd())] : [];
   return cadre(`CAISSE ${r.caisse.toUpperCase()}`, [
     `... ${r.defilement.slice(-4).join(' ... ')} ...`, '',
-    ...s.ascii.split('\n'),
+    ...etincelles, ...s.ascii.split('\n'), ...etincelles,
     rarete(st, s.rarete, `>> ${s.titre} (${s.annee}) — ${s.rarete.toUpperCase()}, ${s.valeur} neurones`),
     s.description,
     ...(r.tirages.length > 1
@@ -124,7 +125,7 @@ export function caisse(r: ResultatCaisse, base: string, st: Style): string {
     ...croupier(r.croupier, st), '',
     `Neurones : ${e.neurones}   Musée : ${barre(e.progression.obtenus, e.progression.total, 20)}`,
     suite(e, base),
-  ], st);
+  ], st, { rarete: s.rarete });
 }
 
 export const ligneMise = (r: ResultatJeu) =>

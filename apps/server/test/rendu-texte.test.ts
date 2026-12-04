@@ -3,7 +3,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { creerConteneur } from '../src/application/conteneur.ts';
 import { construireApp } from '../src/http/app.ts';
 import { caisse, couper, erreur, jeu } from '../src/http/rendus/texte.ts';
-import { COULEUR, largeur } from '../src/http/rendus/style.ts';
+import { BRUT, COULEUR, largeur } from '../src/http/rendus/style.ts';
 
 const app = await construireApp(creerConteneur({ env: {} }), { dossierClient: '/inexistant', dossierImages: '/inexistant' });
 afterAll(() => app.close());
@@ -64,13 +64,13 @@ describe('rendu réel : couleurs équilibrées sur les lignes coupées', () => {
   const st = COULEUR;
   const sain = (s: string) => {
     const nu = (x: string) => x.replace(/\x1b\[[0-9;]*m/g, '');
-    for (const l of s.split('\n').filter((x) => nu(x).startsWith('│'))) {
+    for (const l of s.split('\n').filter((x) => /^[│║]/.test(nu(x)))) {
       expect(largeur(l)).toBe(80);
       // contenu seul : la bordure peinte finit toujours par \x1b[0m
       const contenu = l.match(/^\x1b\[[0-9;]*m[│║]\x1b\[0m (.*) \x1b\[[0-9;]*m[│║]\x1b\[0m$/)![1]!;
       const codes = [...contenu.matchAll(/\x1b\[([0-9;]*)m/g)].map((m) => m[1]);
       if (codes.length) expect(codes.at(-1)).toBe('0');
-      expect(nu(l).endsWith(' │')).toBe(true);
+      expect(/ [│║]$/.test(nu(l))).toBe(true);
     }
     expect(s).toContain('\x1b[');
   };
@@ -81,6 +81,26 @@ describe('rendu réel : couleurs équilibrées sur les lignes coupées', () => {
     const t = { doublon: false, souvenir: souv, remboursement: 500 };
     const r = { caisse: 'or', defilement: ['a'], souvenir: souv, etat, tirages: [t, t], croupier: null } as never;
     sain(caisse(r, 'http://h', st));
+  });
+  it('caisse légendaire : cadre doré double et étincelles, 80 colonnes', () => {
+    const r = { caisse: 'or', defilement: ['a'], souvenir: { ...souv, titre: 'T' }, etat, tirages: [], doublon: false, croupier: null } as never;
+    const s = caisse(r, 'http://h', st);
+    expect(s).toContain('╔');
+    expect(s).toContain('✦');
+    expect(s).toContain('38;5;220');
+    expect(s.split('\n').filter(Boolean).every((l) => largeur(l) === 80)).toBe(true);
+  });
+  it('caisse commune : bords arrondis, pas d’étincelles', () => {
+    const r = { caisse: 'or', defilement: ['a'], souvenir: { ...souv, rarete: 'commun' }, etat, tirages: [], doublon: false, croupier: null } as never;
+    const s = caisse(r, 'http://h', st);
+    expect(s).toContain('╭');
+    expect(s).not.toContain('✦');
+  });
+  it('caisse légendaire en BRUT : ASCII pur', () => {
+    const r = { caisse: 'or', defilement: ['a'], souvenir: souv, etat, tirages: [], doublon: false, croupier: null } as never;
+    const s = caisse(r, 'http://h', BRUT);
+    expect(s).toContain('+===');
+    expect(s).not.toMatch(/[╭╔✦\x1b]/);
   });
   it('jeu à longue liste de souvenirs perdus', () => {
     const ids = Array.from({ length: 12 }, (_, i) => `souvenir-long-${i}`);
