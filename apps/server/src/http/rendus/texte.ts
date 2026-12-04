@@ -1,7 +1,7 @@
 // Rendu texte pour curl : 80 colonnes max, text/plain. Mêmes données que le JSON.
-import type { EtatPartie, InfoCaisse, Replique, ResultatCaisse, ResultatFin, ResultatJeu, Souvenir, Verite } from '@musee/shared';
+import type { EtatPartie, Rarete, InfoCaisse, Replique, ResultatCaisse, ResultatFin, ResultatJeu, Souvenir, Verite } from '@musee/shared';
 import type { TirCasse } from '../../domain/casse.ts';
-import { largeur, peindre, rarete, type Style } from './style.ts';
+import { COULEUR_RARETE, degrade, largeur, peindre, peindre256, rarete, type Style } from './style.ts';
 
 const L = 78;
 const SIGLES = { commun: 'c', rare: 'R', epique: 'E', legendaire: 'L' } as const;
@@ -20,19 +20,31 @@ export function couper(texte: string, max = L): string[] {
   return lignes;
 }
 
-export function cadre(titre: string, corps: string[]): string {
-  const t = ` ${titre} `;
+export type OptionsCadre = { rarete?: Rarete; couleur?: number; flash?: boolean };
+
+const DEGRADE_TITRE = [75, 111, 147, 183, 219];
+
+export function cadre(titre: string, corps: string[], st: Style, opt: OptionsCadre = {}): string {
+  const tronque = titre.length > L - 2 ? titre.slice(0, L - 3) + '…' : titre;
+  const t = ` ${tronque} `;
   const g = Math.floor((L - t.length) / 2);
-  const out = [`+${'='.repeat(g)}${t}${'='.repeat(L - g - t.length)}+`];
+  const d = g + t.length;
+  // Chaque ligne : bordure peinte à part, contenu intact, donc pas d'interférence avec les SGR du contenu.
+  const [hg, hd, bg, bd, h, b, v] = opt.rarete === 'legendaire' && st.ansi
+    ? ['╔', '╗', '╚', '╝', '═', '═', '║']
+    : st.ansi ? ['╭', '╮', '╰', '╯', '─', '─', '│'] : ['+', '+', '+', '+', '=', '-', '|'];
+  const n = opt.flash ? 231 : opt.couleur ?? (opt.rarete ? COULEUR_RARETE[opt.rarete] : 244);
+  const bord = (x: string) => peindre256(st, n, x);
+  const out = [bord(`${hg}${h.repeat(g)}`) + degrade(st, t, DEGRADE_TITRE) + bord(`${h.repeat(L - d)}${hd}`)];
   // Une couleur ouverte sur une ligne coupée est refermée, puis rouverte à la ligne suivante.
   let ouvert = '';
   for (let l of corps.flatMap((c) => couper(c, L - 2))) {
     l = ouvert + l;
     ouvert = [...l.matchAll(/\x1b\[[0-9;]*m/g)].map((m) => m[0]).at(-1)?.replace(/^\x1b\[0m$/, '') ?? '';
     if (ouvert) l += '\x1b[0m';
-    out.push(`| ${l}${' '.repeat(Math.max(0, L - 2 - largeur(l)))} |`);
+    out.push(`${bord(v)} ${l}${' '.repeat(Math.max(0, L - 2 - largeur(l)))} ${bord(v)}`);
   }
-  out.push(`+${'-'.repeat(L)}+`);
+  out.push(bord(`${bg}${b.repeat(L)}${bd}`));
   return out.join('\n') + '\n';
 }
 
@@ -68,7 +80,7 @@ export function accueil(base: string, st: Style): string {
     `La vérité :      curl -sL "${base}/verite"`,
     `Casse-mémoire :  curl -sL "${base}/casse-briques?angle=70&force=8"`,
     ...(st.ansi ? ['', 'Vers un fichier ou un tuyau : ajoute ?ansi=0&anim=0 à l\'URL.'] : []),
-  ]);
+  ], st);
 }
 
 export function etat(e: EtatPartie, catalogue: readonly Souvenir[], base: string, replique: Replique | null, st: Style): string {
@@ -88,20 +100,21 @@ export function etat(e: EtatPartie, catalogue: readonly Souvenir[], base: string
     ...(e.faillite ? ['', `!! Moins de ${e.miseMin} neurones : seule une mise de souvenirs te permet de continuer.`] : []),
     ...croupier(replique, st),
     ...(e.fin ? ['', `PARTIE TERMINÉE (${e.fin}) :`, `  curl -sL "${base}/p/${e.id}/fin"`] : aide(base, e.id, st)),
-  ]);
+  ], st);
 }
 
-export function caisses(liste: InfoCaisse[], _st: Style): string {
+export function caisses(liste: InfoCaisse[], st: Style): string {
   return cadre('BOUTIQUE', liste.map((c) =>
-    `${c.type.padEnd(8)} ${c.nom.padEnd(16)} ${String(c.prix).padStart(5)} neurones   ${c.quantite} souvenir(s)   légendaire ${Math.round(c.probas.legendaire * 100)} %`));
+    `${c.type.padEnd(8)} ${c.nom.padEnd(16)} ${String(c.prix).padStart(5)} neurones   ${c.quantite} souvenir(s)   légendaire ${Math.round(c.probas.legendaire * 100)} %`), st);
 }
 
 export function caisse(r: ResultatCaisse, base: string, st: Style): string {
   const s = r.souvenir;
   const e = r.etat;
+  const etincelles = s.rarete === 'legendaire' && st.ansi ? [peindre256(st, COULEUR_RARETE.legendaire, '✦ ✧ '.repeat(19).trimEnd())] : [];
   return cadre(`CAISSE ${r.caisse.toUpperCase()}`, [
     `... ${r.defilement.slice(-4).join(' ... ')} ...`, '',
-    ...s.ascii.split('\n'),
+    ...etincelles, ...s.ascii.split('\n'), ...etincelles,
     rarete(st, s.rarete, `>> ${s.titre} (${s.annee}) — ${s.rarete.toUpperCase()}, ${s.valeur} neurones`),
     `${s.reel ? '[FAIT RÉEL] ' : '[FICTION] '}${s.description}`,
     ...(s.anecdote ? [`${s.reel ? 'Le saviez-vous ?' : 'Le vrai du faux :'} ${s.anecdote}`] : []),
@@ -113,7 +126,7 @@ export function caisse(r: ResultatCaisse, base: string, st: Style): string {
     ...croupier(r.croupier, st), '',
     `Neurones : ${e.neurones}   Musée : ${barre(e.progression.obtenus, e.progression.total, 20)}`,
     suite(e, base),
-  ]);
+  ], st, { rarete: s.rarete });
 }
 
 export const ligneMise = (r: ResultatJeu) =>
@@ -140,10 +153,10 @@ export function jeu(r: ResultatJeu, base: string, st: Style): string {
     ...croupier(r.croupier, st), '',
     `Neurones : ${e.neurones}   Musée : ${barre(e.progression.obtenus, e.progression.total, 20)}`,
     suite(e, base),
-  ]);
+  ], st);
 }
 
-export function verite(v: Verite, _st: Style): string {
+export function verite(v: Verite, st: Style): string {
   const pct = (x: number) => `${Math.round(x * 1000) / 10} %`.padStart(7);
   return cadre('ÉCRAN DE VÉRITÉ', [
     'Ce que le casino ne te disait pas.', '',
@@ -157,7 +170,7 @@ export function verite(v: Verite, _st: Style): string {
     'Plus tu joues longtemps, plus tu es sûr de perdre : la maison gagne toujours.',
     '', 'LES TRUCAGES DE LA MISE EN SCÈNE', ...v.trucages.flatMap((t) => [`- ${t}`]),
     '', `Besoin d'en parler ? ${v.aide}`,
-  ]);
+  ], st);
 }
 
 export function fin(r: ResultatFin, st: Style): string {
@@ -168,10 +181,10 @@ export function fin(r: ResultatFin, st: Style): string {
     `Souvenirs : ${b.souvenirs}/${b.totalSouvenirs}   Neurones restants : ${b.soldeFinal}`,
     `Souvenirs misés : ${b.souvenirsMises}   perdus : ${b.souvenirsPerdus}   Acharnement : ${b.acharnement}`,
     '', "BILAN DE L'ANALYSTE", r.bilan.analyse.texte,
-  ]) + verite(r.verite, st);
+  ], st) + verite(r.verite, st);
 }
 
-export function casse(t: TirCasse, catalogue: readonly Souvenir[], base: string, _st: Style): string {
+export function casse(t: TirCasse, catalogue: readonly Souvenir[], base: string, st: Style): string {
   const tombes = t.cassees.slice(0, 6).map((i) => catalogue[i % catalogue.length]?.titre).filter(Boolean) as string[];
   return cadre('CASSE-MÉMOIRE (1 tir)', [
     `Angle ${t.angle}°  Force ${t.force}/10`, '',
@@ -181,9 +194,9 @@ export function casse(t: TirCasse, catalogue: readonly Souvenir[], base: string,
     ...tombes.map((x) => `  * ${x.slice(0, 70)}`),
     "(clin d'œil au musée : sans effet sur ta partie)",
     `Rejouer : curl -sL "${base}/casse-briques?angle=70&force=8"`,
-  ]);
+  ], st);
 }
 
 export function erreur(message: string, st: Style): string {
-  return cadre('OUPS', [peindre(st, 'rouge', message)]);
+  return cadre('OUPS', [peindre(st, 'rouge', message)], st);
 }
