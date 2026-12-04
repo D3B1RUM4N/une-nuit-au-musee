@@ -8,7 +8,7 @@ import { choisir, tirerPondere, type Rng } from './rng.ts';
 
 export type TypeEvenement =
   | 'caisse' | 'caisse_rare' | 'doublon' | 'gain' | 'gros_gain' | 'perte' | 'presque'
-  | 'souvenir_perdu' | 'faillite' | 'victoire' | 'defaite' | 'abandon'
+  | 'souvenir_perdu' | 'souvenir_detruit' | 'faillite' | 'victoire' | 'defaite' | 'abandon'
   | 'serie_pertes' | 'serie_gains' | 'acharnement';
 
 export interface Evenement {
@@ -59,6 +59,7 @@ interface Telemetrie {
   acharnement: number;
   souvenirsMises: number;
   souvenirsPerdus: number;
+  souvenirsDetruits: number;
   faillites: number;
   dernierPari: { total: number; gagne: boolean; acharnement?: boolean } | null;
   historique: Coup[];
@@ -107,7 +108,7 @@ export class Partie {
   private doublonsDAffilee = 0;
   private telemetrie: Telemetrie = {
     paris: 0, caisses: 0, neuronesMises: 0, neuronesDepensesCaisses: 0, gainsTotaux: 0, ratiosRisque: [],
-    acharnement: 0, souvenirsMises: 0, souvenirsPerdus: 0, faillites: 0, dernierPari: null, historique: [],
+    acharnement: 0, souvenirsMises: 0, souvenirsPerdus: 0, souvenirsDetruits: 0, faillites: 0, dernierPari: null, historique: [],
   };
   private readonly catalogue: readonly Souvenir[];
   private readonly config: ConfigEconomie;
@@ -182,6 +183,23 @@ export class Partie {
     if (serie.longueur >= this.config.serieMin) {
       evenements.push({ type: issue === 'gain' ? 'serie_gains' : 'serie_pertes', longueur: serie.longueur });
     }
+  }
+
+  // ---------- Casse-mémoire ----------
+
+  /**
+   * Le joueur casse un de ses souvenirs au casse-mémoire : il quitte le musée pour
+   * de bon, contre une part de sa valeur en neurones (revendre sa mémoire pour jouer).
+   */
+  detruire(id: string): { souvenir: Souvenir; gain: number; evenements: Evenement[] } {
+    this.verifierEnCours();
+    const souvenir = this.souvenir(id);
+    if (!this.musee.has(id)) throw new ErreurJeu(`Le souvenir « ${souvenir.titre} » n'est pas dans ton musée.`);
+    this.musee.delete(id);
+    const gain = Math.floor(souvenir.valeur * this.config.rachatDestruction);
+    this.neurones += gain;
+    this.telemetrie.souvenirsDetruits++;
+    return { souvenir, gain, evenements: [{ type: 'souvenir_detruit', souvenir: id, gain }] };
   }
 
   // ---------- Caisses ----------
@@ -349,7 +367,7 @@ export class Partie {
       paris: t.paris, caisses: t.caisses, neuronesMises: t.neuronesMises,
       neuronesDepensesCaisses: t.neuronesDepensesCaisses, gainsTotaux: t.gainsTotaux,
       tauxPriseDeRisque: Math.round(moyenne * 100), acharnement: t.acharnement,
-      souvenirsMises: t.souvenirsMises, souvenirsPerdus: t.souvenirsPerdus, faillites: t.faillites,
+      souvenirsMises: t.souvenirsMises, souvenirsPerdus: t.souvenirsPerdus, souvenirsDetruits: t.souvenirsDetruits, faillites: t.faillites,
       soldeFinal: this.neurones, souvenirs: this.musee.size, totalSouvenirs: this.catalogue.length,
       abandonVolontaire: this.fin === 'abandon',
     };

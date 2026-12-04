@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { CorpsCaisse, CorpsCasse, CorpsJeu, CorpsNouvelle, IdSouvenir, PARIS, ParamsCaisse, ParamsJeu, ParamsPartie, RARETES, TYPES_CAISSE, TYPES_PARI, type InfoCaisse } from '@musee/shared';
+import { CorpsCaisse, CorpsCasse, CorpsJeu, CorpsNouvelle, IdSouvenir, PARIS, ParamsCaisse, ParamsDestruction, ParamsJeu, ParamsPartie, RARETES, TYPES_CAISSE, TYPES_PARI, type InfoCaisse } from '@musee/shared';
 import type { Conteneur } from '../../application/conteneur.ts';
 import { tirer } from '../../domain/casse.ts';
 import { ErreurJeu } from '../../domain/erreurs.ts';
@@ -82,6 +82,13 @@ export async function routesJeu(app: FastifyInstance, c: Conteneur): Promise<voi
     const liste = c.consulterClassement.executer(10);
     return repondre(req, reply, liste, () => texte.classement(liste, baseUrl(req), styleDe(req)));
   });
+
+  // Casse-mémoire : casser un souvenir de son musée (il est revendu à moitié prix).
+  app.route({ method: [...deux], url: '/p/:id/detruire/:souvenir', handler: async (req, reply) => {
+    const { id, souvenir } = ParamsDestruction.parse(req.params);
+    const r = await c.detruire.executer(id, souvenir);
+    return repondre(req, reply, r, () => texte.destruction(r, baseUrl(req), styleDe(req)));
+  } });
 
   app.get('/roulette', (req, reply) =>
     repondre(req, reply, { paris: TYPES_PARI.map((t) => ({ type: t, ...PARIS[t] })) }, () => texte.tapisRoulette(baseUrl(req), styleDe(req))));

@@ -333,6 +333,20 @@ body.calme .grille-tapis .case.attente { animation: none; }
 .pari-resume.alerte { color: #ff9a9a; }
 .pari-joue { color: var(--doux); font-size: .8em; }
 
+/* Casse-mémoire intégré : plein écran au-dessus du mur du musée. */
+#casse-memoire { position: fixed; inset: 0; z-index: 55; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .5rem; padding: .6rem;
+  background: radial-gradient(ellipse at top, #3a1219cc 0, #0c0a09f0 65%); }
+#casse-memoire[hidden] { display: none; }
+.casse-tete { display: flex; gap: .7rem; align-items: center; flex-wrap: wrap; justify-content: center; }
+.casse-tete h2 { margin: 0 .4rem 0 0; font: 700 1.5rem var(--titres); color: var(--or-clair); letter-spacing: .08em; }
+.casse-tete > span { padding: .25rem .8rem; border: 1px solid #c9a24b66; border-radius: 2rem; background: #14100ee6; }
+.casse-tete b { color: var(--or-clair); }
+#cm-jeu { width: min(96vw, calc((100vh - 9rem) * 1.5)); height: auto; border: 8px solid #3a2415; outline: 2px solid var(--or); border-radius: 10px; box-shadow: 0 0 50px #ffc45733; touch-action: none; }
+.casse-aide { margin: 0; font-size: .8rem; color: var(--doux); }
+.casse-appel { margin: .5rem 0; padding: .6rem; border: 1px dashed #c4455a88; border-radius: 8px; background: #2a10141a; }
+.casse-appel button { width: 100%; margin-bottom: .3rem; }
+.casse-appel small { display: block; font-size: .78rem; color: var(--doux); }
+
 /* Comptoir : trois coffrets, du plus modeste au plus précieux. */
 .coffres { display: flex; flex-direction: column; gap: .55rem; }
 .coffret { display: grid; grid-template-columns: 86px 1fr auto; align-items: center; gap: .6rem; padding: .5rem .7rem; text-align: left;

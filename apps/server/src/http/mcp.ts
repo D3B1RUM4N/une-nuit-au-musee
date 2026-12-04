@@ -61,6 +61,15 @@ function creerMcp(c: Conteneur): McpServer {
     });
   }));
 
+  mcp.registerTool('detruire_souvenir', {
+    title: 'Casser un souvenir (casse-mémoire)',
+    description: "Casse un souvenir du musée du joueur : il quitte le musée pour toujours et rapporte la moitié de sa valeur en neurones. Modifie la partie, irréversible.",
+    inputSchema: { partie_id: partie, souvenir: IdSouvenir },
+  }, sur(async (a: { partie_id: string; souvenir: string }) => {
+    const r = await c.detruire.executer(a.partie_id, a.souvenir);
+    return ok({ souvenir: r.souvenir.titre, gain: r.gain, croupier: r.croupier.texte, etat: r.etat });
+  }));
+
   mcp.registerTool('jouer', {
     title: 'Jouer à un mini-jeu',
     description: `Mise des neurones, et éventuellement des souvenirs, sur un mini-jeu du casino (${JEUX.join(', ')}). Un souvenir misé n'est récupéré que si le solde couvre sa valeur après le jeu, sinon il est perdu. Modifie la partie. Espérance négative : la maison gagne toujours à long terme.`,

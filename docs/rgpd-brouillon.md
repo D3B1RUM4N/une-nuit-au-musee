@@ -46,6 +46,7 @@ dans `apps/client/src/mesure.ts` :
 | `caisse-ouverte` | type de caisse, nombre de nouveaux souvenirs |
 | `pari` | jeu, résultat, nombre de souvenirs misés et perdus |
 | `faillite` | nombre de souvenirs au musée |
+| `souvenir-detruit` | rareté du souvenir cassé au casse-mémoire |
 | `fin-de-partie` | issue, souvenirs, paris, caisses, durée en minutes |
 
 Aucun identifiant de partie, aucun texte saisi. Umami rattache ces événements à la

@@ -12,7 +12,7 @@ import { AnalysteHybride } from '../infrastructure/ia/AnalysteHybride.ts';
 import { ClientClaude } from '../infrastructure/ia/ClientClaude.ts';
 import { CroupierHybride } from '../infrastructure/ia/CroupierHybride.ts';
 import {
-  ConsulterClassement, ConsulterPartie, ConsulterVerite, CreerPartie, Jouer, MemoireCroupier, OuvrirCaisse, RepliqueDifferee, TerminerPartie,
+  ConsulterClassement, ConsulterPartie, ConsulterVerite, CreerPartie, DetruireSouvenir, Jouer, MemoireCroupier, OuvrirCaisse, RepliqueDifferee, TerminerPartie,
 } from './cas-usage.ts';
 import type { Catalogue, Classement, DepotParties } from './ports.ts';
 
@@ -25,6 +25,7 @@ export interface Conteneur {
   consulterPartie: ConsulterPartie;
   ouvrirCaisse: OuvrirCaisse;
   jouer: Jouer;
+  detruire: DetruireSouvenir;
   repliqueDifferee: RepliqueDifferee;
   consulterVerite: ConsulterVerite;
   terminerPartie: TerminerPartie;
@@ -87,6 +88,7 @@ export function creerConteneur(o: OptionsConteneur = {}): Conteneur {
     consulterPartie: new ConsulterPartie(depot),
     ouvrirCaisse: new OuvrirCaisse(depot, croupier, memoire, config, classement),
     jouer: new Jouer(depot, croupier, memoire, config, classement),
+    detruire: new DetruireSouvenir(depot, croupier),
     repliqueDifferee: new RepliqueDifferee(croupier, memoire),
     consulterVerite,
     terminerPartie: new TerminerPartie(depot, analyste, consulterVerite, memoire),
