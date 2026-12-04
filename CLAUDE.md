@@ -67,14 +67,14 @@ l'existant (nouvelle classe + enregistrement dans le registre ou le conteneur).
   valeur fautive (`/p/<id>/caisse/bronz`). Statuts inchangés ; JSON inchangé.
 - Sinon (navigateur) → `/` sert le client 3D.
 
-### Routes (GET ou POST, paramètres en query ou corps JSON)
+### Routes (GET ou POST, paramètres en query ou corps JSON ou `curl -d` form-urlencoded)
 
 | Route | Effet |
 | --- | --- |
 | `/` | accueil (client 3D ou aide texte) |
 | `/nouvelle?nom=` | crée une partie, renvoie son id (`nom` facultatif : pseudonyme du Hall of Fame) |
 | `/p/:id` | état : solde, musée, fin éventuelle |
-| `/?partie=:id` | navigateur : ouvre le client 3D sur la partie jouée au terminal (lien affiché par curl) |
+| `/p/:id` (navigateur) | même adresse qu'au terminal : le client 3D reprend la partie ; la pastille `>_ id` du HUD copie la commande curl (`/?partie=:id` aussi accepté) |
 | `/p/:id/caisses` | catalogue des caisses |
 | `/p/:id/caisse/:type` | ouvre une caisse (alias `/p/:id/caisses/:type`) |
 | `/p/:id/jouer/:jeu?mise=&souvenirs=a,b&...` | mini-jeu (roulette, machine, roue, grattage) |

@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest, type FastifyServerOptions } from 'fastify';
 import fastifyCompress from '@fastify/compress';
+import fastifyFormbody from '@fastify/formbody';
 import fastifyStatic from '@fastify/static';
 import { JEUX, TYPES_CAISSE } from '@musee/shared';
 import { ZodError } from 'zod';
@@ -68,6 +69,8 @@ export async function construireApp(c: Conteneur, o: OptionsApp): Promise<Fastif
   });
   // Compression (Three.js pèse lourd sans elle).
   await app.register(fastifyCompress);
+  // `curl -d "mise=50"` envoie du form-urlencoded : même effet que le JSON.
+  await app.register(fastifyFormbody);
 
   // Motifs de routes connus (hook posé avant les routes) pour suggérer une correction.
   // Les routes de fichiers du client (fastify-static) sont exclues : collecte coupée pendant leur enregistrement.
@@ -125,6 +128,13 @@ export async function construireApp(c: Conteneur, o: OptionsApp): Promise<Fastif
     if (!existsSync(chemin)) return null;
     return readFileSync(chemin, 'utf8').replace('<!-- UMAMI -->', scriptUmami());
   };
+
+  // `/p/<id>` dans un navigateur : le client 3D reprend la partie (même adresse que pour curl).
+  app.addHook('onRequest', async (req, reply) => {
+    if (req.method !== 'GET' || format(req) !== 'html' || !/^\/p\/[\w-]{1,64}\/?(\?.*)?$/.test(req.url)) return;
+    const html = page('index.html');
+    if (html) return reply.type('text/html; charset=utf-8').send(html);
+  });
 
   collecte = false;
   if (existsSync(o.dossierClient)) {
