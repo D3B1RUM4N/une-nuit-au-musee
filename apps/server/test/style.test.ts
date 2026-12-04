@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BRUT, COULEUR, largeur, optionsRendu, peindre, rarete } from '../src/http/rendus/style.ts';
+import { BRUT, COULEUR, degrade, largeur, optionsRendu, peindre, peindre256, rarete } from '../src/http/rendus/style.ts';
 
 describe('style', () => {
   it('peindre sans ansi renvoie le texte', () => {
@@ -15,7 +15,14 @@ describe('style', () => {
   });
   it('rarete colore selon la rareté', () => {
     expect(rarete(BRUT, 'rare', 'x')).toBe('x');
-    expect(rarete(COULEUR, 'legendaire', 'x')).toContain('38;5;220');
+    for (const [r, c] of [['commun', '244'], ['rare', '39'], ['epique', '135'], ['legendaire', '220']] as const) {
+      expect(rarete(COULEUR, r, 'x')).toContain(`38;5;${c}m`);
+    }
+  });
+  it('largeur ignore les SGR 256 et degrade', () => {
+    expect(largeur(peindre256(COULEUR, 220, 'abc'))).toBe(3);
+    expect(largeur(degrade(COULEUR, 'abcd', [1, 2]))).toBe(4);
+    expect(degrade(BRUT, 'abcd', [1, 2])).toBe('abcd');
   });
   it('optionsRendu', () => {
     expect(optionsRendu({})).toEqual({ ansi: true, anim: true });

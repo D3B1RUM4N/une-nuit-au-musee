@@ -46,7 +46,7 @@ export function imagesJeu(r: ResultatJeu, base: string, st: Style): string[] {
       case 'grattage': return [0, 1, 2].map((l) => `  ${d.grille.slice(l * 3, l * 3 + 3).map((s, c) => (l * 3 + c < i ? s : '?').padEnd(4)).join(' ')}`);
     }
   };
-  const cadre = (i: number) => texte.cadre(r.jeu.toUpperCase(), [texte.ligneMise(r), '', ...detail(i)]);
+  const cadre = (i: number) => texte.cadre(r.jeu.toUpperCase(), [texte.ligneMise(r), '', ...detail(i)], st);
   return [...etapes.map(cadre), texte.jeu(r, base, st)];
 }
 
@@ -55,7 +55,7 @@ export function imagesCaisse(r: ResultatCaisse, base: string, st: Style): string
   const n = r.defilement.length;
   const cadre = (i: number) => {
     const fin = Math.max(1, Math.round((n * (i + 1)) / ETAPES));
-    return texte.cadre(`CAISSE ${r.caisse.toUpperCase()}`, [`... ${r.defilement.slice(Math.max(0, fin - 4), fin).join(' ... ')} ...`]);
+    return texte.cadre(`CAISSE ${r.caisse.toUpperCase()}`, [`... ${r.defilement.slice(Math.max(0, fin - 4), fin).join(' ... ')} ...`], st);
   };
   return [...etapes.map(cadre), texte.caisse(r, base, st)];
 }

@@ -5,12 +5,12 @@ export const BRUT: Style = { ansi: false };
 export const COULEUR: Style = { ansi: true };
 
 const CODES = {
-  gris: '90',
-  bleu: '34',
-  violet: '35',
+  gris: '38;5;244',
+  bleu: '38;5;39',
+  violet: '38;5;135',
   or: '38;5;220',
-  vert: '32',
-  rouge: '31',
+  vert: '38;5;82',
+  rouge: '38;5;196',
   italique: '3',
   gras: '1',
 } as const;
@@ -20,6 +20,17 @@ export type Couleur = keyof typeof CODES;
 export function peindre(st: Style, couleur: Couleur, texte: string): string {
   return st.ansi ? `\x1b[${CODES[couleur]}m${texte}\x1b[0m` : texte;
 }
+
+export const peindre256 = (st: Style, n: number, texte: string): string =>
+  st.ansi ? `\x1b[38;5;${n}m${texte}\x1b[0m` : texte;
+
+/** Une couleur 256 par caractère, en cyclant sur `codes`. */
+export const degrade = (st: Style, texte: string, codes: number[]): string =>
+  st.ansi
+    ? [...texte].map((c, i) => peindre256(st, codes[Math.floor((i * codes.length) / texte.length)] ?? 0, c)).join('')
+    : texte;
+
+export const COULEUR_RARETE: Record<Rarete, number> = { commun: 244, rare: 39, epique: 135, legendaire: 220 };
 
 const PAR_RARETE: Record<Rarete, Couleur> = {
   commun: 'gris',

@@ -54,7 +54,7 @@ describe('HTTP', () => {
     const { id } = (await app.inject({ url: '/nouvelle?format=json' })).json();
     const r = await app.inject({ url: `/p/${id}/jouer/roulette?mise=50&couleur=bleu`, headers: curl });
     expect(r.statusCode).toBe(400);
-    expect(r.body).toMatch(/OUPS/);
+    expect(r.body.replace(/\x1b\[[0-9;]*m/g, '')).toMatch(/OUPS/);
   });
 
   it('404 curl : texte simple, sans animation, avec les en-têtes', async () => {
@@ -75,7 +75,7 @@ describe('HTTP', () => {
 
   it('casse-briques en un coup au terminal', async () => {
     const r = await app.inject({ url: '/casse-briques?angle=70&force=8', headers: curl });
-    expect(r.body).toMatch(/CASSE-MÉMOIRE/);
+    expect(r.body.replace(/\x1b\[[0-9;]*m/g, '')).toMatch(/CASSE-MÉMOIRE/);
     expect(r.body.split('\n').every((l) => largeur(l) <= 80)).toBe(true);
   });
 

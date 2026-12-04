@@ -63,11 +63,12 @@ describe('rendu texte ANSI', () => {
 describe('rendu réel : couleurs équilibrées sur les lignes coupées', () => {
   const st = COULEUR;
   const sain = (s: string) => {
-    for (const l of s.split('\n').filter((x) => x.startsWith('| '))) {
-      expect(largeur(l)).toBeLessThanOrEqual(80);
+    const nu = (x: string) => x.replace(/\x1b\[[0-9;]*m/g, '');
+    for (const l of s.split('\n').filter((x) => nu(x).startsWith('│'))) {
+      expect(largeur(l)).toBe(80);
       const codes = [...l.matchAll(/\x1b\[([0-9;]*)m/g)].map((m) => m[1]);
       if (codes.length) expect(codes.at(-1)).toBe('0');
-      expect(l.endsWith(' |')).toBe(true);
+      expect(nu(l).endsWith(' │')).toBe(true);
     }
     expect(s).toContain('\x1b[');
   };
