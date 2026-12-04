@@ -54,6 +54,10 @@ l'existant (nouvelle classe + enregistrement dans le registre ou le conteneur).
 
 - `?format=json` ou `Accept: application/json` → JSON.
 - User-Agent `curl` ou `Accept: text/plain` → texte 80 colonnes.
+- Texte : `?ansi=0` coupe les couleurs, `?anim=0` coupe l'animation (images
+  redessinées sur place, budget 2 s par coup, `DUREE_ANIM_MS`). Attention : `couleur`
+  est déjà la couleur de la roulette, d'où `ansi` et non `couleur`. Redirigé ou
+  en tuyau, curl garde les codes : ajouter `?ansi=0&anim=0`.
 - Sinon (navigateur) → `/` sert le client 3D.
 
 ### Routes (GET ou POST, paramètres en query ou corps JSON)

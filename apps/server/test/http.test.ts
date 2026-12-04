@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { creerConteneur } from '../src/application/conteneur.ts';
 import { construireApp } from '../src/http/app.ts';
+import { largeur } from '../src/http/rendus/style.ts';
 
 const app = await construireApp(creerConteneur({ env: {} }), { dossierClient: '/inexistant', dossierImages: '/inexistant' });
 afterAll(() => app.close());
@@ -13,7 +14,7 @@ describe('HTTP', () => {
   it('curl reçoit du texte de 80 colonnes, le client du JSON', async () => {
     const t = await app.inject({ url: '/nouvelle', headers: curl });
     expect(t.headers['content-type']).toMatch(/text\/plain/);
-    expect(t.body.split('\n').every((l) => [...l].length <= 80)).toBe(true);
+    expect(t.body.split('\n').every((l) => largeur(l) <= 80)).toBe(true);
     const j = await app.inject({ url: '/nouvelle?format=json' });
     expect(j.json().id).toMatch(/^[a-f0-9]{6}$/);
   });
@@ -36,7 +37,7 @@ describe('HTTP', () => {
     // Plus la caisse est chère, plus le légendaire est probable.
     expect(caisses[2]!.probas.legendaire).toBeGreaterThan(caisses[0]!.probas.legendaire!);
     const texte = (await app.inject({ url: `/p/${id}/caisses`, headers: curl })).body;
-    expect(texte.split('\n').every((l) => [...l].length <= 80)).toBe(true);
+    expect(texte.split('\n').every((l) => largeur(l) <= 80)).toBe(true);
   });
 
   it('erreurs : 400 pour une entrée invalide, 404 pour une partie inconnue', async () => {
@@ -47,10 +48,26 @@ describe('HTTP', () => {
     expect(r.body).toMatch(/OUPS/);
   });
 
+  it('404 curl : texte simple, sans animation, avec les en-têtes', async () => {
+    const r = await app.inject({ url: '/p/abcdef/jouer/roulette?mise=50&couleur=rouge', headers: curl });
+    expect(r.statusCode).toBe(404);
+    expect(r.body).not.toContain('\x1b[?25l');
+    expect(r.body).not.toMatch(/\x1b\[\d*[AFGH]/);
+    expect(r.headers['referrer-policy']).toBe('no-referrer');
+    expect(r.headers['content-security-policy']).toBeTruthy();
+  });
+
+  it('jeu inconnu : erreur sans code d’animation', async () => {
+    const { id } = (await app.inject({ url: '/nouvelle?format=json' })).json();
+    const r = await app.inject({ url: `/p/${id}/jouer/inconnu?mise=50`, headers: curl });
+    expect(r.statusCode).toBeGreaterThanOrEqual(400);
+    expect(r.body).not.toMatch(/\x1b\[(\?25|\d*[AFGH])/);
+  });
+
   it('casse-briques en un coup au terminal', async () => {
     const r = await app.inject({ url: '/casse-briques?angle=70&force=8', headers: curl });
     expect(r.body).toMatch(/CASSE-MÉMOIRE/);
-    expect(r.body.split('\n').every((l) => [...l].length <= 80)).toBe(true);
+    expect(r.body.split('\n').every((l) => largeur(l) <= 80)).toBe(true);
   });
 
   it('en-têtes de confidentialité', async () => {

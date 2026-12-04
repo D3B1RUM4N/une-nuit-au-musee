@@ -2,7 +2,8 @@ import type { FastifyInstance } from 'fastify';
 import { CorpsCaisse, CorpsCasse, CorpsJeu, ParamsCaisse, ParamsJeu, ParamsPartie, RARETES, TYPES_CAISSE, type InfoCaisse } from '@musee/shared';
 import type { Conteneur } from '../../application/conteneur.ts';
 import { tirer } from '../../domain/casse.ts';
-import { baseUrl, entree, repondre } from '../negociation.ts';
+import { baseUrl, entree, repondre, styleDe } from '../negociation.ts';
+import { imagesCaisse, imagesJeu } from '../rendus/animation.ts';
 import * as texte from '../rendus/texte.ts';
 
 /** Routes du jeu. GET (curl) ou POST (client 3D), mêmes cas d'usage, deux rendus. */
@@ -13,13 +14,13 @@ export async function routesJeu(app: FastifyInstance, c: Conteneur): Promise<voi
   app.route({ method: [...deux], url: '/nouvelle', handler: (req, reply) => {
     const e = c.creerPartie.executer();
     const croupier = { type: 'bienvenue', texte: "Bienvenue au casino du musée. Ta première caisse t'attend.", source: 'ecrite' as const };
-    return repondre(req, reply, { ...e, croupier }, () => texte.etat(e, souvenirs(), baseUrl(req), croupier));
+    return repondre(req, reply, { ...e, croupier }, () => texte.etat(e, souvenirs(), baseUrl(req), croupier, styleDe(req)));
   } });
 
   app.get('/p/:id', (req, reply) => {
     const { id } = ParamsPartie.parse(req.params);
     const e = c.consulterPartie.executer(id);
-    return repondre(req, reply, e, () => texte.etat(e, souvenirs(), baseUrl(req)));
+    return repondre(req, reply, e, () => texte.etat(e, souvenirs(), baseUrl(req), null, styleDe(req)));
   });
 
   app.get('/p/:id/caisses', (req, reply) => {
@@ -30,21 +31,21 @@ export async function routesJeu(app: FastifyInstance, c: Conteneur): Promise<voi
       const probas = Object.fromEntries(RARETES.map((r) => [r, k.poids[r] / total])) as InfoCaisse['probas'];
       return { type, nom: k.nom, prix: k.prix, quantite: k.quantite, probas };
     });
-    return repondre(req, reply, liste, () => texte.caisses(liste));
+    return repondre(req, reply, liste, () => texte.caisses(liste, styleDe(req)));
   });
 
   app.route({ method: [...deux], url: '/p/:id/caisse/:type', handler: async (req, reply) => {
     const { id, type } = ParamsCaisse.parse(req.params);
     const { ia } = CorpsCaisse.parse(entree(req));
     const r = await c.ouvrirCaisse.executer(id, type, { iaDifferee: ia === 'async' });
-    return repondre(req, reply, r, () => texte.caisse(r));
+    return repondre(req, reply, r, () => texte.caisse(r, baseUrl(req), styleDe(req)), () => imagesCaisse(r, baseUrl(req), styleDe(req)));
   } });
 
   app.route({ method: [...deux], url: '/p/:id/jouer/:jeu', handler: async (req, reply) => {
     const { id, jeu } = ParamsJeu.parse(req.params);
     const { mise, souvenirs: ids, couleur, ia } = CorpsJeu.parse(entree(req));
     const r = await c.jouer.executer(id, jeu, { mise, souvenirs: ids, couleur }, { iaDifferee: ia === 'async' });
-    return repondre(req, reply, r, () => texte.jeu(r));
+    return repondre(req, reply, r, () => texte.jeu(r, baseUrl(req), styleDe(req)), () => imagesJeu(r, baseUrl(req), styleDe(req)));
   } });
 
   app.get('/p/:id/croupier', async (req, reply) => {
@@ -56,18 +57,18 @@ export async function routesJeu(app: FastifyInstance, c: Conteneur): Promise<voi
   app.route({ method: [...deux], url: '/p/:id/arreter', handler: async (req, reply) => {
     const { id } = ParamsPartie.parse(req.params);
     const r = await c.terminerPartie.arreter(id);
-    return repondre(req, reply, r, () => texte.fin(r));
+    return repondre(req, reply, r, () => texte.fin(r, styleDe(req)));
   } });
 
   app.get('/p/:id/fin', async (req, reply) => {
     const { id } = ParamsPartie.parse(req.params);
     const r = await c.terminerPartie.bilan(id);
-    return repondre(req, reply, r, () => texte.fin(r));
+    return repondre(req, reply, r, () => texte.fin(r, styleDe(req)));
   });
 
   app.get('/verite', (req, reply) => {
     const v = c.consulterVerite.executer();
-    return repondre(req, reply, v, () => texte.verite(v));
+    return repondre(req, reply, v, () => texte.verite(v, styleDe(req)));
   });
 
   app.get('/souvenirs', (req, reply) =>
@@ -76,6 +77,6 @@ export async function routesJeu(app: FastifyInstance, c: Conteneur): Promise<voi
   app.get('/casse-briques', (req, reply) => {
     const { angle, force } = CorpsCasse.parse(req.query);
     const t = tirer(angle, force);
-    return repondre(req, reply, { angle, force, cassees: t.cassees }, () => texte.casse(t, souvenirs(), baseUrl(req)));
+    return repondre(req, reply, { angle, force, cassees: t.cassees }, () => texte.casse(t, souvenirs(), baseUrl(req), styleDe(req)));
   });
 }

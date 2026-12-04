@@ -1,0 +1,61 @@
+import type { Writable } from 'node:stream';
+import type { ResultatCaisse, ResultatJeu } from '@musee/shared';
+import type { Style } from './style.ts';
+import * as texte from './texte.ts';
+
+export const DUREE_ANIM_MS = 2000;
+
+const lignes = (image: string) => image.split('\n').length - 1;
+
+/** Écrit les images l'une après l'autre en redessinant sur place (images terminées par \n). */
+export async function diffuser(sortie: Writable, images: string[], dureeMs = DUREE_ANIM_MS): Promise<void> {
+  const fermee = () => sortie.destroyed || sortie.writableEnded;
+  for (const [i, image] of images.entries()) {
+    if (i > 0) {
+      await new Promise((r) => setTimeout(r, dureeMs / images.length));
+      if (fermee()) return;
+      sortie.write(`\x1b[${lignes(images[i - 1]!)}A\x1b[J`);
+    }
+    if (fermee()) return;
+    sortie.write(image);
+  }
+}
+
+const ETAPES = 9;
+// Symboles réels de la machine (domain/minijeux/MachineASous.ts), recopiés pour ne pas toucher au domaine.
+const SYMBOLES = ['NEURONE', 'CERISE', 'ETOILE', 'CLOCHE', '7'];
+const etapes = Array.from({ length: ETAPES }, (_, i) => i);
+
+type Details = { numero: number; rouleaux: string[]; segments: number[]; index: number; grille: string[] };
+
+/** Images d'un coup : le cadre complet dont seul le bloc de détails bouge ; la dernière est le rendu final. */
+export function imagesJeu(r: ResultatJeu, base: string, st: Style): string[] {
+  const d = r.details as Details;
+  // Déterministe : le ralentissement part de la valeur finale (écarts 64, 49... 0).
+  // Un rouleau qui tourne ne montre jamais son symbole final : il ne peut se figer que sur lui.
+  const tourne = (final: string, j: number, i: number) => {
+    const autres = SYMBOLES.filter((x) => x !== final);
+    return autres[(i + 2 * j) % autres.length]!;
+  };
+  const recule = (i: number) => (ETAPES - 1 - i) ** 2;
+  const detail = (i: number): string[] => {
+    switch (r.jeu) {
+      case 'roulette': return [`La bille roule... ${(d.numero + recule(i)) % 37}`];
+      case 'machine': return [`  [ ${d.rouleaux.map((s, j) => (i >= 3 + 2 * j ? s : tourne(d.rouleaux[j]!, j, i)).padEnd(7)).join(' | ')} ]`];
+      case 'roue': return [`La roue tourne... x${d.segments[(d.index + recule(i)) % d.segments.length]}`];
+      case 'grattage': return [0, 1, 2].map((l) => `  ${d.grille.slice(l * 3, l * 3 + 3).map((s, c) => (l * 3 + c < i ? s : '?').padEnd(4)).join(' ')}`);
+    }
+  };
+  const cadre = (i: number) => texte.cadre(r.jeu.toUpperCase(), [texte.ligneMise(r), '', ...detail(i)]);
+  return [...etapes.map(cadre), texte.jeu(r, base, st)];
+}
+
+/** Images d'une caisse : les souvenirs défilent, puis le contenu est révélé. */
+export function imagesCaisse(r: ResultatCaisse, base: string, st: Style): string[] {
+  const n = r.defilement.length;
+  const cadre = (i: number) => {
+    const fin = Math.max(1, Math.round((n * (i + 1)) / ETAPES));
+    return texte.cadre(`CAISSE ${r.caisse.toUpperCase()}`, [`... ${r.defilement.slice(Math.max(0, fin - 4), fin).join(' ... ')} ...`]);
+  };
+  return [...etapes.map(cadre), texte.caisse(r, base, st)];
+}

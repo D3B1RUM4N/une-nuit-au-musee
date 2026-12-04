@@ -1,0 +1,87 @@
+import { readFileSync } from 'node:fs';
+import { afterAll, describe, expect, it } from 'vitest';
+import { creerConteneur } from '../src/application/conteneur.ts';
+import { construireApp } from '../src/http/app.ts';
+import { caisse, couper, erreur, jeu } from '../src/http/rendus/texte.ts';
+import { COULEUR, largeur } from '../src/http/rendus/style.ts';
+
+const app = await construireApp(creerConteneur({ env: {} }), { dossierClient: '/inexistant', dossierImages: '/inexistant' });
+afterAll(() => app.close());
+const h = { 'user-agent': 'curl/8', host: 'localhost:3000' };
+const get = async (url: string) => (await app.inject({ url, headers: h })).body;
+const nouvelle = async () => (await app.inject({ url: '/nouvelle?format=json' })).json().id as string;
+const ref = (f: string) => readFileSync(new URL(`./ref/${f}`, import.meta.url), 'utf8');
+
+describe('rendu texte ANSI', () => {
+  it('ansi=0 : aucun code d’échappement, rendus identiques aux références', async () => {
+    const id = await nouvelle();
+    for (const u of [`/p/${id}`, `/p/${id}/caisses`, `/p/${id}/caisse/or`, `/p/${id}/jouer/roue?mise=20`, '/verite', '/casse-briques?angle=70&force=8', `/p/${id}/jouer/roulette?mise=50&couleur=bleu`]) {
+      expect(await get(`${u}${u.includes('?') ? '&' : '?'}ansi=0&anim=0`)).not.toContain('\x1b');
+    }
+    expect(await get('/?ansi=0')).toBe(ref('accueil.txt'));
+    expect(await get('/verite?ansi=0')).toBe(ref('verite.txt'));
+    expect(await get('/casse-briques?angle=70&force=8&ansi=0')).toBe(ref('casse.txt'));
+  });
+
+  it('défaut : couleurs, et 80 colonnes visibles', async () => {
+    const id = await nouvelle();
+    const b = await get(`/p/${id}/caisse/bronze?anim=0`);
+    expect(b).toContain('\x1b[');
+    expect(b.split('\n').every((l) => largeur(l) <= 80)).toBe(true);
+  });
+
+  it('l’aide rappelle ansi=0&anim=0 pour fichiers et tuyaux', async () => {
+    const t = await get('/nouvelle');
+    expect(t).toContain('anim=0');
+    expect(t.split('\n').every((l) => largeur(l) <= 80)).toBe(true);
+  });
+
+  it('l’accueil rappelle aussi anim=0, sauf avec ansi=0', async () => {
+    const t = await get('/');
+    expect(t).toContain('anim=0');
+    expect(await get('/?ansi=0&anim=0')).not.toContain('anim=0');
+    expect(await get('/nouvelle?ansi=0&anim=0')).not.toContain('anim=0');
+    expect(t.split('\n').every((l) => largeur(l) <= 80)).toBe(true);
+  });
+
+  it('une réplique de 300 caractères reste dans 80 colonnes', () => {
+    const l = couper(`\x1b[3m${'mot '.repeat(75)}\x1b[0m`);
+    expect(l.length).toBeGreaterThan(1);
+    expect(l.every((x) => largeur(x) <= 78)).toBe(true);
+  });
+
+  it('la ligne de suite donne l’URL complète', async () => {
+    const id = await nouvelle();
+    const c = await get(`/p/${id}/caisse/bronze?ansi=0&anim=0`);
+    expect(c).toContain(`Suite : curl -sL "http://localhost:3000/p/${id}"`);
+    const j = await get(`/p/${id}/jouer/roue?mise=20&ansi=0&anim=0`);
+    expect(j).toContain(`Suite : curl -sL "http://localhost:3000/p/${id}"`);
+    expect(j).not.toContain('$P');
+  });
+});
+
+describe('rendu réel : couleurs équilibrées sur les lignes coupées', () => {
+  const st = COULEUR;
+  const sain = (s: string) => {
+    for (const l of s.split('\n').filter((x) => x.startsWith('| '))) {
+      expect(largeur(l)).toBeLessThanOrEqual(80);
+      const codes = [...l.matchAll(/\x1b\[([0-9;]*)m/g)].map((m) => m[1]);
+      if (codes.length) expect(codes.at(-1)).toBe('0');
+      expect(l.endsWith(' |')).toBe(true);
+    }
+    expect(s).toContain('\x1b[');
+  };
+  const etat = { id: 'abc123', neurones: 1, fin: null, progression: { obtenus: 1, total: 40 } };
+  const souv = { titre: 'T'.repeat(60), annee: 2030, rarete: 'legendaire', valeur: 999, ascii: 'x', description: 'd' };
+  it('erreur longue', () => sain(erreur('mot '.repeat(60), st)));
+  it('caisse à titre long', () => {
+    const t = { doublon: false, souvenir: souv, remboursement: 500 };
+    const r = { caisse: 'or', defilement: ['a'], souvenir: souv, etat, tirages: [t, t], croupier: null } as never;
+    sain(caisse(r, 'http://h', st));
+  });
+  it('jeu à longue liste de souvenirs perdus', () => {
+    const ids = Array.from({ length: 12 }, (_, i) => `souvenir-long-${i}`);
+    const r = { jeu: 'roue', mise: 1, souvenirs: ids, total: 1, details: { segments: [0], index: 0 }, gagne: false, gain: 0, presque: false, recuperes: [], perdus: ids, croupier: null, etat } as never;
+    sain(jeu(r, 'http://h', st));
+  });
+});

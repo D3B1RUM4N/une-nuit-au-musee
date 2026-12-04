@@ -16,6 +16,22 @@
 - Vocabulaire du domaine dans `GLOSSARY.md` (coup, série, gain ≠ victoire).
 - Aucun nouveau service externe.
 
+## Rendu curl : couleurs et animations (branche `dev`)
+
+- Terminal curl en couleurs ANSI (`rendus/style.ts`) et animé : caisses et
+  mini-jeux diffusent des images redessinées sur place (`rendus/animation.ts`,
+  2 s par coup au maximum, `routes/jeu.ts`). Paramètres : `?ansi=0`, `?anim=0`.
+- Test : `pnpm test`, puis `pnpm build && pnpm start` et
+  `apps/server/scripts/partie-curl.sh` (animation active, ~2 s par jeu).
+- Limites : l'animation demande un vrai terminal (vérifiée seulement par
+  les octets reçus). Vers un fichier ou un tuyau, ajouter `?ansi=0&anim=0`.
+- `app.ts` : le hook des en-têtes de sécurité est passé de `onSend` à
+  `onRequest`, car `reply.hijack()` (animation) saute `onSend`.
+- En-tête `x-accel-buffering: no` pour les proxys : après déploiement, vérifier
+  l'animation avec un vrai curl sur le site déployé (ndi26) ; la config du proxy
+  est gérée par un humain.
+- Aucun nouveau service externe.
+
 ## Où on en est : migration TypeScript + Fastify TERMINÉE côté code (branche `dev`)
 
 Workflow et `Dockerfile` adaptés à pnpm par Matthieu ; `dev` fusionnée dans `main`.
