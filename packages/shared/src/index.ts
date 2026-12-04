@@ -46,6 +46,7 @@ export const Souvenir = z.object({
 
 export const ParamsPartie = z.object({ id: IdPartie });
 export const ParamsCaisse = z.object({ id: IdPartie, type: TypeCaisse });
+export const ParamsDestruction = z.object({ id: IdPartie, souvenir: IdSouvenir });
 export const ParamsJeu = z.object({ id: IdPartie, jeu: NomJeu });
 
 const listeSouvenirs = z
@@ -111,6 +112,14 @@ export const ResultatCaisse = z.object({
   croupier: Replique,
 });
 
+/** Un souvenir cassé au casse-mémoire : il quitte le musée contre une part de sa valeur. */
+export const ResultatDestruction = z.object({
+  souvenir: Souvenir,
+  gain: z.number(),
+  etat: EtatPartie,
+  croupier: Replique,
+});
+
 export const ResultatJeu = z.object({
   jeu: NomJeu,
   mise: z.number(),
@@ -140,6 +149,8 @@ export const ResumePartie = z.object({
   acharnement: z.number(),
   souvenirsMises: z.number(),
   souvenirsPerdus: z.number(),
+  /** Souvenirs cassés au casse-mémoire, revendus à moitié prix. */
+  souvenirsDetruits: z.number().default(0),
   faillites: z.number(),
   soldeFinal: z.number(),
   souvenirs: z.number(),
@@ -187,6 +198,7 @@ export type InfoCaisse = z.infer<typeof InfoCaisse>;
 export type Tirage = z.infer<typeof Tirage>;
 export type ResultatCaisse = z.infer<typeof ResultatCaisse>;
 export type ResultatJeu = z.infer<typeof ResultatJeu>;
+export type ResultatDestruction = z.infer<typeof ResultatDestruction>;
 export type ResumePartie = z.infer<typeof ResumePartie>;
 export type Verite = z.infer<typeof Verite>;
 export type Bilan = z.infer<typeof Bilan>;

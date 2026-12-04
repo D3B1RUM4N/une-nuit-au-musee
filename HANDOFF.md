@@ -207,6 +207,10 @@ monorepo pnpm (apps/server, apps/client, packages/shared).
 - Roulette : tous les paris du casino (`packages/shared/src/roulette.ts`, tapis
   `apps/client/src/ui/tapis.ts`, `GET /roulette`). Pas de « la partage » ni « en
   prison » sur le zéro (règles françaises) : le zéro fait perdre les chances simples.
+- Casse-mémoire dans le jeu (`ui/casseMemoire.ts`, bouton dans « Mon musée », borne
+  d'arcade) : briques = souvenirs possédés, `POST /p/:id/detruire/:souvenir` à chaque
+  brique (le serveur fait foi), rachat `rachatDestruction` = 50 %. Réplique écrite
+  seulement (pas d'IA par brique). L'ancienne page `/casse-briques` reste, sans effet.
 - Commits sans aucune mention de Claude.
 
 ## Services externes (registre RGPD)

@@ -274,7 +274,7 @@ Site en ligne : https://ndi26.cnampagnon.fr. Chaque fusion dans `main` est dépl
 | Défi | État | Reste à faire |
 | --- | --- | --- |
 | CGI : All in sur l'UX | Fait | Démo en ligne disponible |
-| Capgemini : Casse-site | Fait | « Casse-mémoire » : les briques libèrent des souvenirs à rattraper. Page `/casse-briques` et tir en un coup au terminal |
+| Capgemini : Casse-site | Fait | « Casse-mémoire » dans « Mon musée » : les briques sont les souvenirs du joueur, chaque brique cassée est détruite pour de bon et rachetée à moitié prix (revendre sa mémoire pour jouer). Page `/casse-briques` (sans effet) et tir en un coup au terminal conservés |
 | Othila : curl-moi ça | Fait | Partie complète au terminal (`apps/server/scripts/partie-curl.sh`) |
 | Cyberg : IA qu'à demander | Fait | Serveur MCP sur `/mcp`, avec les tools de la V4 et un README |
 | Conforme by design | Presque | Compléter les `[À COMPLÉTER]` des mentions légales, puis écrire le PDF de 4 pages (brouillon : `docs/rgpd-brouillon.md`) |

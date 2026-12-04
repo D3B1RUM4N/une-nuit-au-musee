@@ -78,6 +78,7 @@ l'existant (nouvelle classe + enregistrement dans le registre ou le conteneur).
 | `/p/:id/caisse/:type` | ouvre une caisse (alias `/p/:id/caisses/:type`) |
 | `/p/:id/jouer/:jeu?mise=&souvenirs=a,b&...` | mini-jeu (roulette, machine, roue, grattage) |
 | `/roulette` | tapis et paris de la roulette (`pari=plein&numeros=17`, `pari=douzaine&numeros=2`…) |
+| `/p/:id/detruire/:souvenir` | casse-mémoire : casse un souvenir du musée, racheté à `rachatDestruction` (50 %) |
 | `/p/:id/arreter` | abandon volontaire |
 | `/p/:id/fin` | bilan + écran de vérité |
 | `/verite` | probabilités et espérances réelles |
@@ -103,7 +104,9 @@ l'existant (nouvelle classe + enregistrement dans le registre ou le conteneur).
   neurones (valeur) et le gain se calcule sur la mise totale. À la fin du jeu,
   pour chaque souvenir misé : si le solde couvre sa valeur, elle est déduite et
   le souvenir revient au musée ; sinon le souvenir est perdu.
-- Sous la mise minimale, miser des souvenirs est le seul moyen de continuer.
+- Sous la mise minimale, miser des souvenirs (ou les casser au casse-mémoire) est le seul moyen de continuer.
+- Casse-mémoire (« Mon musée » et borne d'arcade) : les briques sont les souvenirs
+  du joueur ; une brique cassée est détruite côté serveur et rachetée à 50 % de sa valeur.
 - Fins : victoire (musée complet), défaite (solde < mise min ET musée vide),
   abandon (bouton « Arrêter et partir », meilleure issue du diagnostic).
 - Écran de vérité : vraies probabilités, espérances, coût moyen de la collection.

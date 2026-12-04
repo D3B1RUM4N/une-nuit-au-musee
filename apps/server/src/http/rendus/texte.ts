@@ -1,6 +1,6 @@
 // Rendu texte pour curl : 80 colonnes max, text/plain. Mêmes données que le JSON.
 import { couleurDe } from '@musee/shared';
-import type { EtatPartie, Rarete, InfoCaisse, Replique, ResultatCaisse, ResultatFin, ResultatJeu, Souvenir, Verite } from '@musee/shared';
+import type { EtatPartie, Rarete, InfoCaisse, Replique, ResultatCaisse, ResultatDestruction, ResultatFin, ResultatJeu, Souvenir, Verite } from '@musee/shared';
 import type { TirCasse } from '../../domain/casse.ts';
 import { roueCentree } from './roulette.ts';
 import { COULEUR_RARETE, degrade, largeur, peindre, peindre256, rarete, type Style } from './style.ts';
@@ -71,6 +71,7 @@ function aide(base: string, id: string, st: Style): string[] {
     `  curl -sL "${base}/roulette"            tous les paris et le tapis`,
     '  curl -sL "$P/jouer/machine?mise=50"            aussi : roue, grattage',
     '  curl -sL "$P/jouer/roue?souvenirs=ID1,ID2"     miser des souvenirs',
+    '  curl -sL "$P/detruire/ID"                     casser un souvenir (½ valeur)',
     '  curl -sL "$P/arreter"                          arrêter et partir',
     ...(st.ansi ? ['  Vers un fichier ou un tuyau : ajoute ?ansi=0&anim=0 à l\'URL.'] : []),
   ];
@@ -110,6 +111,18 @@ export function etat(e: EtatPartie, catalogue: readonly Souvenir[], base: string
 export function caisses(liste: InfoCaisse[], st: Style): string {
   return cadre('BOUTIQUE', liste.map((c) =>
     `${c.type.padEnd(8)} ${c.nom.padEnd(16)} ${String(c.prix).padStart(5)} neurones   ${c.quantite} souvenir(s)   légendaire ${Math.round(c.probas.legendaire * 100)} %`), st);
+}
+
+/** Casse-mémoire : un souvenir cassé et revendu. */
+export function destruction(r: ResultatDestruction, base: string, st: Style): string {
+  const e = r.etat;
+  return cadre('CASSE-MÉMOIRE', [
+    rarete(st, r.souvenir.rarete, `CRAC ! « ${r.souvenir.titre} » quitte ton musée pour toujours.`),
+    `Revendu ${r.gain} neurones (la moitié de sa valeur, ${r.souvenir.valeur}).`,
+    ...croupier(r.croupier, st), '',
+    `Neurones : ${e.neurones}   Musée : ${barre(e.progression.obtenus, e.progression.total, 20)}`,
+    suite(e, base),
+  ], st);
 }
 
 /** Le tapis et les paris de la roulette, pour jouer au terminal. */
