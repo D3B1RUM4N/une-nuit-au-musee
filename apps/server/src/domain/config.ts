@@ -18,6 +18,8 @@ export interface ConfigEconomie {
   plafondRemboursement: number;
   /** Après ce nombre de doublons d'affilée, la caisse suivante donne un souvenir manquant. */
   garantieAntiDoublons: number;
+  /** Casse-mémoire : part de sa valeur rendue en neurones pour un souvenir cassé. */
+  rachatDestruction: number;
   dureePartieMaxMs: number;
   /** Nombre de coups de même issue d'affilée à partir duquel le croupier parle de série. */
   serieMin: number;
@@ -34,6 +36,7 @@ export const CONFIG: ConfigEconomie = {
   remboursementDoublon: 0.5,
   plafondRemboursement: 0.5,
   garantieAntiDoublons: 1,
+  rachatDestruction: 0.5,
   dureePartieMaxMs: 2 * 60 * 60 * 1000,
   serieMin: 3,
   paliersSerieIA: [3, 6],

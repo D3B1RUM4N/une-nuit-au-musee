@@ -1,13 +1,14 @@
 // Événements de jeu envoyés à l'instance Umami de l'équipe (sans cookie).
 // Jamais d'identifiant de partie, de texte saisi ni de donnée personnelle.
 // Toute nouveauté ici doit être reportée dans mentions-legales.html et docs/rgpd-brouillon.md.
-import type { Fin, NomJeu, TypeCaisse } from '@musee/shared';
+import type { Fin, NomJeu, TypeCaisse, Rarete } from '@musee/shared';
 
 interface Evenements {
   'partie-commencee': Record<string, never>;
   'caisse-ouverte': { type: TypeCaisse; nouveaux: number };
   pari: { jeu: NomJeu; resultat: 'gagne' | 'presque' | 'perdu'; souvenirs_mises: number; souvenirs_perdus: number };
   faillite: { souvenirs: number };
+  'souvenir-detruit': { rarete: Rarete };
   'fin-de-partie': { issue: Fin; souvenirs: number; paris: number; caisses: number; minutes: number };
 }
 

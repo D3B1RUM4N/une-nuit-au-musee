@@ -238,17 +238,20 @@ export function panneauFaillite(p: EtatPartie, actions: { jouer: (jeu: NomJeu) =
   $('#btn-partir').addEventListener('click', actions.partir);
 }
 
-export function panneauMusee(musee: readonly string[], catalogue: readonly Souvenir[]): void {
+export function panneauMusee(musee: readonly string[], catalogue: readonly Souvenir[], casser?: () => void): void {
   const possedes = catalogue.filter((s) => musee.includes(s.id));
   const valeur = possedes.reduce((t, s) => t + s.valeur, 0);
   ouvrirPanneau(`<h2>Mon musée</h2>
     <p class="progression-musee"><b>${possedes.length}</b> / ${catalogue.length} souvenirs · valeur ${valeur} neurones</p>
     <div class="jauge"><span style="width:${(possedes.length / catalogue.length) * 100}%"></span></div>
     <p class="petit">Clique un tableau sur le mur pour le voir de près.</p>
+    ${casser ? `<div class="casse-appel"><button type="button" id="btn-casse" ${possedes.length ? '' : 'disabled'}>🧱 Casse-mémoire</button>
+      <small>${possedes.length ? `Tes souvenirs deviennent des briques. Chaque carte cassée est <b>détruite pour toujours</b> et rachetée à moitié prix (jusqu'à ${Math.floor(valeur / 2)} neurones).` : 'Il te faut des souvenirs à casser.'}</small></div>` : ''}
     ${possedes.length ? `<ul class="liste-musee">${possedes.map((s) => `<li><button data-souvenir="${s.id}" class="discret item-${s.rarete}"><span class="r-${s.rarete}">●</span> ${echapper(s.titre)}</button></li>`).join('')}</ul>` : "<p>Aucun souvenir pour l'instant : le mur attend.</p>"}
     ${boutonFermer}`, true);
   $('#panneau').classList.add('etroit');
   surClic('[data-souvenir]', (b) => panneauSouvenir(b.dataset.souvenir!));
+  if (casser) document.querySelector('#btn-casse')?.addEventListener('click', casser);
 }
 
 // Partage : simples liens, aucun script tiers chargé (RGPD).

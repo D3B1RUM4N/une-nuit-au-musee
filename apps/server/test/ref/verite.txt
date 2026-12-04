@@ -31,6 +31,9 @@
 | - La jauge de mise promet un gain toujours plus gros : c'est vrai pour le    |
 | montant, mais tes chances de gagner restent exactement les mêmes. Miser      |
 | plus, c'est surtout perdre plus vite.                                        |
+| - Le casse-mémoire rachetait tes souvenirs à moitié prix : on transforme ce  |
+| qui a de la valeur (ta collection, ton temps, tes économies) en jetons pour  |
+| continuer à jouer.                                                           |
 | - Quand tu voulais quitter une table juste après une défaite, le croupier    |
 | surgissait pour te retenir : c'est la pression sociale qu'exercent les       |
 | casinos (et certaines applis) au moment précis où tu décides d'arrêter.      |

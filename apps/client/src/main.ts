@@ -9,6 +9,7 @@ import { bip, effet } from './sons.ts';
 import { animerCaisse, animerJeu, annoncerMise, sceneDeFin } from './ui/animations.ts';
 import * as ui from './ui/panneaux.ts';
 import { retenir } from './ui/retenue.ts';
+import { ouvrirCasseMemoire } from './ui/casseMemoire.ts';
 
 /** Jeu dont le panneau est ouvert, et issue du dernier coup : qui quitte la table sur une défaite est retenu. */
 let jeuOuvert: NomJeu | null = null;
@@ -49,9 +50,27 @@ function surAction(a: ActionScene): void {
     case 'souvenir':
       void scene.allerA('musee');
       return ui.panneauSouvenir(a.id);
-    case 'arcade': return location.assign('/casse-briques');
+    case 'arcade': return casseMemoire();
     case 'croupier': return ui.dire(etat.partie.faillite ? "Plus de neurones ? Tes souvenirs valent de l'or..." : 'Une petite partie ? La chance tourne ce soir.');
   }
+}
+
+/** Casse-mémoire, devant le mur du musée : les briques sont les souvenirs du joueur. */
+function casseMemoire(): void {
+  if (!etat.partie || etat.partie.fin) return;
+  ui.fermerPanneau();
+  void scene.allerA('musee');
+  ouvrirCasseMemoire({
+    detruit: (r) => {
+      mesurer('souvenir-detruit', { rarete: r.souvenir.rarete });
+      appliquer(r);
+    },
+    quitter: () => {
+      if (!etat.partie || etat.partie.fin) return;
+      void scene.allerA('musee');
+      ui.panneauMusee(etat.partie.musee, etat.catalogue, casseMemoire);
+    },
+  });
 }
 
 function rafraichir(): void {
@@ -186,9 +205,9 @@ document.querySelectorAll<HTMLButtonElement>('[data-aller]').forEach((b) => b.ad
   else if (lieu === 'musee') {
     jeuOuvert = null;
     void scene.allerA('musee');
-    ui.panneauMusee(etat.partie.musee, etat.catalogue);
+    ui.panneauMusee(etat.partie.musee, etat.catalogue, casseMemoire);
   }
-  else if (lieu === 'arcade') location.assign('/casse-briques');
+  else if (lieu === 'arcade') casseMemoire();
   else jouer(lieu as NomJeu);
 }));
 addEventListener('keydown', (e) => { if (e.key === 'Escape') ui.fermerPanneau(); });

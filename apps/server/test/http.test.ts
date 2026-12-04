@@ -59,6 +59,25 @@ describe('HTTP', () => {
     expect((await app.inject({ url: '/souvenirs/inconnu?format=json' })).statusCode).toBe(404);
   });
 
+  it('casse-mémoire : un souvenir cassé quitte le musée contre la moitié de sa valeur', async () => {
+    const json = { accept: 'application/json' };
+    const { id } = (await app.inject({ method: 'POST', url: '/nouvelle', headers: json })).json();
+    const c = (await app.inject({ method: 'POST', url: `/p/${id}/caisse/bronze`, headers: json })).json();
+    const s = c.souvenir;
+    const avant = c.etat.neurones;
+    const r = (await app.inject({ method: 'POST', url: `/p/${id}/detruire/${s.id}`, headers: json })).json();
+    expect(r.gain).toBe(Math.floor(s.valeur / 2));
+    expect(r.etat.neurones).toBe(avant + r.gain);
+    expect(r.etat.musee).not.toContain(s.id);
+    expect(r.croupier.texte).toBeTruthy();
+    // Déjà cassé : il n'est plus dans le musée.
+    expect((await app.inject({ method: 'POST', url: `/p/${id}/detruire/${s.id}`, headers: json })).statusCode).toBe(400);
+    const t = (await app.inject({ url: `/p/${id}/arreter?ansi=0`, headers: curl })).body;
+    expect(t).toBeTruthy();
+    const fin = (await app.inject({ url: `/p/${id}/fin?format=json` })).json();
+    expect(fin.bilan.resume.souvenirsDetruits).toBe(1);
+  });
+
   it('erreurs : 400 pour une entrée invalide, 404 pour une partie inconnue', async () => {
     expect((await app.inject({ url: '/p/abcdef?format=json' })).statusCode).toBe(404);
     const { id } = (await app.inject({ url: '/nouvelle?format=json' })).json();

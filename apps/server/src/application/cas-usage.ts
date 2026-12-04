@@ -1,6 +1,6 @@
 // Cas d'usage : une classe par action du joueur. Les routes HTTP, la version curl
 // et le serveur MCP appellent exactement les mêmes cas d'usage.
-import type { EtatPartie, NomJeu, ResultatCaisse, ResultatFin, ResultatJeu, TypeCaisse, Verite } from '@musee/shared';
+import type { EtatPartie, NomJeu, ResultatCaisse, ResultatDestruction, ResultatFin, ResultatJeu, TypeCaisse, Verite } from '@musee/shared';
 import type { ConfigEconomie } from '../domain/config.ts';
 import { ErreurJeu } from '../domain/erreurs.ts';
 import { resumerHistorique } from '../domain/historique.ts';
@@ -124,6 +124,18 @@ export class Jouer {
     this.memoire.noterReplique(id, croupier.texte);
     const { evenements: _e, ...resultat } = r;
     return { ...resultat, etat, croupier };
+  }
+}
+
+/** Casse-mémoire : un souvenir cassé quitte le musée contre une part de sa valeur. Réplique écrite seulement (un appel par brique). */
+export class DetruireSouvenir {
+  constructor(private readonly depot: DepotParties, private readonly croupier: Croupier) {}
+  async executer(id: string, idSouvenir: string): Promise<ResultatDestruction> {
+    const partie = trouver(this.depot, id);
+    const r = partie.detruire(idSouvenir);
+    await this.depot.enregistrer(partie);
+    const croupier = await this.croupier.replique(r.evenements, { coup: `souvenir cassé, +${r.gain}` }, { ia: false });
+    return { souvenir: r.souvenir, gain: r.gain, etat: partie.etat(), croupier };
   }
 }
 
