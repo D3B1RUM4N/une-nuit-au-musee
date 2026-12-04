@@ -132,6 +132,8 @@ monorepo pnpm (apps/server, apps/client, packages/shared).
 - Souvenirs réécrits : 7 faits réels de 2026 (`reel: true`, à revérifier : mes
   connaissances s'arrêtent vers mi-2026, ex. Artemis II en avril 2026) et 33 fictions
   2027-2046 accrochées à un fait vrai (champ `anecdote`, « Le vrai du faux »). 4 mèmes.
+- En-tête : icônes en pixel art (`apps/client/src/icones/`) à la place des libellés
+  « Neurones » et « Musée » ; le texte reste en `alt` pour les lecteurs d'écran.
 - Commits sans aucune mention de Claude.
 
 ## Services externes (registre RGPD)

@@ -15,6 +15,9 @@ h1, h2, h3 { font-family: var(--titres); font-weight: 700; }
   padding: .65rem 1.1rem; background: linear-gradient(#0c0a09ee, #0c0a0900); font-size: 1rem; z-index: 5; }
 #hud .titre { font-family: var(--titres); font-weight: 700; letter-spacing: .14em; color: var(--or-clair); }
 #hud b { color: var(--or-clair); font-variant-numeric: tabular-nums; }
+/* Icônes en pixel art à la place des libellés « Neurones » et « Musée » : agrandies sans flou. */
+#hud .compteur { display: inline-flex; align-items: center; gap: .4rem; }
+#hud .compteur img { height: 1.6em; width: auto; image-rendering: pixelated; }
 #hud .discret { margin-left: auto; }
 #hud .discret + .discret { margin-left: 0; }
 
