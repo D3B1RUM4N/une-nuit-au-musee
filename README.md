@@ -25,8 +25,8 @@ Voir `CLAUDE.md` (architecture, règles) et `HANDOFF.md` (état du travail).
 Point d'entrée : `POST /mcp` (transport Streamable HTTP, sans état).
 
 Tools :
-- Agir : `nouvelle_partie`, `ouvrir_caisse`, `jouer`, `arreter_partie` (exige `confirmer: true` après accord de l'utilisateur).
-- Lire : `voir_musee`, `catalogue_souvenirs`, `fiche_souvenir`, `roulette_tapis`, `verite`, `bilan_partie` (partie terminée).
+- Agir : `nouvelle_partie`, `ouvrir_caisse`, `jouer`, `detruire_souvenir` (casse un souvenir du musée contre la moitié de sa valeur), `arreter_partie` (exige `confirmer: true` après accord de l'utilisateur).
+- Lire : `voir_musee`, `catalogue_souvenirs`, `fiche_souvenir`, `roulette_tapis`, `verite`, `hall_of_fame` (meilleurs records des parties nommées), `bilan_partie` (partie terminée).
 - Prompt : `joueur_raisonnable` (consigne pour ne pas se laisser manipuler).
 
 **Le croupier est une IA qui manipule le joueur, y compris une IA.** Par défaut, rien ne protège
