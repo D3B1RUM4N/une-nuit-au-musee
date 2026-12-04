@@ -201,10 +201,12 @@ monorepo pnpm (apps/server, apps/client, packages/shared).
 
 ## Décisions prises
 
-- Économie : capital 2000, Bronze 40 (1 souvenir), Argent 100 (2), Or 240 (6),
+- Économie : capital 1800 (baissé de 2000 le 04/12 : en MCP, 15 caisses suffisaient
+  pour 39/40 sans jouer), Bronze 40 (1 souvenir), Argent 100 (2), Or 240 (6),
   remboursement des doublons plafonné. Simulation (`pnpm simuler`) : joueur type
-  ~61 % de victoires en ~59 actions, faillite 78 % (acceptée) ; Bronze seul ~1 %,
-  Argent et Or seuls 0 %. Bronze (40/souvenir) coûte désormais moins cher par
+  ~51 % de victoires en ~64 actions, faillite 87 % (acceptée) ; caisses seules :
+  0 % de victoire, musée moyen 34/29/32 (Bronze/Argent/Or). Garantie anti-doublons
+  à 2 testée : trop dur (joueur type ~28 %). Bronze (40/souvenir) coûte désormais moins cher par
   souvenir qu'Argent (50). (voir `apps/server/src/domain/config.ts`).
 - Parties en mémoire, recopiées dans Postgres si `DATABASE_URL` est défini
   (`DepotPartiesPostgres`, table `musee_parties`, une seule instance serveur) ;

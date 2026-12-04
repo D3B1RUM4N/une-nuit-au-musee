@@ -287,6 +287,6 @@ Site en ligne : https://ndi26.cnampagnon.fr. Chaque fusion dans `main` est dépl
 
 ### Décisions encore ouvertes
 
-- **Capital de départ.** 2000 neurones, Bronze 40, Argent 100 pour 2 souvenirs : le joueur type gagne dans ~61 % des parties (en ~59 actions), 78 % passent par la faillite (acceptée) ; Bronze seul ~1 %, Argent seul 0 %, Or seul 0 % (`pnpm simuler`).
+- **Capital de départ.** 1800 neurones (2000 avant : une partie test au MCP montait à 39/40 en 15 caisses sans jamais jouer), Bronze 40, Argent 100 pour 2 souvenirs : le joueur type gagne dans ~51 % des parties (en ~64 actions), 87 % passent par la faillite (acceptée) ; caisses seules : 0 % de victoire, musée moyen 34/40 en Bronze, 29 en Argent, 32 en Or, il faut donc passer par le casino (`pnpm simuler`).
 - **Offres limitées (F2) et comparaison « sans casino » (F7)** : à faire, ou à retirer du périmètre.
 - **Clé API Claude** à poser sur le serveur (`ANTHROPIC_API_KEY`). En ligne, le croupier ne répond pour l'instant qu'avec ses répliques écrites.
