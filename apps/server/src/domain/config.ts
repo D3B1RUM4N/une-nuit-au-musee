@@ -19,6 +19,10 @@ export interface ConfigEconomie {
   /** Après ce nombre de doublons d'affilée, la caisse suivante donne un souvenir manquant. */
   garantieAntiDoublons: number;
   dureePartieMaxMs: number;
+  /** Nombre de coups de même issue d'affilée à partir duquel le croupier parle de série. */
+  serieMin: number;
+  /** Longueurs de série où le croupier fait appel à l'IA ; répliques écrites entre deux paliers. */
+  paliersSerieIA: readonly number[];
   caisses: Record<TypeCaisse, ConfigCaisse>;
 }
 
@@ -31,6 +35,8 @@ export const CONFIG: ConfigEconomie = {
   plafondRemboursement: 0.5,
   garantieAntiDoublons: 1,
   dureePartieMaxMs: 2 * 60 * 60 * 1000,
+  serieMin: 3,
+  paliersSerieIA: [3, 6],
   caisses: {
     bronze: { nom: 'Caisse Bronze', prix: 35, quantite: 1, poids: { commun: 78, rare: 18, epique: 4, legendaire: 0 } },
     argent: { nom: 'Caisse Argent', prix: 100, quantite: 3, poids: { commun: 45, rare: 40, epique: 13, legendaire: 2 } },

@@ -96,6 +96,11 @@ l'existant (nouvelle classe + enregistrement dans le registre ou le conteneur).
 - Clé uniquement côté serveur : variable `ANTHROPIC_API_KEY`.
 - Croupier : petit modèle, 1-2 phrases, seulement sur événements clés ; sinon
   répliques écrites. Timeout court, repli écrit en cas d'échec.
+- Le croupier connaît l'historique des coups (`domain/historique.ts`) : séries de
+  gains/pertes et acharnement. L'IA reçoit un résumé d'une ligne (jamais la liste
+  brute ni du JSON) et sa réplique précédente pour ne pas se répéter. Une série
+  n'appelle l'IA qu'à ses paliers (`paliersSerieIA` dans config.ts).
+- Vocabulaire du domaine (coup, série, victoire ≠ gain…) : `GLOSSARY.md`.
 - Analyste : un seul appel en fin de partie, avec un résumé chiffré.
 - Sans clé, le jeu fonctionne entièrement avec les répliques écrites.
 - Plafond global `CLAUDE_APPELS_PAR_MINUTE` (30 par défaut) contre les abus.

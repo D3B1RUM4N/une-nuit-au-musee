@@ -56,7 +56,7 @@ export function creerConteneur(o: OptionsConteneur = {}): Conteneur {
   const jeux = registreParDefaut();
   const depot = o.depot ?? new DepotPartiesMemoire(config.dureePartieMaxMs);
   const claude = new ClientClaude(env.ANTHROPIC_API_KEY || undefined, Number(env.CLAUDE_APPELS_PAR_MINUTE ?? 30));
-  const croupier = new CroupierHybride(claude, env.CLAUDE_MODELE_CROUPIER ?? 'claude-haiku-5-5', Number(env.CLAUDE_DELAI_MS ?? 2500));
+  const croupier = new CroupierHybride(claude, env.CLAUDE_MODELE_CROUPIER ?? 'claude-haiku-5-5', Number(env.CLAUDE_DELAI_MS ?? 2500), config.paliersSerieIA);
   const analyste = new AnalysteHybride(claude, env.CLAUDE_MODELE_ANALYSTE ?? 'claude-haiku-5-5');
   const memoire = new MemoireCroupier();
   const consulterVerite = new ConsulterVerite(catalogue, config, jeux);
@@ -66,8 +66,8 @@ export function creerConteneur(o: OptionsConteneur = {}): Conteneur {
     catalogue,
     creerPartie: new CreerPartie(depot, catalogue, config, jeux),
     consulterPartie: new ConsulterPartie(depot),
-    ouvrirCaisse: new OuvrirCaisse(depot, croupier, memoire),
-    jouer: new Jouer(depot, croupier, memoire),
+    ouvrirCaisse: new OuvrirCaisse(depot, croupier, memoire, config),
+    jouer: new Jouer(depot, croupier, memoire, config),
     repliqueDifferee: new RepliqueDifferee(croupier, memoire),
     consulterVerite,
     terminerPartie: new TerminerPartie(depot, analyste, consulterVerite, memoire),
