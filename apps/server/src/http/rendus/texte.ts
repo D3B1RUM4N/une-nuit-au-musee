@@ -20,7 +20,7 @@ export function couper(texte: string, max = L): string[] {
   return lignes;
 }
 
-function cadre(titre: string, corps: string[]): string {
+export function cadre(titre: string, corps: string[]): string {
   const t = ` ${titre} `;
   const g = Math.floor((L - t.length) / 2);
   const out = [`+${'='.repeat(g)}${t}${'='.repeat(L - g - t.length)}+`];
@@ -113,6 +113,9 @@ export function caisse(r: ResultatCaisse, base: string, st: Style): string {
   ]);
 }
 
+export const ligneMise = (r: ResultatJeu) =>
+  `Mise : ${r.mise} neurones${r.souvenirs.length ? ` + ${r.souvenirs.length} souvenir(s)` : ''} = ${r.total}`;
+
 function detailsJeu(r: ResultatJeu): string[] {
   const d = r.details as { numero?: number; tombe?: string; couleur?: string; rouleaux?: string[]; segments?: number[]; index?: number; grille?: string[] };
   switch (r.jeu) {
@@ -126,7 +129,7 @@ function detailsJeu(r: ResultatJeu): string[] {
 export function jeu(r: ResultatJeu, base: string, st: Style): string {
   const e = r.etat;
   return cadre(r.jeu.toUpperCase(), [
-    `Mise : ${r.mise} neurones${r.souvenirs.length ? ` + ${r.souvenirs.length} souvenir(s)` : ''} = ${r.total}`, '',
+    ligneMise(r), '',
     ...detailsJeu(r), '',
     r.gagne ? peindre(st, 'vert', `GAGNÉ ! x${r.multiplicateur} : +${r.gain} neurones.`) : r.gain > 0 ? `Retour de ${r.gain} neurones (x${r.multiplicateur}).` : peindre(st, 'rouge', r.presque ? 'PERDU... à un cheveu !' : 'PERDU.'),
     ...(r.recuperes.length ? [`Souvenirs récupérés : ${r.recuperes.join(', ')}`] : []),

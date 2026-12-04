@@ -1,4 +1,7 @@
 import type { Writable } from 'node:stream';
+import type { ResultatCaisse, ResultatJeu } from '@musee/shared';
+import type { Style } from './style.ts';
+import * as texte from './texte.ts';
 
 export const DUREE_ANIM_MS = 2000;
 
@@ -16,4 +19,36 @@ export async function diffuser(sortie: Writable, images: string[], dureeMs = DUR
     if (fermee()) return;
     sortie.write(image);
   }
+}
+
+const ETAPES = 9;
+const etapes = Array.from({ length: ETAPES }, (_, i) => i);
+
+type Details = { numero: number; rouleaux: string[]; segments: number[]; index: number; grille: string[] };
+
+/** Images d'un coup : le cadre complet dont seul le bloc de détails bouge ; la dernière est le rendu final. */
+export function imagesJeu(r: ResultatJeu, base: string, st: Style): string[] {
+  const d = r.details as Details;
+  // Déterministe : le ralentissement part de la valeur finale (écarts 64, 49... 0).
+  const recule = (i: number) => (ETAPES - 1 - i) ** 2;
+  const detail = (i: number): string[] => {
+    switch (r.jeu) {
+      case 'roulette': return [`La bille roule... ${(d.numero + recule(i)) % 37}`];
+      case 'machine': return [`  [ ${d.rouleaux.map((s, j) => (i >= 3 + 2 * j ? s : d.rouleaux[(j + i) % d.rouleaux.length]!).padEnd(7)).join(' | ')} ]`];
+      case 'roue': return [`La roue tourne... x${d.segments[(d.index + recule(i)) % d.segments.length]}`];
+      case 'grattage': return [0, 1, 2].map((l) => `  ${d.grille.slice(l * 3, l * 3 + 3).map((s, c) => (l * 3 + c < i ? s : '?').padEnd(4)).join(' ')}`);
+    }
+  };
+  const cadre = (i: number) => texte.cadre(r.jeu.toUpperCase(), [texte.ligneMise(r), '', ...detail(i)]);
+  return [...etapes.map(cadre), texte.jeu(r, base, st)];
+}
+
+/** Images d'une caisse : les souvenirs défilent, puis le contenu est révélé. */
+export function imagesCaisse(r: ResultatCaisse, base: string, st: Style): string[] {
+  const n = r.defilement.length;
+  const cadre = (i: number) => {
+    const fin = Math.max(1, Math.round((n * (i + 1)) / ETAPES));
+    return texte.cadre(`CAISSE ${r.caisse.toUpperCase()}`, [`... ${r.defilement.slice(Math.max(0, fin - 4), fin).join(' ... ')} ...`]);
+  };
+  return [...etapes.map(cadre), texte.caisse(r, base, st)];
 }

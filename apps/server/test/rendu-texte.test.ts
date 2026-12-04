@@ -16,7 +16,7 @@ describe('rendu texte ANSI', () => {
   it('ansi=0 : aucun code d’échappement, rendus identiques aux références', async () => {
     const id = await nouvelle();
     for (const u of [`/p/${id}`, `/p/${id}/caisses`, `/p/${id}/caisse/or`, `/p/${id}/jouer/roue?mise=20`, '/verite', '/casse-briques?angle=70&force=8', `/p/${id}/jouer/roulette?mise=50&couleur=bleu`]) {
-      expect(await get(`${u}${u.includes('?') ? '&' : '?'}ansi=0`)).not.toContain('\x1b');
+      expect(await get(`${u}${u.includes('?') ? '&' : '?'}ansi=0&anim=0`)).not.toContain('\x1b');
     }
     expect(await get('/verite?ansi=0')).toBe(ref('verite.txt'));
     expect(await get('/casse-briques?angle=70&force=8&ansi=0')).toBe(ref('casse.txt'));
@@ -24,7 +24,7 @@ describe('rendu texte ANSI', () => {
 
   it('défaut : couleurs, et 80 colonnes visibles', async () => {
     const id = await nouvelle();
-    const b = await get(`/p/${id}/caisse/bronze`);
+    const b = await get(`/p/${id}/caisse/bronze?anim=0`);
     expect(b).toContain('\x1b[');
     expect(b.split('\n').every((l) => largeur(l) <= 80)).toBe(true);
   });
@@ -37,9 +37,9 @@ describe('rendu texte ANSI', () => {
 
   it('la ligne de suite donne l’URL complète', async () => {
     const id = await nouvelle();
-    const c = await get(`/p/${id}/caisse/bronze?ansi=0`);
+    const c = await get(`/p/${id}/caisse/bronze?ansi=0&anim=0`);
     expect(c).toContain(`Suite : curl -sL "http://localhost:3000/p/${id}"`);
-    const j = await get(`/p/${id}/jouer/roue?mise=20&ansi=0`);
+    const j = await get(`/p/${id}/jouer/roue?mise=20&ansi=0&anim=0`);
     expect(j).toContain(`Suite : curl -sL "http://localhost:3000/p/${id}"`);
     expect(j).not.toContain('$P');
   });
