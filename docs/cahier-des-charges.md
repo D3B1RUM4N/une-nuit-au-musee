@@ -1,4 +1,4 @@
-# Cahier des Charges Fonctionnel (V5) — Une nuit au musée (2046)
+# Cahier des Charges Fonctionnel (V5) : Une nuit au musée (2046)
 
 > Copie du cahier des charges de l'équipe (doc partagé, version du 3 décembre 2026),
 > pour donner le contexte aux Claude qui travaillent en relais.
@@ -19,9 +19,9 @@
 
 ## 2. Économie et ressources
 
-- **Monnaie (Neurones) :** capital initial attribué au démarrage de la partie (fixé par simulation : 2200).
+- **Monnaie (Neurones) :** capital initial attribué au démarrage de la partie (fixé par simulation : 2000).
 - **Collectibles (Souvenirs) :** effigies d'exploits futurs de l'humanité ou de mèmes d'internet, datées entre 2026 et 2046, définies par un titre, un visuel/texte, un niveau de rareté et une valeur fixe en neurones.
-- **Gestion des doublons :** tout souvenir obtenu en double est automatiquement détruit et converti en neurones à hauteur de 50 % de sa valeur, plafonné à 50 % du prix payé pour ce souvenir (sinon racheter des caisses pleines de doublons rapporterait des neurones). Caisses : Bronze 1 souvenir (35), Argent 3 souvenirs (100), Or 6 souvenirs (240).
+- **Gestion des doublons :** tout souvenir obtenu en double est automatiquement détruit et converti en neurones à hauteur de 50 % de sa valeur, plafonné à 50 % du prix payé pour ce souvenir (sinon racheter des caisses pleines de doublons rapporterait des neurones). Caisses : Bronze 1 souvenir (40), Argent 2 souvenirs (100), Or 6 souvenirs (240).
 - **[V4] Mises :** mise minimale et mise maximale définies pour chaque mini-jeu. [À DÉCIDER : autoriser le « tout miser » ou non]
 - **[V5] Mises :** une mise minimale (10) et une maximale (1000) communes aux 4 jeux. Pas de bouton « tout miser » : on peut miser tout son solde s'il est sous 1000.
 - **[V4] Équilibrage :** la victoire doit être atteignable en 10 à 15 minutes, mais le joueur doit passer au moins une fois par la mise d'un souvenir (F4). Pistes :
@@ -118,7 +118,7 @@ Le joueur mise un montant de neurones (entre la mise minimale et la mise maximal
 
 ### F5. Intelligence artificielle générative (double rôle)
 
-**Rôle 1 — Le Croupier Manipulateur (temps réel)**
+**Rôle 1 : le Croupier Manipulateur (temps réel)**
 
 - Génère des répliques courtes et contextuelles après les actions du joueur (gains, défaites, ouverture de caisse, solde faible).
 - Exploite les biais cognitifs : flatterie lors des gains, minimisation des pertes (« C'était si proche, retente »), incitation explicite à parier ses souvenirs en cas de faillite.
@@ -126,7 +126,7 @@ Le joueur mise un montant de neurones (entre la mise minimale et la mise maximal
 - **[V4] Garde-fous :** prompt système qui maintient le croupier dans son rôle de personnage fictif, sans propos réellement blessants ni hors sujet.
 - **[V5]** Chaque souvenir a sa propre réplique, écrite par l'équipe, que le croupier dit quand il sort d'une caisse. Le client 3D affiche d'abord la réplique écrite, puis la remplace par celle de l'IA quand elle arrive : le jeu n'attend jamais l'API.
 
-**Rôle 2 — L'Analyste Comportemental (fin de partie)**
+**Rôle 2 : l'Analyste Comportemental (fin de partie)**
 
 - Enregistre silencieusement la télémétrie de la session.
 - Génère un bilan psychologique personnalisé et critique sur l'écran de fin pour sensibiliser le joueur à son propre comportement face au jeu.
@@ -273,10 +273,10 @@ Site en ligne : https://ndi26.cnampagnon.fr. Chaque fusion dans `main` est dépl
 
 | Défi | État | Reste à faire |
 | --- | --- | --- |
-| CGI — All in sur l'UX | Fait | Démo en ligne disponible |
-| Capgemini — Casse-site | Fait | « Casse-mémoire » dans « Mon musée » : les briques sont les souvenirs du joueur, chaque brique cassée est détruite pour de bon et rachetée à moitié prix (revendre sa mémoire pour jouer). Page `/casse-briques` (sans effet) et tir en un coup au terminal conservés |
-| Othila — curl-moi ça | Fait | Partie complète au terminal (`apps/server/scripts/partie-curl.sh`) |
-| Cyberg — IA qu'à demander | Fait | Serveur MCP sur `/mcp`, avec les tools de la V4 et un README |
+| CGI : All in sur l'UX | Fait | Démo en ligne disponible |
+| Capgemini : Casse-site | Fait | « Casse-mémoire » dans « Mon musée » : les briques sont les souvenirs du joueur, chaque brique cassée est détruite pour de bon et rachetée à moitié prix (revendre sa mémoire pour jouer). Page `/casse-briques` (sans effet) et tir en un coup au terminal conservés |
+| Othila : curl-moi ça | Fait | Partie complète au terminal (`apps/server/scripts/partie-curl.sh`) |
+| Cyberg : IA qu'à demander | Fait | Serveur MCP sur `/mcp`, avec les tools de la V4 et un README |
 | Conforme by design | Presque | Compléter les `[À COMPLÉTER]` des mentions légales, puis écrire le PDF de 4 pages (brouillon : `docs/rgpd-brouillon.md`) |
 
 ### Technique (ajouts depuis la V4)
@@ -287,6 +287,6 @@ Site en ligne : https://ndi26.cnampagnon.fr. Chaque fusion dans `main` est dépl
 
 ### Décisions encore ouvertes
 
-- **Capital de départ.** Aujourd'hui 2200, soit ~84 % de victoires et ~57 % de parties passées par la faillite, d'après les simulations. 2000 est conseillé (80 % / 69 %) pour que la mise de souvenirs (F4) soit plus souvent vécue.
+- **Capital de départ.** 2000 neurones, Bronze 40, Argent 100 pour 2 souvenirs : le joueur type gagne dans ~61 % des parties (en ~59 actions), 78 % passent par la faillite (acceptée) ; Bronze seul ~1 %, Argent seul 0 %, Or seul 0 % (`pnpm simuler`).
 - **Offres limitées (F2) et comparaison « sans casino » (F7)** : à faire, ou à retirer du périmètre.
 - **Clé API Claude** à poser sur le serveur (`ANTHROPIC_API_KEY`). En ligne, le croupier ne répond pour l'instant qu'avec ses répliques écrites.

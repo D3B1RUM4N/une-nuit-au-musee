@@ -23,7 +23,7 @@ describe('HTTP', () => {
   it('partie complète en JSON (POST, comme le client 3D)', async () => {
     const { id } = (await app.inject({ method: 'POST', url: '/nouvelle', headers: { accept: 'application/json' } })).json();
     const c = await app.inject({ method: 'POST', url: `/p/${id}/caisse/argent`, payload: { ia: 'async' }, headers: { accept: 'application/json' } });
-    expect(c.json().tirages).toHaveLength(3);
+    expect(c.json().tirages).toHaveLength(2);
     const j = await app.inject({ method: 'POST', url: `/p/${id}/jouer/roulette`, payload: { mise: 20, couleur: 'noir' }, headers: { accept: 'application/json' } });
     expect(j.statusCode).toBe(200);
     const f = await app.inject({ method: 'POST', url: `/p/${id}/arreter`, headers: { accept: 'application/json' } });

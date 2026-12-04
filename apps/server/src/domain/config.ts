@@ -30,7 +30,7 @@ export interface ConfigEconomie {
 
 /** Réglages d'économie. À ajuster avec `pnpm simuler` (voir HANDOFF.md). */
 export const CONFIG: ConfigEconomie = {
-  capitalInitial: 2200,
+  capitalInitial: 2000,
   miseMin: 10,
   miseMax: 1000,
   remboursementDoublon: 0.5,
@@ -41,8 +41,8 @@ export const CONFIG: ConfigEconomie = {
   serieMin: 3,
   paliersSerieIA: [3, 6],
   caisses: {
-    bronze: { nom: 'Caisse Bronze', prix: 35, quantite: 1, poids: { commun: 78, rare: 18, epique: 4, legendaire: 0 } },
-    argent: { nom: 'Caisse Argent', prix: 100, quantite: 3, poids: { commun: 45, rare: 40, epique: 13, legendaire: 2 } },
+    bronze: { nom: 'Caisse Bronze', prix: 40, quantite: 1, poids: { commun: 78, rare: 18, epique: 4, legendaire: 0 } },
+    argent: { nom: 'Caisse Argent', prix: 100, quantite: 2, poids: { commun: 45, rare: 40, epique: 13, legendaire: 2 } },
     or: { nom: 'Caisse Or', prix: 240, quantite: 6, poids: { commun: 15, rare: 40, epique: 35, legendaire: 10 } },
   },
 };

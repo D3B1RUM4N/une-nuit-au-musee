@@ -32,7 +32,7 @@ button:disabled { opacity: .55; cursor: wait; }
 #bulle { position: fixed; bottom: 6.2rem; left: 50%; transform: translateX(-50%); max-width: min(90vw, 640px);
   padding: .8rem 1.2rem; background: #14100ef2; border: 1px solid #c9a24b99; border-left: 3px solid var(--or); border-radius: 6px;
   box-shadow: 0 12px 30px #000a; z-index: 6; }
-#bulle::before { content: "LE CROUPIER — "; color: var(--or); font-weight: 700; font-size: .8em; letter-spacing: .12em; }
+#bulle::before { content: "LE CROUPIER : "; color: var(--or); font-weight: 700; font-size: .8em; letter-spacing: .12em; }
 
 #panneau { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(94vw, 560px);
   max-height: 86vh; overflow: auto; padding: 1.3rem 1.5rem; background: linear-gradient(#1d1714f7, #120e0cf7); border: 1px solid var(--or);
