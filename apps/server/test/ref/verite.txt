@@ -10,7 +10,7 @@
 |   Caisse Bronze     2117 neurones                                            |
 |   Caisse Argent     2550 neurones                                            |
 |   Caisse Or         2103 neurones                                            |
-|   (capital de départ : 2000 ; valeur du musée complet : 9137)                |
+|   (capital de départ : 1800 ; valeur du musée complet : 9137)                |
 |                                                                              |
 | RETOUR AU JOUEUR : pour 100 neurones misés, en moyenne tu récupères          |
 |   roulette   97.3 neurones                                                   |

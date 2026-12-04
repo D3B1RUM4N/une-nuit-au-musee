@@ -34,7 +34,7 @@ export interface ConfigEconomie {
 
 /** Réglages d'économie. À ajuster avec `pnpm simuler` (voir HANDOFF.md). */
 export const CONFIG: ConfigEconomie = {
-  capitalInitial: 2000,
+  capitalInitial: 1800,
   miseMin: 10,
   miseMax: 1000,
   remboursementDoublon: 0.5,
