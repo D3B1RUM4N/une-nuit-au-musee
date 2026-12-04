@@ -22,6 +22,8 @@ export async function diffuser(sortie: Writable, images: string[], dureeMs = DUR
 }
 
 const ETAPES = 9;
+// Symboles réels de la machine (domain/minijeux/MachineASous.ts), recopiés pour ne pas toucher au domaine.
+const SYMBOLES = ['NEURONE', 'CERISE', 'ETOILE', 'CLOCHE', '7'];
 const etapes = Array.from({ length: ETAPES }, (_, i) => i);
 
 type Details = { numero: number; rouleaux: string[]; segments: number[]; index: number; grille: string[] };
@@ -30,11 +32,16 @@ type Details = { numero: number; rouleaux: string[]; segments: number[]; index: 
 export function imagesJeu(r: ResultatJeu, base: string, st: Style): string[] {
   const d = r.details as Details;
   // Déterministe : le ralentissement part de la valeur finale (écarts 64, 49... 0).
+  // Un rouleau qui tourne ne montre jamais son symbole final : il ne peut se figer que sur lui.
+  const tourne = (final: string, j: number, i: number) => {
+    const autres = SYMBOLES.filter((x) => x !== final);
+    return autres[(i + 2 * j) % autres.length]!;
+  };
   const recule = (i: number) => (ETAPES - 1 - i) ** 2;
   const detail = (i: number): string[] => {
     switch (r.jeu) {
       case 'roulette': return [`La bille roule... ${(d.numero + recule(i)) % 37}`];
-      case 'machine': return [`  [ ${d.rouleaux.map((s, j) => (i >= 3 + 2 * j ? s : d.rouleaux[(j + i) % d.rouleaux.length]!).padEnd(7)).join(' | ')} ]`];
+      case 'machine': return [`  [ ${d.rouleaux.map((s, j) => (i >= 3 + 2 * j ? s : tourne(d.rouleaux[j]!, j, i)).padEnd(7)).join(' | ')} ]`];
       case 'roue': return [`La roue tourne... x${d.segments[(d.index + recule(i)) % d.segments.length]}`];
       case 'grattage': return [0, 1, 2].map((l) => `  ${d.grille.slice(l * 3, l * 3 + 3).map((s, c) => (l * 3 + c < i ? s : '?').padEnd(4)).join(' ')}`);
     }

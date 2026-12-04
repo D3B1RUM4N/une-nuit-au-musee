@@ -101,6 +101,22 @@ describe('images de coup et de caisse', () => {
     expect(depuis(1)).toBeLessThan(depuis(2));
   });
 
+  it('machine : un jackpot 7-7-7 tourne quand même avant de se figer', () => {
+    const r = base('machine', { rouleaux: ['7', '7', '7'] });
+    const im = imagesJeu(r, 'http://h', BRUT);
+    expect(im.at(-1)).toBe(texte.jeu(r, 'http://h', BRUT));
+    const inter = im.slice(0, -1);
+    const reels = (x: string) => x.match(/\[ (.{7}) \| (.{7}) \| (.{7}) \]/)!.slice(1).map((c) => c.trim());
+    expect(inter.some((x) => reels(x).some((c) => c !== '7'))).toBe(true);
+    const depuis = (j: number) => {
+      let k = inter.length;
+      while (k > 0 && reels(inter[k - 1]!)[j] === '7') k--;
+      return k;
+    };
+    expect(depuis(0)).toBeLessThan(depuis(1));
+    expect(depuis(1)).toBeLessThan(depuis(2));
+  });
+
   it('caisse : défilement puis souvenir', () => {
     const r = { caisse: 'or', defilement: Array.from({ length: 12 }, (_, i) => `id-${i}`), souvenir: souv, etat, tirages: [], doublon: false, remboursement: 0, croupier: null } as never;
     const im = imagesCaisse(r, 'http://h', BRUT);
