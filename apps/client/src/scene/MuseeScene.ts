@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import type { NomJeu, Souvenir } from '@musee/shared';
 import { RARETE_COULEUR, etat } from '../etat.ts';
+import { construireCroupier } from './Croupier.ts';
 import { Lumieres } from './Lumieres.ts';
 
 export type ActionScene =
@@ -20,6 +21,8 @@ interface Tableau { groupe: THREE.Group; cadre: THREE.Mesh<THREE.BoxGeometry, TH
 interface Gerbe { points: THREE.Points<THREE.BufferGeometry, THREE.PointsMaterial>; vit: THREE.Vector3[]; vie: number }
 interface Vue { pos: THREE.Vector3; cible: THREE.Vector3 }
 interface Trajet { de: Vue; vers: Vue; t0: number; duree: number; fin: () => void }
+interface Poste { pos: THREE.Vector3; regard: THREE.Vector3 }
+interface Marche { de: THREE.Vector3; vers: Poste; t0: number; duree: number }
 
 /** Segments de la roue, identiques à ceux du serveur (RoueDeLaFortune). */
 const SEGMENTS_ROUE = [0, 5, 0, 1.5, 0, 0.5, 2, 0, 1.5, 0, 3, 0, 0.5, 0, 2, 1.5, 0, 0, 0, 0];
@@ -43,6 +46,15 @@ const surCercle = (angle: number, rayon: number, y = 0) => {
   const a = THREE.MathUtils.degToRad(angle);
   return new THREE.Vector3(Math.sin(a) * rayon, y, -Math.cos(a) * rayon);
 };
+/** Poste du croupier près du comptoir, tourné vers l'entrée du hall. */
+const POSTE_CROUPIER: Poste = { pos: new THREE.Vector3(2.5, 0, 1.4), regard: new THREE.Vector3(0, 0, 12) };
+/** Allée entre le comptoir et les socles des jeux, où marche le croupier. */
+const RAYON_ALLEE = 4.4;
+const VITESSE_CROUPIER = 3;
+/** Place du croupier à chaque jeu : [vers l'arrière, vers la gauche vu du joueur (négatif : à droite), hauteur (0,22 = sur le socle)]. */
+const POSTES_CROUPIER: Record<NomJeu, [number, number, number]> = { roulette: [2.2, 0, 0], roue: [0, -1.6, 0.22], machine: [0.3, 1.1, 0.22], grattage: [0.3, 1.0, 0.22] };
+/** Écart d'angle autour du centre pour aller de a à b, par le plus court chemin. */
+const angleEntre = (a: THREE.Vector3, b: THREE.Vector3) => ((Math.atan2(b.x, -b.z) - Math.atan2(a.x, -a.z) + 3 * Math.PI) % (Math.PI * 2)) - Math.PI;
 const adoucir = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 
 const metal = (couleur = OR) => new THREE.MeshStandardMaterial({ color: couleur, metalness: 0.6, roughness: 0.28, emissive: couleur, emissiveIntensity: 0.12 });
@@ -166,6 +178,12 @@ export class MuseeScene {
   private vue: Vue;
   private trajet: Trajet | null = null;
   private parallaxe = 0;
+  private marche: Marche | null = null;
+  private destinationCroupier = POSTE_CROUPIER;
+  /** Poste du croupier à chaque jeu, rempli avec les vues (l'arcade n'a pas de vue : il se tient à côté). */
+  private readonly postesCroupier = {
+    arcade: { pos: surCercle(ANGLES.arcade - 16, RAYON_JEUX - 1), regard: POSTE_CROUPIER.regard },
+  } as Record<NomJeu | 'arcade', Poste>;
   private aspect = 1;
   lieu: Lieu = 'hall';
 
@@ -175,7 +193,7 @@ export class MuseeScene {
   private readonly levier: THREE.Group;
   private readonly ticket: (cases: readonly string[]) => void;
   private readonly caisse: THREE.Mesh;
-  private readonly croupier: THREE.Mesh<THREE.CylinderGeometry, THREE.MeshStandardMaterial>;
+  private readonly croupier: THREE.Group;
   readonly positionComptoir = new THREE.Vector3(0, 1.9, 0);
 
   constructor(private readonly canvas: HTMLCanvasElement, private readonly surAction: (a: ActionScene) => void) {
@@ -387,21 +405,52 @@ export class MuseeScene {
   }
 
   private construireCroupier() {
-    const croupier = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.22, 0.46, 1.6, 24, 1, true),
-      new THREE.MeshStandardMaterial({ color: 0xecd9a0, emissive: 0xc9a24b, emissiveIntensity: 0.5, transparent: true, opacity: 0.45, side: THREE.DoubleSide }),
-    );
-    croupier.position.set(2.5, 0.8, 1.4);
-    const tete = new THREE.Mesh(new THREE.SphereGeometry(0.26, 24, 16), croupier.material);
-    tete.position.y = 1.08;
-    const noeud = new THREE.Mesh(new THREE.OctahedronGeometry(0.12), mat(0x9e1f2d, 0.4));
-    noeud.scale.set(1.7, 0.8, 0.6);
-    noeud.position.set(0, 0.74, 0.28);
-    croupier.add(tete, noeud);
-    croupier.lookAt(0, 0.8, 12);
+    const croupier = construireCroupier();
+    croupier.position.copy(POSTE_CROUPIER.pos);
+    croupier.lookAt(POSTE_CROUPIER.regard);
     this.scene.add(croupier);
     this.rendreCliquable(croupier, { type: 'croupier' });
     return croupier;
+  }
+
+  /** Envoie le croupier à un poste (instantané en mode calme). */
+  private deplacerCroupier(vers: Poste): void {
+    if (vers === this.destinationCroupier) return;
+    this.destinationCroupier = vers;
+    if (etat.calme) {
+      this.marche = null;
+      this.croupier.position.copy(vers.pos);
+      this.croupier.lookAt(vers.regard.clone().setY(vers.pos.y));
+      return;
+    }
+    const de = this.croupier.position.clone();
+    const ecart = Math.abs(angleEntre(de, vers.pos));
+    const longueur = Math.abs(Math.hypot(de.x, de.z) - RAYON_ALLEE) + ecart * RAYON_ALLEE + Math.abs(RAYON_ALLEE - Math.hypot(vers.pos.x, vers.pos.z));
+    this.marche = { de, vers, t0: performance.now(), duree: Math.min(3000, Math.max(600, (longueur / VITESSE_CROUPIER) * 1000)) };
+  }
+
+  /**
+   * Marche en trois temps pour ne traverser ni le comptoir ni les jeux : il rejoint l'allée,
+   * la suit autour du comptoir, puis monte à son poste. Ensuite il se tourne doucement vers le joueur.
+   */
+  private animerCroupier(dt: number): void {
+    const c = this.croupier;
+    let regard = this.destinationCroupier.regard;
+    if (this.marche) {
+      const { de, vers, t0, duree } = this.marche;
+      const u = Math.min(1, (performance.now() - t0) / duree);
+      const phase = (debut: number, fin: number) => adoucir(THREE.MathUtils.clamp((u - debut) / (fin - debut), 0, 1));
+      const a = Math.atan2(de.x, -de.z) + angleEntre(de, vers.pos) * phase(0.2, 0.8);
+      const r = u < 0.5 ? THREE.MathUtils.lerp(Math.hypot(de.x, de.z), RAYON_ALLEE, phase(0, 0.25)) : THREE.MathUtils.lerp(RAYON_ALLEE, Math.hypot(vers.pos.x, vers.pos.z), phase(0.75, 1));
+      const y = u < 0.5 ? de.y * (1 - phase(0, 0.25)) : vers.pos.y * phase(0.75, 1);
+      const avant = c.position.clone().setY(0);
+      c.position.set(Math.sin(a) * r, y + Math.abs(Math.sin(u * Math.PI * 10)) * 0.03, -Math.cos(a) * r);
+      if (u >= 1) this.marche = null;
+      else if (avant.distanceTo(c.position.clone().setY(0)) > 1e-4) regard = c.position.clone().multiplyScalar(2).sub(avant);
+    }
+    const sol = c.position.clone().setY(0);
+    const cible = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(regard.clone().setY(0), sol, c.up));
+    c.quaternion.rotateTowards(cible, dt * 5);
   }
 
   // ---------- Roulette en taille réelle ----------
@@ -881,12 +930,13 @@ export class MuseeScene {
       const dehors = station.clone().normalize();
       // Cible décalée à droite : le jeu reste visible à gauche du panneau latéral.
       const droite = new THREE.Vector3().crossVectors(dehors, new THREE.Vector3(0, 1, 0));
-      const reglages: Record<typeof jeu, [number, number, number, number]> = { roulette: [1.1, 3.1, 1.7, 1.0], roue: [2.5, 5.4, 0.4, 1.7], machine: [1.6, 4.4, 0.8, 1.4], grattage: [1.7, 3.8, 0.8, 1.2] };
+      const reglages: Record<typeof jeu, [number, number, number, number]> = { roulette: [1.1, 3.1, 1.0, 1.0], roue: [2.5, 5.4, 0.4, 1.7], machine: [1.6, 4.4, 0.8, 1.4], grattage: [1.7, 3.8, 0.8, 1.2] };
       const [hauteur, distance, dessus, decalage] = reglages[jeu];
-      this.vues.set(jeu, {
-        pos: station.clone().addScaledVector(dehors, -distance).add(new THREE.Vector3(0, hauteur + dessus, 0)),
-        cible: station.clone().add(new THREE.Vector3(0, hauteur, 0)).addScaledVector(droite, decalage),
-      });
+      const pos = station.clone().addScaledVector(dehors, -distance).add(new THREE.Vector3(0, hauteur + dessus, 0));
+      this.vues.set(jeu, { pos, cible: station.clone().add(new THREE.Vector3(0, hauteur, 0)).addScaledVector(droite, decalage) });
+      // Croupier face à la caméra : derrière la roulette, à droite de la roue, à gauche des autres jeux.
+      const [derriere, aGauche, y] = POSTES_CROUPIER[jeu];
+      this.postesCroupier[jeu] = { pos: station.clone().addScaledVector(dehors, derriere).addScaledVector(droite, -aGauche).setY(y), regard: pos };
     }
   }
 
@@ -898,6 +948,8 @@ export class MuseeScene {
   allerA(lieu: Lieu): Promise<void> {
     const vers = this.vues.get(lieu)!;
     this.lieu = lieu;
+    if (lieu in this.postesCroupier) this.deplacerCroupier(this.postesCroupier[lieu as NomJeu]);
+    if (lieu === 'caisses') this.deplacerCroupier(POSTE_CROUPIER);
     this.trajet?.fin();
     this.trajet = null;
     if (etat.calme) {
@@ -915,6 +967,7 @@ export class MuseeScene {
   private image(): void {
     this.horloge.update();
     const t = this.horloge.getElapsed();
+    if (!etat.calme) this.animerCroupier(this.horloge.getDelta());
     if (this.trajet) {
       const { de, vers, t0, duree, fin } = this.trajet;
       const u = Math.min(1, (performance.now() - t0) / duree);
@@ -935,7 +988,7 @@ export class MuseeScene {
     this.camera.lookAt(this.vue.cible);
     if (!etat.calme) {
       this.caisse.rotation.y = Math.sin(t * 0.7) * 0.35;
-      this.croupier.material.opacity = 0.42 + Math.sin(t * 2) * 0.06;
+      this.croupier.scale.y = 1 + Math.sin(t * 2) * 0.008;
       this.hologramme.rotation.y = t * 0.5;
       this.hologramme.children.forEach((c, i) => { if (c instanceof THREE.Mesh) c.rotation.z = t * (0.3 + i * 0.25); });
     }
@@ -973,7 +1026,13 @@ export class MuseeScene {
 
   private ecouter(): void {
     this.canvas.addEventListener('pointermove', (e) => {
-      this.canvas.classList.toggle('survol', Boolean(this.viser(e)));
+      const vise = this.viser(e);
+      this.canvas.classList.toggle('survol', Boolean(vise));
+      // Dans le hall seulement : une fois à un jeu, le croupier reste à son poste.
+      if (this.lieu === 'hall') {
+        if (vise?.type === 'jeu' || vise?.type === 'arcade') this.deplacerCroupier(this.postesCroupier[vise.type === 'jeu' ? vise.jeu : 'arcade']);
+        if (vise?.type === 'caisses') this.deplacerCroupier(POSTE_CROUPIER);
+      }
       this.parallaxe = (e.clientX / innerWidth - 0.5) * 0.8;
     });
     this.canvas.addEventListener('click', (e) => {
