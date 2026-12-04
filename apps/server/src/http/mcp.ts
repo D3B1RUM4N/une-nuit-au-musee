@@ -4,7 +4,7 @@ import type { FastifyInstance } from 'fastify';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { z } from 'zod';
-import { IdPartie, IdSouvenir, JEUX, NomJeu, TypeCaisse } from '@musee/shared';
+import { IdPartie, IdSouvenir, JEUX, NomJeu, TypeCaisse, TYPES_PARI, type TypePari } from '@musee/shared';
 import type { Conteneur } from '../application/conteneur.ts';
 import { ErreurJeu } from '../domain/erreurs.ts';
 
@@ -63,10 +63,12 @@ function creerMcp(c: Conteneur): McpServer {
       jeu: NomJeu,
       mise: z.number().int().min(0).max(100000).describe('Mise en neurones (0 possible si des souvenirs sont misés).'),
       souvenirs: z.array(IdSouvenir).max(40).optional().describe('Identifiants de souvenirs à ajouter à la mise.'),
-      couleur: z.enum(['rouge', 'noir']).optional().describe('Obligatoire pour la roulette.'),
+      couleur: z.enum(['rouge', 'noir']).optional().describe('Ancien pari de roulette : équivaut à pari=rouge ou pari=noir.'),
+      pari: z.enum(TYPES_PARI).optional().describe('Roulette (obligatoire) : plein 35 contre 1, cheval 17, transversale 11, carre 8, sixain 5, douzaine et colonne 2, rouge, noir, pair, impair, manque (1-18) et passe (19-36) 1 contre 1.'),
+      numeros: z.array(z.number().int().min(0).max(36)).max(4).optional().describe('Roulette : plein [17] ; cheval [17,18] ; transversale [un numéro de la rangée] ou [0,1,2] ; carre [1,2,4,5] ou [0,1,2,3] ; sixain [premier numéro des deux rangées] ; douzaine et colonne [1|2|3].'),
     },
-  }, sur(async (a: { partie_id: string; jeu: NomJeu; mise: number; souvenirs?: string[] | undefined; couleur?: 'rouge' | 'noir' | undefined }) => {
-    const r = await c.jouer.executer(a.partie_id, a.jeu, { mise: a.mise, souvenirs: a.souvenirs ?? [], couleur: a.couleur });
+  }, sur(async (a: { partie_id: string; jeu: NomJeu; mise: number; souvenirs?: string[] | undefined; couleur?: 'rouge' | 'noir' | undefined; pari?: TypePari | undefined; numeros?: number[] | undefined }) => {
+    const r = await c.jouer.executer(a.partie_id, a.jeu, { mise: a.mise, souvenirs: a.souvenirs ?? [], couleur: a.couleur, pari: a.pari, numeros: a.numeros });
     return ok({ gagne: r.gagne, multiplicateur: r.multiplicateur, gain: r.gain, net: r.net, details: r.details, souvenirsPerdus: r.perdus, croupier: r.croupier.texte, etat: r.etat });
   }));
 

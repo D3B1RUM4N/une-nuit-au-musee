@@ -72,6 +72,7 @@ l'existant (nouvelle classe + enregistrement dans le registre ou le conteneur).
 | `/p/:id/caisses` | catalogue des caisses |
 | `/p/:id/caisse/:type` | ouvre une caisse (alias `/p/:id/caisses/:type`) |
 | `/p/:id/jouer/:jeu?mise=&souvenirs=a,b&...` | mini-jeu (roulette, machine, roue, grattage) |
+| `/roulette` | tapis et paris de la roulette (`pari=plein&numeros=17`, `pari=douzaine&numeros=2`…) |
 | `/p/:id/arreter` | abandon volontaire |
 | `/p/:id/fin` | bilan + écran de vérité |
 | `/verite` | probabilités et espérances réelles |
@@ -82,6 +83,11 @@ l'existant (nouvelle classe + enregistrement dans le registre ou le conteneur).
 | `/mcp` | serveur MCP (POST, Streamable HTTP sans état) |
 
 ## Règles de jeu (résumé)
+
+- Roulette européenne (un zéro), tous les paris du casino : règles pures dans
+  `packages/shared/src/roulette.ts` (serveur et tapis du client). Chaque pari paie
+  36/numéros couverts, mise comprise : espérance 36/37 pour tous. `couleur=rouge|noir`
+  reste accepté (ancien pari).
 
 - Monnaie : neurones. Capital initial dans `config.ts`.
 - Caisses : bronze 1 souvenir, argent 3, or 6 (`quantite` dans config.ts).

@@ -1,4 +1,5 @@
 // Rendu texte pour curl : 80 colonnes max, text/plain. Mêmes données que le JSON.
+import { couleurDe } from '@musee/shared';
 import type { EtatPartie, Rarete, InfoCaisse, Replique, ResultatCaisse, ResultatFin, ResultatJeu, Souvenir, Verite } from '@musee/shared';
 import type { TirCasse } from '../../domain/casse.ts';
 import { COULEUR_RARETE, degrade, largeur, peindre, peindre256, rarete, type Style } from './style.ts';
@@ -64,7 +65,9 @@ function aide(base: string, id: string, st: Style): string[] {
     '  curl -sL "$P"                                  état du musée',
     '  curl -sL "$P/caisses"                          catalogue des caisses',
     '  curl -sL "$P/caisse/bronze"                    ouvrir une caisse',
-    '  curl -sL "$P/jouer/roulette?mise=50&couleur=rouge"',
+    '  curl -sL "$P/jouer/roulette?mise=50&pari=rouge"   ou noir, pair, passe…',
+    '  curl -sL "$P/jouer/roulette?mise=20&pari=plein&numeros=17"',
+    `  curl -sL "${base}/roulette"            tous les paris et le tapis`,
     '  curl -sL "$P/jouer/machine?mise=50"            aussi : roue, grattage',
     '  curl -sL "$P/jouer/roue?souvenirs=ID1,ID2"     miser des souvenirs',
     '  curl -sL "$P/arreter"                          arrêter et partir',
@@ -108,6 +111,37 @@ export function caisses(liste: InfoCaisse[], st: Style): string {
     `${c.type.padEnd(8)} ${c.nom.padEnd(16)} ${String(c.prix).padStart(5)} neurones   ${c.quantite} souvenir(s)   légendaire ${Math.round(c.probas.legendaire * 100)} %`), st);
 }
 
+/** Le tapis et les paris de la roulette, pour jouer au terminal. */
+export function tapisRoulette(base: string, st: Style): string {
+  const c = (n: number) => {
+    const t = String(n).padStart(2);
+    return couleurDe(n) === 'rouge' ? peindre(st, 'rouge', t) : t;
+  };
+  const rang = (k: number) => `   | ${Array.from({ length: 12 }, (_, i) => c(3 * i + k)).join(' ')} | 2:1 (colonne ${k})`;
+  return cadre('ROULETTE EUROPÉENNE', [
+    '   +-------------------------------------+',
+    rang(3), '  0| ' + ' '.repeat(36) + '|', rang(2), '   |' + ' '.repeat(37) + '|', rang(1),
+    '   +-------------------------------------+',
+    '     douzaine 1  |  douzaine 2  |  douzaine 3', '',
+    'PARI          NUMÉROS                          PAIE      CHANCES',
+    ...([
+      ['plein', 'un numéro : numeros=17', 1], ['cheval', 'deux voisins : numeros=17,18', 2],
+      ['transversale', 'une rangée : numeros=4 (4-5-6)', 3], ['carre', 'quatre : numeros=1,2,4,5', 4],
+      ['sixain', 'deux rangées : numeros=1 (1 à 6)', 6], ['douzaine', 'numeros=1, 2 ou 3', 12],
+      ['colonne', 'numeros=1, 2 ou 3', 12], ['rouge, noir', 'pari=rouge ou pari=noir', 18],
+      ['pair, impair', 'le 0 ne compte pas', 18], ['manque, passe', '1 à 18, 19 à 36', 18],
+    ] as const).map(([nom, num, n]) => `${nom.padEnd(14)}${num.padEnd(34)}${`${36 / n - 1} c. 1`.padEnd(10)}${n}/37`), '',
+    'Quel que soit le pari, tu récupères en moyenne 36/37 de ta mise : le zéro',
+    'fait gagner la maison (2,7 % de chaque mise, en moyenne).', '',
+    'EXEMPLES (P = adresse de ta partie)',
+    '  "$P/jouer/roulette?mise=20&pari=plein&numeros=17"',
+    '  "$P/jouer/roulette?mise=20&pari=cheval&numeros=17,18"',
+    '  "$P/jouer/roulette?mise=20&pari=carre&numeros=1,2,4,5"',
+    '  "$P/jouer/roulette?mise=50&pari=douzaine&numeros=2"',
+    `  Démarrer : curl -sL "${base}/nouvelle"`,
+  ], st);
+}
+
 /** Fiche complète d'un souvenir : cartel, ce qui s'est passé, le vrai du faux. */
 export function souvenir(s: Souvenir, st: Style): string {
   return cadre(`${s.titre.toUpperCase()}`, [
@@ -144,9 +178,9 @@ export const ligneMise = (r: ResultatJeu) =>
   `Mise : ${r.mise} neurones${r.souvenirs.length ? ` + ${r.souvenirs.length} souvenir(s)` : ''} = ${r.total}`;
 
 function detailsJeu(r: ResultatJeu): string[] {
-  const d = r.details as { numero?: number; tombe?: string; couleur?: string; rouleaux?: string[]; segments?: number[]; index?: number; grille?: string[] };
+  const d = r.details as { numero?: number; tombe?: string; libelle?: string; paiement?: string; rouleaux?: string[]; segments?: number[]; index?: number; grille?: string[] };
   switch (r.jeu) {
-    case 'roulette': return [`La bille tombe sur ${d.numero} ${String(d.tombe).toUpperCase()} (tu avais ${d.couleur}).`];
+    case 'roulette': return [`La bille tombe sur ${d.numero} ${String(d.tombe).toUpperCase()}. Ton pari : ${d.libelle} (paie ${d.paiement}).`];
     case 'machine': return [`  [ ${(d.rouleaux ?? []).map((s) => s.padEnd(7)).join(' | ')} ]`];
     case 'roue': return [`La roue s'arrête sur x${d.segments?.[d.index ?? 0]}.`];
     case 'grattage': return [0, 1, 2].map((l) => `  ${(d.grille ?? []).slice(l * 3, l * 3 + 3).map((s) => s.padEnd(4)).join(' ')}`);

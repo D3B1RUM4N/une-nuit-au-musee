@@ -1,5 +1,7 @@
 // Contrat d'API unique, partagé par le serveur (validation) et le client (types).
 import { z } from 'zod';
+import { TYPES_PARI } from './roulette.ts';
+export * from './roulette.ts';
 
 // Messages de validation en français, pour le joueur comme pour l'équipe.
 z.config(z.locales.fr());
@@ -54,7 +56,13 @@ const listeSouvenirs = z
 export const CorpsJeu = z.object({
   mise: z.coerce.number().int().min(0).default(0),
   souvenirs: listeSouvenirs,
+  /** Ancien pari rouge/noir de la roulette (équivaut à pari=rouge ou pari=noir). */
   couleur: z.enum(['rouge', 'noir']).optional(),
+  /** Roulette : type de pari du casino (plein, cheval, douzaine, rouge…). */
+  pari: z.enum(TYPES_PARI).optional(),
+  /** Roulette : numéros joués (17 ; 17,18 ; 1,2,4,5…), voir `couverture`. */
+  numeros: z.union([z.array(z.coerce.number().int()), z.string()]).optional()
+    .transform((v) => (Array.isArray(v) ? v : (v ?? '').split(/[,\s-]+/).filter(Boolean).map(Number))),
   ia: z.enum(['async']).optional(),
 });
 export const CorpsCaisse = z.object({ ia: z.enum(['async']).optional() });

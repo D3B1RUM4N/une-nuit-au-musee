@@ -1,8 +1,11 @@
-import type { NomJeu } from '@musee/shared';
+import type { NomJeu, TypePari } from '@musee/shared';
 import type { Rng } from '../rng.ts';
 
 export interface ParamsMiniJeu {
   couleur?: 'rouge' | 'noir' | undefined;
+  /** Roulette : type de pari et numéros joués. */
+  pari?: TypePari | undefined;
+  numeros?: number[] | undefined;
 }
 
 export interface ResultatMiniJeu {

@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { CorpsCaisse, CorpsCasse, CorpsJeu, IdSouvenir, ParamsCaisse, ParamsJeu, ParamsPartie, RARETES, TYPES_CAISSE, type InfoCaisse } from '@musee/shared';
+import { CorpsCaisse, CorpsCasse, CorpsJeu, IdSouvenir, PARIS, ParamsCaisse, ParamsJeu, ParamsPartie, RARETES, TYPES_CAISSE, TYPES_PARI, type InfoCaisse } from '@musee/shared';
 import type { Conteneur } from '../../application/conteneur.ts';
 import { tirer } from '../../domain/casse.ts';
 import { ErreurJeu } from '../../domain/erreurs.ts';
@@ -46,8 +46,8 @@ export async function routesJeu(app: FastifyInstance, c: Conteneur): Promise<voi
 
   app.route({ method: [...deux], url: '/p/:id/jouer/:jeu', handler: async (req, reply) => {
     const { id, jeu } = ParamsJeu.parse(req.params);
-    const { mise, souvenirs: ids, couleur, ia } = CorpsJeu.parse(entree(req));
-    const r = await c.jouer.executer(id, jeu, { mise, souvenirs: ids, couleur }, { iaDifferee: ia === 'async' });
+    const { mise, souvenirs: ids, couleur, pari, numeros, ia } = CorpsJeu.parse(entree(req));
+    const r = await c.jouer.executer(id, jeu, { mise, souvenirs: ids, couleur, pari, numeros }, { iaDifferee: ia === 'async' });
     return repondre(req, reply, r, () => texte.jeu(r, baseUrl(req), styleDe(req)), () => imagesJeu(r, baseUrl(req), styleDe(req)));
   } });
 
@@ -76,6 +76,9 @@ export async function routesJeu(app: FastifyInstance, c: Conteneur): Promise<voi
 
   app.get('/souvenirs', (req, reply) =>
     repondre(req, reply, souvenirs(), () => souvenirs().map((s) => `${s.id} : ${s.titre}`).join('\n') + `\n\nFiche complète : curl -sL "${baseUrl(req)}/souvenirs/<id>"\n`));
+
+  app.get('/roulette', (req, reply) =>
+    repondre(req, reply, { paris: TYPES_PARI.map((t) => ({ type: t, ...PARIS[t] })) }, () => texte.tapisRoulette(baseUrl(req), styleDe(req))));
 
   app.get('/souvenirs/:souvenir', (req, reply) => {
     const { souvenir } = z.object({ souvenir: IdSouvenir }).parse(req.params);
