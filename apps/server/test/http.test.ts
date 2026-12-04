@@ -29,6 +29,15 @@ describe('HTTP', () => {
     expect(f.json().bilan.resume.fin).toBe('abandon');
   });
 
+  it('/caisses/:type est un alias de /caisse/:type', async () => {
+    const { id } = (await app.inject({ url: '/nouvelle?format=json' })).json();
+    const t = await app.inject({ url: `/p/${id}/caisses/bronze?anim=0&ansi=0`, headers: curl });
+    expect(t.statusCode).toBe(200);
+    expect(t.body).toContain('CAISSE BRONZE');
+    const j = await app.inject({ url: `/p/${id}/caisses/bronze?format=json` });
+    expect(j.json().tirages).toBeDefined();
+  });
+
   it('le catalogue des caisses donne les vraies chances de chaque rareté', async () => {
     const { id } = (await app.inject({ url: '/nouvelle?format=json' })).json();
     const caisses = (await app.inject({ url: `/p/${id}/caisses?format=json` })).json() as { type: string; probas: Record<string, number> }[];
