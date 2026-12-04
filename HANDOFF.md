@@ -2,6 +2,11 @@
 
 À réécrire par chaque Claude avant de passer la main (voir CLAUDE.md).
 
+> 4 déc. 2026 : push de test de la CI/CD (`pnpm test` 73 OK, partie curl OK).
+> `pnpm` absent du poste : `corepack pnpm` fonctionne, mais les scripts
+> appellent `pnpm` directement, donc il faut un `pnpm` dans le PATH
+> (`corepack enable` ou petit script qui lance `corepack pnpm`).
+
 ## Dernier relais : branche `amelioration-croupier` (PR vers `dev`)
 
 - Croupier 3D en smoking (`apps/client/src/scene/Croupier.ts`) : il rejoint le
