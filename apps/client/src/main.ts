@@ -194,3 +194,8 @@ $<HTMLButtonElement>('#btn-jouer').addEventListener('click', async (e) => {
     bouton.onclick = () => location.reload();
   }
 });
+// Retour de l'arcade : on rentre directement dans le hall, avec la partie en cours.
+if (new URLSearchParams(location.search).has('retour')) {
+  history.replaceState(null, '', '/');
+  if (sessionStorage.getItem('partie')) $<HTMLButtonElement>('#btn-jouer').click();
+}
