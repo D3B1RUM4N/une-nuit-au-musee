@@ -32,7 +32,7 @@ export function repondre(req: FastifyRequest, reply: FastifyReply, json: unknown
   reply.hijack();
   const brut = reply.raw;
   brut.on('error', () => {});
-  brut.writeHead(200, { ...(reply.getHeaders() as OutgoingHttpHeaders), 'content-type': 'text/plain; charset=utf-8' });
+  brut.writeHead(200, { ...(reply.getHeaders() as OutgoingHttpHeaders), 'content-type': 'text/plain; charset=utf-8', 'x-accel-buffering': 'no' });
   return diffuser(brut, suite).finally(() => brut.end());
 }
 

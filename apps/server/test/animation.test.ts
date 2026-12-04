@@ -49,6 +49,7 @@ describe('repondre animé', () => {
     expect(r.statusCode).toBe(200);
     expect(r.headers['referrer-policy']).toBe('no-referrer');
     expect(r.headers['content-type']).toContain('text/plain');
+    expect(r.headers['x-accel-buffering']).toBe('no');
     expect(r.body).toContain('\x1b[2A\x1b[J');
     expect(r.body.endsWith(images[2]!)).toBe(true);
   });

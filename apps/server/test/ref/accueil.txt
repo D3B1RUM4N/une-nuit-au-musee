@@ -1,0 +1,13 @@
++========================== UNE NUIT AU MUSÉE — 2046 ==========================+
+| En 2046, les souvenirs de l'humanité (2026-2046) se sont effacés.            |
+| Reconstitue le musée en ouvrant des caisses... et en jouant au casino du     |
+| croupier holographique.                                                      |
+|                                                                              |
+| Jeu sérieux sur les mécanismes d'addiction aux jeux d'argent. Aucun argent   |
+| réel.                                                                        |
+|                                                                              |
+| Commencer :      curl -sL "http://localhost:3000/nouvelle"                   |
+| La vérité :      curl -sL "http://localhost:3000/verite"                     |
+| Casse-mémoire :  curl -sL                                                    |
+| "http://localhost:3000/casse-briques?angle=70&force=8"                       |
++------------------------------------------------------------------------------+

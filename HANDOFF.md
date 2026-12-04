@@ -27,6 +27,9 @@
   les octets reçus). Vers un fichier ou un tuyau, ajouter `?ansi=0&anim=0`.
 - `app.ts` : le hook des en-têtes de sécurité est passé de `onSend` à
   `onRequest`, car `reply.hijack()` (animation) saute `onSend`.
+- En-tête `x-accel-buffering: no` pour les proxys : après déploiement, vérifier
+  l'animation avec un vrai curl sur le site déployé (ndi26) ; la config du proxy
+  est gérée par un humain.
 - Aucun nouveau service externe.
 
 ## Où on en est : migration TypeScript + Fastify TERMINÉE côté code (branche `dev`)

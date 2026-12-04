@@ -45,7 +45,7 @@ const croupier = (r: Replique | null, st: Style) =>
 const suite = (e: { id: string; fin?: unknown }, base: string) =>
   e.fin ? `PARTIE TERMINÉE : curl -sL "${base}/p/${e.id}/fin"` : `Suite : curl -sL "${base}/p/${e.id}"`;
 
-function aide(base: string, id: string): string[] {
+function aide(base: string, id: string, st: Style): string[] {
   return [
     '', 'COMMANDES (copie d\'abord la ligne P=... dans ton terminal)',
     `  P="${base}/p/${id}"`,
@@ -56,18 +56,18 @@ function aide(base: string, id: string): string[] {
     '  curl -sL "$P/jouer/machine?mise=50"            aussi : roue, grattage',
     '  curl -sL "$P/jouer/roue?souvenirs=ID1,ID2"     miser des souvenirs',
     '  curl -sL "$P/arreter"                          arrêter et partir',
-    '  Vers un fichier ou un tuyau : ajoute ?ansi=0&anim=0 à l\'URL.',
+    ...(st.ansi ? ['  Vers un fichier ou un tuyau : ajoute ?ansi=0&anim=0 à l\'URL.'] : []),
   ];
 }
 
-export function accueil(base: string, _st: Style): string {
+export function accueil(base: string, st: Style): string {
   return cadre('UNE NUIT AU MUSÉE — 2046', [
     "En 2046, les souvenirs de l'humanité (2026-2046) se sont effacés. Reconstitue le musée en ouvrant des caisses... et en jouant au casino du croupier holographique.",
     '', "Jeu sérieux sur les mécanismes d'addiction aux jeux d'argent. Aucun argent réel.", '',
     `Commencer :      curl -sL "${base}/nouvelle"`,
     `La vérité :      curl -sL "${base}/verite"`,
     `Casse-mémoire :  curl -sL "${base}/casse-briques?angle=70&force=8"`,
-    '', 'Vers un fichier ou un tuyau : ajoute ?ansi=0&anim=0 à l\'URL.',
+    ...(st.ansi ? ['', 'Vers un fichier ou un tuyau : ajoute ?ansi=0&anim=0 à l\'URL.'] : []),
   ]);
 }
 
@@ -87,7 +87,7 @@ export function etat(e: EtatPartie, catalogue: readonly Souvenir[], base: string
     ...(possedes.length ? ['', 'TES SOUVENIRS (id : titre, valeur)', ...possedes.map((s) => `  ${s.id} : ${rarete(st, s.rarete, s.titre)} (${s.valeur})`)] : []),
     ...(e.faillite ? ['', `!! Moins de ${e.miseMin} neurones : seule une mise de souvenirs te permet de continuer.`] : []),
     ...croupier(replique, st),
-    ...(e.fin ? ['', `PARTIE TERMINÉE (${e.fin}) :`, `  curl -sL "${base}/p/${e.id}/fin"`] : aide(base, e.id)),
+    ...(e.fin ? ['', `PARTIE TERMINÉE (${e.fin}) :`, `  curl -sL "${base}/p/${e.id}/fin"`] : aide(base, e.id, st)),
   ]);
 }
 
