@@ -35,11 +35,11 @@ const BANDE = Object.keys(SYMBOLES);
 
 const RAYON_SALLE = 15;
 const RAYON_MUR = 14.4;
-const RAYON_JEUX = 7.6;
+const RAYON_JEUX = 9.5;
 /** Les jeux sont agrandis d'un tiers : bien visibles depuis le hall. */
 const ECHELLE_JEUX = 1.3;
 /** Angle de chaque lieu autour du centre (0 = fond de la salle, positif = à droite). */
-const ANGLES: Record<NomJeu | 'arcade', number> = { roulette: -64, roue: -23, machine: 23, grattage: 64, arcade: 110 };
+const ANGLES: Record<NomJeu | 'arcade', number> = { roulette: -80, roue: -30, machine: 30, grattage: 80, arcade: 130 };
 
 const OR = 0xc9a24b;
 const IVOIRE = 0xf4eee0;
