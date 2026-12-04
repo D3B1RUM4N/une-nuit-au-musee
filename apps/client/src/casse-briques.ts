@@ -182,3 +182,6 @@ replacer();
   dessiner();
   requestAnimationFrame(boucle);
 })();
+
+// Échap ramène au musée, comme le bouton.
+addEventListener('keydown', (e) => { if (e.key === 'Escape') location.assign('/?retour'); });

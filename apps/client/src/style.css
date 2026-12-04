@@ -144,6 +144,9 @@ body.calme *, body.calme *::before, body.calme *::after { animation: none !impor
   background: radial-gradient(circle at 35% 35%, #fff4cf, #e3c577 40%, #9b7a2e); box-shadow: 0 0 8px #ffc457; animation: chute linear forwards; }
 @keyframes chute { to { transform: translateY(110vh) rotate(720deg); } }
 
+/* Casse-briques : retour au musée bien visible. */
+a.retour { display: inline-block; padding: .4rem .9rem; border-radius: 6px; font-weight: 700; text-decoration: none; color: #1a1208; background: linear-gradient(#f3dc94, #c9a24b); }
+
 /* Musée : liste compacte, le mur reste visible à côté. */
 #panneau.lateral.etroit { width: min(94vw, 290px); }
 .progression-musee b { font-size: 1.6rem; color: var(--or-clair); }
