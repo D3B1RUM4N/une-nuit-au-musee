@@ -192,12 +192,6 @@ document.querySelectorAll<HTMLButtonElement>('[data-aller]').forEach((b) => b.ad
 addEventListener('keydown', (e) => { if (e.key === 'Escape') ui.fermerPanneau(); });
 
 $('#url-curl').textContent = location.origin;
-{
-  const l = ui.liensPartage("Une nuit au musée : reconstitue les souvenirs de l'humanité... sans te faire avoir par le casino.");
-  $<HTMLAnchorElement>('#partage-linkedin').href = l.linkedin;
-  $<HTMLAnchorElement>('#partage-bluesky').href = l.bluesky;
-  $<HTMLAnchorElement>('#partage-mastodon').href = l.mastodon;
-}
 function reglerCalme(calme: boolean): void {
   etat.calme = calme;
   document.body.classList.toggle('calme', calme);
