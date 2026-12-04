@@ -16,7 +16,8 @@
 - Nom : `/nouvelle?nom=Ada` (schéma `NomJoueur`, 16 car.), champ sur l'accueil,
   outil MCP `nouvelle_partie { nom }` et `hall_of_fame`, route `/classement`.
 - Client : stèle à gauche du hall (angle -130, en face de l'arcade), cliquable,
-  bouton « Hall of Fame » dans la barre du bas, panneau `panneauClassement`.
+  bouton « Hall of Fame » dans la barre du bas : la caméra s'avance plein écran
+  devant la stèle (lieu `classement`), un clic ou Échap ramène au hall.
 - Pas de modération des pseudonymes (seulement le format) : à surveiller le jour J.
 
 ## Effets de jeu et du musée (branche `dev`, 4 déc. 2026)
