@@ -5,6 +5,7 @@ import { $, RARETE_COULEUR, RARETE_NOM, attendre, echapper, etat } from '../etat
 import type { MuseeScene } from '../scene/MuseeScene.ts';
 import { bip, effet, jingle } from '../sons.ts';
 import { gratterTicket } from './grattage.ts';
+import { revelerCarte } from './revelation.ts';
 
 const SYMB: Record<string, string> = { NEURONE: '🧠', CERISE: '🍒', ETOILE: '⭐', CLOCHE: '🔔', '7': '7️⃣' };
 const ROUGES = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]);
@@ -189,7 +190,6 @@ function perdre(scene: MuseeScene, r: ResultatJeu): void {
 }
 
 const CARTE_GAGNANTE = 40;
-const couleurRarete = (r: Souvenir['rarete']) => `#${RARETE_COULEUR[r].toString(16).padStart(6, '0')}`;
 
 function carte(s: Souvenir, classe = ''): string {
   return `<div class="carte r-bord-${s.rarete} ${classe}">
@@ -239,22 +239,17 @@ async function bandeDefilante(r: ResultatCaisse): Promise<void> {
   await attendre(etat.calme ? 0 : 600);
   // Le souvenir mis en avant se retourne en grand au centre.
   const meilleur = r.tirages.find((t) => t.souvenir.id === r.souvenir.id) ?? r.tirages[0]!;
-  ecran.querySelector<HTMLElement>('.fenetre')!.outerHTML = `<div class="revelation"><div class="face">
-      <div class="dos">?</div>${carte(r.souvenir, meilleur.doublon ? 'doublon' : '')}
-      <div class="eclat" style="background:radial-gradient(circle, ${couleurRarete(r.souvenir.rarete)}cc, transparent 65%)"></div></div>
-    <p class="legende">${meilleur.doublon ? `Doublon : +${meilleur.remboursement} neurones` : `Nouveau souvenir ${RARETE_NOM[r.souvenir.rarete].toLowerCase()} !`}</p></div>`;
-  bip(440, 0.1, 'triangle');
-  setTimeout(() => {
-    if (r.doublon) return;
-    jingle();
-    if (r.souvenir.rarete !== 'commun') effet('flash');
-  }, etat.calme ? 0 : 650);
-  await attendre(etat.calme ? 200 : 1700);
+  const drop = document.createElement('div');
+  ecran.querySelector<HTMLElement>('.fenetre')!.replaceWith(drop);
+  const legende = meilleur.doublon ? `Doublon : +${meilleur.remboursement} neurones` : `Nouveau souvenir ${RARETE_NOM[r.souvenir.rarete].toLowerCase()} !`;
+  await revelerCarte(drop, r.souvenir, carte(r.souvenir, meilleur.doublon ? 'doublon' : ''), meilleur.doublon, legende);
+  if (!meilleur.doublon) jingle();
+  await attendre(etat.calme ? 200 : 900 + 250 * ['commun', 'rare', 'epique', 'legendaire'].indexOf(r.souvenir.rarete));
   // Les autres souvenirs de la caisse se retournent un par un.
   const zone = ecran.querySelector<HTMLElement>('.tirages')!;
   if (r.tirages.length > 1) {
     for (const t of r.tirages) {
-      zone.insertAdjacentHTML('beforeend', carte(t.souvenir, `retournee${t.doublon ? ' doublon' : ''}`));
+      zone.insertAdjacentHTML('beforeend', carte(t.souvenir, `retournee${t.doublon ? ' doublon' : ['epique', 'legendaire'].includes(t.souvenir.rarete) ? ' brille holo' : ''}`));
       bip(t.doublon ? 300 : 600 + 150 * ['commun', 'rare', 'epique', 'legendaire'].indexOf(t.souvenir.rarete), 0.05, 'triangle');
       await attendre(etat.calme ? 0 : 260);
     }
