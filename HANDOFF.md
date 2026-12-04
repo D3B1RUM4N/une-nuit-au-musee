@@ -29,6 +29,17 @@
   paiement, symboles dessinés (`dessinerSymbole`, plus d'emoji), afficheur LED,
   table des gains, guirlande d'ampoules (attente / tirage / gain via `machineFete`).
 
+## Souvenirs refaits et objets 3D (branche `dev`, 4 déc. 2026)
+
+- 25 souvenirs au style trop « généré » remplacés (mèmes, sport, art, humain,
+  inventions) ; 15 gardés. Toujours « fiction + fait vrai » dans `anecdote`.
+- Illustrations redessinées (`pnpm illustrer`) : objet cerné, projecteur, sans légende.
+- Épiques et légendaires : objet 3D (`scene/Objets3D.ts`) dans une niche du mur,
+  dans la fiche et à la révélation (`scene/Apercu3D.ts`, rendu séparé partagé).
+- Le croupier retient aussi le joueur qui change de lieu par le bandeau.
+- Références curl `verite.txt` et `casse.txt` régénérées (elles dépendent des souvenirs).
+- Pas encore vu dans une vraie partie au navigateur (niche du mur, fiche, révélation).
+
 ## Relais précédent : branche `amelioration-croupier` (PR vers `dev`)
 
 - Croupier 3D en smoking (`apps/client/src/scene/Croupier.ts`) : il rejoint le

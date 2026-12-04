@@ -2,6 +2,11 @@
 
 Chaque souvenir a déjà une illustration SVG originale, générée par
 `apps/server/scripts/illustrations.ts` (`pnpm illustrer`) : aucun droit tiers.
+Style : l'objet seul, cerné d'un trait sombre, sous un projecteur, sans légende.
+
+Les souvenirs épiques et légendaires ont en plus un objet 3D
+(`apps/client/src/scene/Objets3D.ts`) : il remplace l'image sur le mur du musée,
+dans la fiche et à l'ouverture des caisses. L'image sert de repli.
 
 ## Remplacer un dessin par une autre image
 
@@ -23,43 +28,43 @@ autorisent la réutilisation, et noter l'outil dans les mentions légales.
 
 | Fichier | Souvenir | Rareté |
 | --- | --- | --- |
-| `souvenir-2026-cafetiere-quantique.svg` | Cafetière à Intrication Quantique | commun |
-| `souvenir-2026-clavier-auto-debogueur.svg` | Touche F13 Anti-Point-Virgule | commun |
-| `souvenir-2027-pave-piezo-festif.svg` | Pavé Piézoélectrique de Piste de Danse | commun |
-| `souvenir-2027-chaussette-gps.svg` | Chaussette Orpheline à Balise UWB | commun |
-| `souvenir-2028-parapluie-aerodynamique.svg` | Parapluie à Champ de Force Ionique | commun |
-| `souvenir-2028-banc-public-chauffant-compost.svg` | Banc Public Thermique à Compost | commun |
-| `souvenir-2029-traducteur-mycelium.svg` | Décodeur de Réseau Mycorhizien | commun |
-| `souvenir-2029-lunettes-sous-titres-irl.svg` | Monture de Sous-Titrage Universel | commun |
-| `souvenir-2030-brique-algues-captantes.svg` | Brique Vivante en Bio-Béton d'Algues | commun |
-| `souvenir-2030-velo-pliable-poche.svg` | Cadre de Vélo à Mémoire de Forme | commun |
-| `souvenir-2031-oreiller-sommeil-polyphasique.svg` | Oreiller à Synchronisation Thêta | commun |
-| `souvenir-2031-label-reparabilite-infinie.svg` | Poinçon Garanti 100 Ans | commun |
-| `souvenir-2032-peinture-radiative-fraiche.svg` | Enduit Réflectif Infra-Rouge | commun |
-| `souvenir-2033-bibliotheque-semences-quartier.svg` | Distributeur Automatique de Boutures | commun |
-| `souvenir-2034-drone-pollinisateur-papier.svg` | Planeur Pollinisateur en Cellulose | commun |
-| `souvenir-2035-cinema-holographique-plein-air.svg` | Projecteur à Brouillard de Rosée | commun |
-| `souvenir-2028-batterie-sel-marin.svg` | Accumulateur Sodium-Eau de Mer | rare |
-| `souvenir-2030-exosquelette-maraicher.svg` | Harnais Dorsal Pneumatique | rare |
-| `souvenir-2032-cartouche-hydrogene-pateux.svg` | Cartouche d'Hydrogène Pâteux | rare |
-| `souvenir-2033-ble-perenne-azote.svg` | Graine de Blé Pérenne Auto-Fertilisante | rare |
-| `souvenir-2034-urne-consensus-liquide.svg` | Urne de Consensus Liquide | rare |
-| `souvenir-2035-bacterie-plastivore-abysses.svg` | Bactérie Dépolymérase des Abysses | rare |
-| `souvenir-2036-capsule-archivage-adn.svg` | Capsule d'Archivage sur ADN | rare |
-| `souvenir-2037-cerf-volant-eolien-stratospherique.svg` | Cerf-Volant Éolien Haute Altitude | rare |
-| `souvenir-2038-vaccin-universel-coronavirus.svg` | Patch Cutané Immunitaire Universel | rare |
-| `souvenir-2039-symphonie-collaborative-planetaire.svg` | Pupitre Acoustique Sans Latence | rare |
-| `souvenir-2040-robot-tri-urbain-biomimetique.svg` | Fourmi Mécanique de Recyclage Métallique | rare |
-| `souvenir-2041-observatoire-neutrinos-portatif.svg` | Télescope à Neutrinos de Poche | rare |
-| `souvenir-2036-dirigeable-cargo-solaire.svg` | Dirigeable Stratosphérique Zéro-Émission | epique |
-| `souvenir-2037-chalutier-magnetique-orbital.svg` | Chalutier Magnétique Orbital | epique |
-| `souvenir-2038-membrane-osmotique-solaire.svg` | Membrane Osmotique Solaire | epique |
-| `souvenir-2039-tissu-myoelectrique-regeneratif.svg` | Tissu Myoélectrique Régénératif | epique |
-| `souvenir-2040-charte-communs-numeriques.svg` | Charte Mondiale des Communs Numériques | epique |
-| `souvenir-2041-processeur-neuromorphique.svg` | Processeur Hybride à Faible Empreinte | epique |
-| `souvenir-2042-foret-urbaine-verticale-autonome.svg` | Tour-Canopée Régénératrice | epique |
-| `souvenir-2043-universite-ouverte-universelle.svg` | Passeport du Savoir Sans Frontières | epique |
-| `souvenir-2042-traite-sanctuaire-planetaire.svg` | Traité du Sanctuaire Continents-Océans | legendaire |
-| `souvenir-2044-coeur-fusion-aneutronique.svg` | Cœur de Fusion Aneutronique | legendaire |
-| `souvenir-2045-interface-acoustique-cetaces.svg` | Interface Acoustique Cétacés-Humains | legendaire |
-| `souvenir-2046-prompt-originel-nuit-info.svg` | Le Prompt Originel de la 20e Édition | legendaire |
+| `souvenir-2026-eclipse-12-aout.svg` | Lunettes de l'éclipse totale du 12 août 2026 | commun |
+| `souvenir-2026-euro-bulgare.svg` | Pièce euro bulgare au Cavalier de Madara | commun |
+| `souvenir-2026-pizza-nuit-info.svg` | Dernière part de pizza froide de la Nuit de l'Info | commun |
+| `souvenir-2026-ski-alpinisme-milan-cortina.svg` | Peau de phoque du premier ski-alpinisme olympique | commun |
+| `souvenir-2026-wikipedia-25-ans.svg` | Bougie « [réf. nécessaire] » des 25 ans de Wikipédia | commun |
+| `souvenir-2027-chaussette-gps.svg` | Chaussette orpheline à balise ultra-large bande | commun |
+| `souvenir-2027-eclipse-louxor.svg` | Chronomètre de l'éclipse de Louxor : 6 min 23 s | commun |
+| `souvenir-2027-sifflet-annonce-var.svg` | Sifflet de l'arbitre qui annonçait la vidéo | commun |
+| `souvenir-2028-caillou-compagnie-connecte.svg` | Caillou de compagnie connecté | commun |
+| `souvenir-2029-pigeon-cle-usb.svg` | Clé USB du pigeon qui a battu la 6G | commun |
+| `souvenir-2029-tiroir-a-cables.svg` | Tiroir à câbles enfin vidé | commun |
+| `souvenir-2030-mixtape-cassette.svg` | Mixtape du grand retour de la cassette | commun |
+| `souvenir-2031-captcha-inverse.svg` | CAPTCHA inversé : « Prouvez que vous êtes un robot » | commun |
+| `souvenir-2031-dernier-ticket-de-caisse.svg` | Dernier ticket de caisse imprimé | commun |
+| `souvenir-2034-baskets-centenaire-marathon.svg` | Baskets de la centenaire du marathon de Paris | commun |
+| `souvenir-2035-retraite-123456.svg` | Plaque commémorative du mot de passe « 123456 » | commun |
+| `souvenir-2026-coupe-du-monde-48.svg` | Ballon de la première Coupe du monde à 48 équipes | rare |
+| `souvenir-2027-dent-dinosaure-enfant.svg` | Dent de dinosaure trouvée par une enfant de 8 ans | rare |
+| `souvenir-2028-echarpe-bleues-stade-de-france.svg` | Écharpe des Bleues au Stade de France plein | rare |
+| `souvenir-2029-apophis-selfie.svg` | Selfie avec l'astéroïde Apophis | rare |
+| `souvenir-2030-coupe-du-monde-centenaire.svg` | Billet du Mondial du centenaire, sur trois continents | rare |
+| `souvenir-2030-oreillettes-mariage-traduit.svg` | Oreillettes du mariage sans langue commune | rare |
+| `souvenir-2032-casquette-breaking-brisbane.svg` | Casquette du retour du breaking aux Jeux | rare |
+| `souvenir-2033-filtre-lapin-ministre.svg` | Filtre lapin du ministre en visioconférence | rare |
+| `souvenir-2034-chorale-million-voix.svg` | Partition de la chorale d'un million de voix | rare |
+| `souvenir-2035-corde-cordee-aveugle.svg` | Corde de la première cordée aveugle au Mont-Blanc | rare |
+| `souvenir-2036-saumon-seine-paris.svg` | Premier saumon pêché sous la tour Eiffel | rare |
+| `souvenir-2038-bug-an-2038.svg` | Horloge figée au 13 décembre 1901 | rare |
+| `souvenir-2026-artemis-ii.svg` | Écusson de l'équipage d'Artemis II | epique |
+| `souvenir-2031-ballon-france-championne-rugby.svg` | Ballon de la France championne du monde de rugby | epique |
+| `souvenir-2031-robot-danseur-trend.svg` | Le robot danseur de la trend #PasCapable | epique |
+| `souvenir-2033-palme-film-telephone.svg` | Palme d'or du premier film tourné au téléphone | epique |
+| `souvenir-2034-billet-tgv-hydrogene.svg` | Billet du premier TGV à hydrogène | epique |
+| `souvenir-2036-medaille-100m-9s49.svg` | Médaille d'or du 100 m couru en 9 s 49 | epique |
+| `souvenir-2039-coeur-imprime-3d.svg` | Cœur imprimé en 3D, le premier greffé | epique |
+| `souvenir-2040-couche-ozone-refermee.svg` | Le trou de la couche d'ozone, refermé | epique |
+| `souvenir-2039-premiers-pas-mars.svg` | Premiers pas humains sur Mars | legendaire |
+| `souvenir-2044-fin-du-paludisme.svg` | Dernier flacon de vaccin contre le paludisme | legendaire |
+| `souvenir-2045-ampoule-fusion.svg` | Ampoule allumée par la première centrale à fusion | legendaire |
+| `souvenir-2046-prompt-originel-nuit-info.svg` | Le prompt originel de la Nuit de l'Info 2026 | legendaire |
