@@ -29,6 +29,12 @@ describe('rendu texte ANSI', () => {
     expect(b.split('\n').every((l) => largeur(l) <= 80)).toBe(true);
   });
 
+  it('l’aide rappelle ansi=0&anim=0 pour fichiers et tuyaux', async () => {
+    const t = await get('/nouvelle');
+    expect(t).toContain('anim=0');
+    expect(t.split('\n').every((l) => largeur(l) <= 80)).toBe(true);
+  });
+
   it('une réplique de 300 caractères reste dans 80 colonnes', () => {
     const l = couper(`\x1b[3m${'mot '.repeat(75)}\x1b[0m`);
     expect(l.length).toBeGreaterThan(1);

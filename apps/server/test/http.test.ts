@@ -48,6 +48,15 @@ describe('HTTP', () => {
     expect(r.body).toMatch(/OUPS/);
   });
 
+  it('404 curl : texte simple, sans animation, avec les en-têtes', async () => {
+    const r = await app.inject({ url: '/p/abcdef/jouer/roulette?mise=50&couleur=rouge', headers: curl });
+    expect(r.statusCode).toBe(404);
+    expect(r.body).not.toContain('\x1b[?25l');
+    expect(r.body).not.toMatch(/\x1b\[\d*[AFGH]/);
+    expect(r.headers['referrer-policy']).toBe('no-referrer');
+    expect(r.headers['content-security-policy']).toBeTruthy();
+  });
+
   it('casse-briques en un coup au terminal', async () => {
     const r = await app.inject({ url: '/casse-briques?angle=70&force=8', headers: curl });
     expect(r.body).toMatch(/CASSE-MÉMOIRE/);

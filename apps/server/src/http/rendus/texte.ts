@@ -56,6 +56,7 @@ function aide(base: string, id: string): string[] {
     '  curl -sL "$P/jouer/machine?mise=50"            aussi : roue, grattage',
     '  curl -sL "$P/jouer/roue?souvenirs=ID1,ID2"     miser des souvenirs',
     '  curl -sL "$P/arreter"                          arrêter et partir',
+    '  Vers un fichier ou un tuyau : ajoute ?ansi=0&anim=0 à l\'URL.',
   ];
 }
 
