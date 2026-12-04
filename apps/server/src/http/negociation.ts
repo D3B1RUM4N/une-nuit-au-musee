@@ -1,4 +1,5 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
+import { BRUT, COULEUR, optionsRendu, type Style } from './rendus/style.ts';
 
 export type Format = 'json' | 'text' | 'html';
 
@@ -31,3 +32,6 @@ export function entree(req: FastifyRequest): Record<string, unknown> {
   const corps = req.body && typeof req.body === 'object' ? (req.body as Record<string, unknown>) : {};
   return { ...(req.query as Record<string, unknown>), ...corps };
 }
+
+/** Couleurs ANSI par défaut au terminal ; `?ansi=0` les coupe. */
+export const styleDe = (req: FastifyRequest): Style => (optionsRendu(req.query).ansi ? COULEUR : BRUT);

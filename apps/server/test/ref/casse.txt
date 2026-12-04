@@ -1,0 +1,18 @@
++=========================== CASSE-MÉMOIRE (1 tir) ============================+
+| Angle 70°  Force 8/10                                                        |
+|                                                                              |
+| [#####][#####][#####][#####][#####][#####][#####][#####][#####][#####]       |
+| [#####][#####][#####][#####][#####][#####][#####][#####][#####][#####]       |
+| [#####][#####][#####][#####][#####][#####][#####][#####]       [#####]       |
+| [#####][#####][#####][#####][#####][#####]       [#####]       [#####]       |
+|                                                                              |
+|                                      o                                       |
+|                                    =====                                     |
+|                                                                              |
+| 3 brique(s) cassée(s) : des souvenirs tombent du plafond !                   |
+|   * Traité du Sanctuaire Continents-Océans                                   |
+|   * Interface Acoustique Cétacés-Humains                                     |
+|   * Dirigeable Stratosphérique Zéro-Émission                                 |
+| (clin d'œil au musée : sans effet sur ta partie)                             |
+| Rejouer : curl -sL "http://localhost:3000/casse-briques?angle=70&force=8"    |
++------------------------------------------------------------------------------+

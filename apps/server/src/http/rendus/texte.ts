@@ -1,17 +1,18 @@
 // Rendu texte pour curl : 80 colonnes max, text/plain. Mêmes données que le JSON.
 import type { EtatPartie, InfoCaisse, Replique, ResultatCaisse, ResultatFin, ResultatJeu, Souvenir, Verite } from '@musee/shared';
 import type { TirCasse } from '../../domain/casse.ts';
+import { largeur, peindre, rarete, type Style } from './style.ts';
 
 const L = 78;
 const SIGLES = { commun: 'c', rare: 'R', epique: 'E', legendaire: 'L' } as const;
 
-export function couper(texte: string, largeur = L): string[] {
+export function couper(texte: string, max = L): string[] {
   const lignes: string[] = [];
   for (const para of texte.split('\n')) {
-    if (para.length <= largeur) { lignes.push(para); continue; }
+    if (largeur(para) <= max) { lignes.push(para); continue; }
     let ligne = '';
     for (const mot of para.split(' ')) {
-      if ((ligne + ' ' + mot).trim().length > largeur) { lignes.push(ligne); ligne = mot; }
+      if (largeur((ligne + ' ' + mot).trim()) > max) { lignes.push(ligne); ligne = mot; }
       else ligne = (ligne ? ligne + ' ' : '') + mot;
     }
     lignes.push(ligne);
@@ -23,16 +24,19 @@ function cadre(titre: string, corps: string[]): string {
   const t = ` ${titre} `;
   const g = Math.floor((L - t.length) / 2);
   const out = [`+${'='.repeat(g)}${t}${'='.repeat(L - g - t.length)}+`];
-  for (const l of corps.flatMap((c) => couper(c, L - 2))) out.push(`| ${l.padEnd(L - 2)} |`);
+  for (const l of corps.flatMap((c) => couper(c, L - 2))) out.push(`| ${l}${' '.repeat(Math.max(0, L - 2 - largeur(l)))} |`);
   out.push(`+${'-'.repeat(L)}+`);
   return out.join('\n') + '\n';
 }
 
-const barre = (n: number, total: number, largeur = 40) => {
-  const plein = Math.round((n / total) * largeur);
-  return `[${'#'.repeat(plein)}${'.'.repeat(largeur - plein)}] ${n}/${total}`;
+const barre = (n: number, total: number, long = 40) => {
+  const plein = Math.round((n / total) * long);
+  return `[${'#'.repeat(plein)}${'.'.repeat(long - plein)}] ${n}/${total}`;
 };
-const croupier = (r: Replique | null) => (r ? ['', `CROUPIER > « ${r.texte} »`] : []);
+const croupier = (r: Replique | null, st: Style) =>
+  r ? ['', ...couper(`CROUPIER > « ${r.texte} »`, L - 2).map((l) => peindre(st, 'italique', l))] : [];
+const suite = (e: { fin?: unknown }, base: string, id: string) =>
+  e.fin ? `PARTIE TERMINÉE : curl -sL "${base}/p/${id}/fin"` : `Suite : curl -sL "${base}/p/${id}"`;
 
 function aide(base: string, id: string): string[] {
   return [
@@ -48,7 +52,7 @@ function aide(base: string, id: string): string[] {
   ];
 }
 
-export function accueil(base: string): string {
+export function accueil(base: string, _st: Style): string {
   return cadre('UNE NUIT AU MUSÉE — 2046', [
     "En 2046, les souvenirs de l'humanité (2026-2046) se sont effacés. Reconstitue le musée en ouvrant des caisses... et en jouant au casino du croupier holographique.",
     '', "Jeu sérieux sur les mécanismes d'addiction aux jeux d'argent. Aucun argent réel.", '',
@@ -58,11 +62,11 @@ export function accueil(base: string): string {
   ]);
 }
 
-export function etat(e: EtatPartie, catalogue: readonly Souvenir[], base: string, replique: Replique | null = null): string {
+export function etat(e: EtatPartie, catalogue: readonly Souvenir[], base: string, replique: Replique | null, st: Style): string {
   const grille: string[] = [];
   let ligne = '';
   catalogue.forEach((s, i) => {
-    ligne += e.musee.includes(s.id) ? `[${SIGLES[s.rarete]}]` : '[ ]';
+    ligne += e.musee.includes(s.id) ? rarete(st, s.rarete, `[${SIGLES[s.rarete]}]`) : '[ ]';
     if ((i + 1) % 20 === 0) { grille.push(ligne); ligne = ''; }
   });
   if (ligne) grille.push(ligne);
@@ -71,34 +75,34 @@ export function etat(e: EtatPartie, catalogue: readonly Souvenir[], base: string
     `Neurones : ${e.neurones}      Valeur du musée : ${e.valeurMusee}`,
     `Musée    : ${barre(e.progression.obtenus, e.progression.total)}`,
     '', ...grille, '(c commun, R rare, E épique, L légendaire, [ ] emplacement vide)',
-    ...(possedes.length ? ['', 'TES SOUVENIRS (id : titre, valeur)', ...possedes.map((s) => `  ${s.id} : ${s.titre} (${s.valeur})`)] : []),
+    ...(possedes.length ? ['', 'TES SOUVENIRS (id : titre, valeur)', ...possedes.map((s) => `  ${s.id} : ${rarete(st, s.rarete, s.titre)} (${s.valeur})`)] : []),
     ...(e.faillite ? ['', `!! Moins de ${e.miseMin} neurones : seule une mise de souvenirs te permet de continuer.`] : []),
-    ...croupier(replique),
+    ...croupier(replique, st),
     ...(e.fin ? ['', `PARTIE TERMINÉE (${e.fin}) :`, `  curl -sL "${base}/p/${e.id}/fin"`] : aide(base, e.id)),
   ]);
 }
 
-export function caisses(liste: InfoCaisse[]): string {
+export function caisses(liste: InfoCaisse[], _st: Style): string {
   return cadre('BOUTIQUE', liste.map((c) =>
     `${c.type.padEnd(8)} ${c.nom.padEnd(16)} ${String(c.prix).padStart(5)} neurones   ${c.quantite} souvenir(s)   légendaire ${Math.round(c.probas.legendaire * 100)} %`));
 }
 
-export function caisse(r: ResultatCaisse): string {
+export function caisse(r: ResultatCaisse, base: string, st: Style): string {
   const s = r.souvenir;
   const e = r.etat;
   return cadre(`CAISSE ${r.caisse.toUpperCase()}`, [
     `... ${r.defilement.slice(-4).join(' ... ')} ...`, '',
     ...s.ascii.split('\n'),
-    `>> ${s.titre} (${s.annee}) — ${s.rarete.toUpperCase()}, ${s.valeur} neurones`,
+    rarete(st, s.rarete, `>> ${s.titre} (${s.annee}) — ${s.rarete.toUpperCase()}, ${s.valeur} neurones`),
     s.description,
     ...(r.tirages.length > 1
       ? ['', `CONTENU DE LA CAISSE (${r.tirages.length} souvenirs)`, ...r.tirages.map((t) =>
-        `  ${t.doublon ? 'doublon' : 'NOUVEAU'}  ${t.souvenir.titre} (${t.souvenir.rarete})${t.doublon ? ` +${t.remboursement}` : ''}`)]
+        `  ${t.doublon ? 'doublon' : 'NOUVEAU'}  ${rarete(st, t.souvenir.rarete, t.souvenir.titre)} (${t.souvenir.rarete})${t.doublon ? ` +${t.remboursement}` : ''}`)]
       : [r.doublon ? `DOUBLON : détruit, remboursé ${r.remboursement} neurones.` : 'NOUVEAU ! Ajouté au musée.']),
     ...(r.tirages.some((t) => t.garanti) ? ['(garantie anti-doublons activée)'] : []),
-    ...croupier(r.croupier), '',
+    ...croupier(r.croupier, st), '',
     `Neurones : ${e.neurones}   Musée : ${barre(e.progression.obtenus, e.progression.total, 20)}`,
-    e.fin ? 'PARTIE TERMINÉE : curl -sL "$P/fin"' : 'Suite : curl -sL "$P"',
+    suite(e, base, e.id),
   ]);
 }
 
@@ -112,21 +116,21 @@ function detailsJeu(r: ResultatJeu): string[] {
   }
 }
 
-export function jeu(r: ResultatJeu): string {
+export function jeu(r: ResultatJeu, base: string, st: Style): string {
   const e = r.etat;
   return cadre(r.jeu.toUpperCase(), [
     `Mise : ${r.mise} neurones${r.souvenirs.length ? ` + ${r.souvenirs.length} souvenir(s)` : ''} = ${r.total}`, '',
     ...detailsJeu(r), '',
-    r.gagne ? `GAGNÉ ! x${r.multiplicateur} : +${r.gain} neurones.` : r.gain > 0 ? `Retour de ${r.gain} neurones (x${r.multiplicateur}).` : r.presque ? 'PERDU... à un cheveu !' : 'PERDU.',
+    r.gagne ? peindre(st, 'vert', `GAGNÉ ! x${r.multiplicateur} : +${r.gain} neurones.`) : r.gain > 0 ? `Retour de ${r.gain} neurones (x${r.multiplicateur}).` : peindre(st, 'rouge', r.presque ? 'PERDU... à un cheveu !' : 'PERDU.'),
     ...(r.recuperes.length ? [`Souvenirs récupérés : ${r.recuperes.join(', ')}`] : []),
-    ...(r.perdus.length ? [`Souvenirs PERDUS : ${r.perdus.join(', ')}`] : []),
-    ...croupier(r.croupier), '',
+    ...(r.perdus.length ? [peindre(st, 'rouge', `Souvenirs PERDUS : ${r.perdus.join(', ')}`)] : []),
+    ...croupier(r.croupier, st), '',
     `Neurones : ${e.neurones}   Musée : ${barre(e.progression.obtenus, e.progression.total, 20)}`,
-    e.fin ? 'PARTIE TERMINÉE : curl -sL "$P/fin"' : 'Suite : curl -sL "$P"',
+    suite(e, base, e.id),
   ]);
 }
 
-export function verite(v: Verite): string {
+export function verite(v: Verite, _st: Style): string {
   const pct = (x: number) => `${Math.round(x * 1000) / 10} %`.padStart(7);
   return cadre('ÉCRAN DE VÉRITÉ', [
     'Ce que le casino ne te disait pas.', '',
@@ -143,7 +147,7 @@ export function verite(v: Verite): string {
   ]);
 }
 
-export function fin(r: ResultatFin): string {
+export function fin(r: ResultatFin, st: Style): string {
   const b = r.bilan.resume;
   const titre = { victoire: 'VICTOIRE — MUSÉE COMPLET', defaite: 'GAME OVER — TOUT EST PERDU', abandon: 'TU AS ARRÊTÉ' }[b.fin ?? 'abandon'];
   return cadre(titre, [
@@ -151,10 +155,10 @@ export function fin(r: ResultatFin): string {
     `Souvenirs : ${b.souvenirs}/${b.totalSouvenirs}   Neurones restants : ${b.soldeFinal}`,
     `Souvenirs misés : ${b.souvenirsMises}   perdus : ${b.souvenirsPerdus}   Acharnement : ${b.acharnement}`,
     '', "BILAN DE L'ANALYSTE", r.bilan.analyse.texte,
-  ]) + verite(r.verite);
+  ]) + verite(r.verite, st);
 }
 
-export function casse(t: TirCasse, catalogue: readonly Souvenir[], base: string): string {
+export function casse(t: TirCasse, catalogue: readonly Souvenir[], base: string, _st: Style): string {
   const tombes = t.cassees.slice(0, 6).map((i) => catalogue[i % catalogue.length]?.titre).filter(Boolean) as string[];
   return cadre('CASSE-MÉMOIRE (1 tir)', [
     `Angle ${t.angle}°  Force ${t.force}/10`, '',
@@ -167,6 +171,6 @@ export function casse(t: TirCasse, catalogue: readonly Souvenir[], base: string)
   ]);
 }
 
-export function erreur(message: string): string {
-  return cadre('OUPS', [message]);
+export function erreur(message: string, st: Style): string {
+  return cadre('OUPS', [peindre(st, 'rouge', message)]);
 }
