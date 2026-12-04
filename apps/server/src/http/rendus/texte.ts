@@ -1,6 +1,6 @@
 // Rendu texte pour curl : 80 colonnes max, text/plain. Mêmes données que le JSON.
 import { couleurDe } from '@musee/shared';
-import type { EtatPartie, Rarete, InfoCaisse, Replique, ResultatCaisse, ResultatDestruction, ResultatFin, ResultatJeu, Souvenir, Verite } from '@musee/shared';
+import type { EntreeClassement, EtatPartie, Rarete, InfoCaisse, Replique, ResultatCaisse, ResultatDestruction, ResultatFin, ResultatJeu, Souvenir, Verite } from '@musee/shared';
 import type { TirCasse } from '../../domain/casse.ts';
 import { roueCentree } from './roulette.ts';
 import { COULEUR_RARETE, degrade, largeur, peindre, peindre256, rarete, type Style } from './style.ts';
@@ -212,6 +212,18 @@ export function jeu(r: ResultatJeu, base: string, st: Style): string {
     ...croupier(r.croupier, st), '',
     `Neurones : ${e.neurones}   Musée : ${barre(e.progression.obtenus, e.progression.total, 20)}`,
     suite(e, base),
+  ], st);
+}
+
+export function classement(liste: EntreeClassement[], base: string, st: Style): string {
+  const lignes = liste.length
+    ? ['RANG  NOM                 RECORD (neurones)   MUSÉE', ...liste.map((l) =>
+      `${`${l.rang}.`.padEnd(5)} ${l.nom.padEnd(18)} ${String(l.neurones).padStart(17)}   ${String(l.souvenirs).padStart(2)}/40`)]
+    : ['Personne encore. Le premier nom gravé ici pourrait être le tien.'];
+  return cadre('HALL OF FAME', [
+    'Les plus hauts soldes de neurones atteints en partie.', '', ...lignes, '',
+    `Pour y figurer : curl -sL "${base}/nouvelle?nom=TonNom"`,
+    'Rappel : un record atteint ne dit rien de ce qui reste à la fin.',
   ], st);
 }
 

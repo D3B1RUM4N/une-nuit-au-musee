@@ -1,6 +1,6 @@
 // Client 3D point and click. Toute la logique est sur le serveur : ce fichier
 // branche la scène, l'API et l'interface.
-import type { NomJeu, Replique, TypeCaisse } from '@musee/shared';
+import type { EntreeClassement, NomJeu, Replique, TypeCaisse } from '@musee/shared';
 import { api } from './api.ts';
 import { $, echapper, etat } from './etat.ts';
 import { mesurer } from './mesure.ts';
@@ -51,6 +51,7 @@ function surAction(a: ActionScene): void {
       void scene.allerA('musee');
       return ui.panneauSouvenir(a.id);
     case 'arcade': return casseMemoire();
+    case 'classement': return void voirClassement();
     case 'croupier': return ui.dire(etat.partie.faillite ? "Plus de neurones ? Tes souvenirs valent de l'or..." : 'Une petite partie ? La chance tourne ce soir.');
   }
 }
@@ -77,6 +78,20 @@ function rafraichir(): void {
   if (!etat.partie) return;
   ui.majHud(etat.partie);
   scene.majTableaux(etat.partie.musee);
+  majClassement();
+}
+
+/** Recharge le Hall of Fame (stèle du hall) ; un échec laisse l'ancien affichage. */
+function majClassement(): Promise<void> {
+  return api.classement().then((l) => { classement = l; scene.majClassement(l, etat.partie?.nom ?? null); }).catch(() => {});
+}
+let classement: EntreeClassement[] = [];
+
+async function voirClassement(): Promise<void> {
+  void scene.allerA('hall');
+  await majClassement();
+  const p = etat.partie;
+  ui.panneauClassement(classement, p ? { nom: p.nom, record: p.record } : null);
 }
 
 function appliquer(rep: { etat: NonNullable<typeof etat.partie>; croupier: Replique }): void {
@@ -185,8 +200,10 @@ async function entrer(): Promise<void> {
   }
   const id = sessionStorage.getItem('partie');
   etat.partie = id ? await api.etat(id).catch(() => null) : null;
-  if (!etat.partie || etat.partie.fin) {
-    const { croupier, ...partie } = await api.nouvelle();
+  // Un nouveau nom saisi ouvre une nouvelle partie : le record ne passe pas d'un nom à l'autre.
+  const nom = nomSaisi();
+  if (!etat.partie || etat.partie.fin || (nom && etat.partie.nom !== nom)) {
+    const { croupier, ...partie } = await api.nouvelle(nom || undefined);
     etat.partie = partie;
     ui.dire(croupier.texte);
     mesurer('partie-commencee', {});
@@ -210,6 +227,7 @@ document.querySelectorAll<HTMLButtonElement>('[data-aller]').forEach((b) => b.ad
       ui.panneauMusee(partie.musee, etat.catalogue, casseMemoire);
     }
     else if (lieu === 'arcade') casseMemoire();
+    else if (lieu === 'classement') { jeuOuvert = null; void voirClassement(); }
     else jouer(lieu as NomJeu);
   };
   // Quitter une table pour un autre lieu, comme avec « Fermer » : sur une défaite,
@@ -231,8 +249,24 @@ function reglerCalme(calme: boolean): void {
 reglerCalme(etat.calme);
 for (const id of ['#btn-calme', '#btn-calme-accueil']) $(id).addEventListener('click', () => reglerCalme(!etat.calme));
 $('#btn-arreter').addEventListener('click', () => quitterTable(() => void arreter()));
+/** Même règle que le serveur (NomJoueur) : 16 caractères, lettres, chiffres, espaces et . _ ' - */
+const NOM_VALIDE = /^[\p{L}\p{N}][\p{L}\p{N} _.'-]{0,15}$/u;
+const champNom = $<HTMLInputElement>('#nom-joueur');
+function nomSaisi(): string {
+  return champNom.value.trim();
+}
+champNom.addEventListener('input', () => champNom.setCustomValidity(''));
+$<HTMLFormElement>('#form-nom').addEventListener('submit', (e) => {
+  e.preventDefault();
+  $<HTMLButtonElement>('#btn-jouer').click();
+});
 $<HTMLButtonElement>('#btn-jouer').addEventListener('click', async (e) => {
   const bouton = e.currentTarget as HTMLButtonElement;
+  if (nomSaisi() && !NOM_VALIDE.test(nomSaisi())) {
+    champNom.setCustomValidity("16 caractères au plus : lettres, chiffres, espaces et . _ ' -");
+    champNom.reportValidity();
+    return;
+  }
   bouton.disabled = true;
   bouton.textContent = 'Chargement…';
   try {

@@ -72,7 +72,7 @@ l'existant (nouvelle classe + enregistrement dans le registre ou le conteneur).
 | Route | Effet |
 | --- | --- |
 | `/` | accueil (client 3D ou aide texte) |
-| `/nouvelle` | crée une partie, renvoie son id |
+| `/nouvelle?nom=` | crée une partie, renvoie son id (`nom` facultatif : pseudonyme du Hall of Fame) |
 | `/p/:id` | état : solde, musée, fin éventuelle |
 | `/p/:id/caisses` | catalogue des caisses |
 | `/p/:id/caisse/:type` | ouvre une caisse (alias `/p/:id/caisses/:type`) |
@@ -82,6 +82,7 @@ l'existant (nouvelle classe + enregistrement dans le registre ou le conteneur).
 | `/p/:id/arreter` | abandon volontaire |
 | `/p/:id/fin` | bilan + écran de vérité |
 | `/verite` | probabilités et espérances réelles |
+| `/classement` | Hall of Fame : dix meilleurs records de neurones des parties nommées |
 | `/p/:id/croupier` | réplique IA du dernier événement (le client 3D l'appelle en différé avec `ia=async`) |
 | `/souvenirs` | catalogue des souvenirs |
 | `/souvenirs/:id` | fiche complète d'un souvenir (récit, le vrai du faux) |

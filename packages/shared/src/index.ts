@@ -44,6 +44,11 @@ export const Souvenir = z.object({
 
 // ---------- Requêtes ----------
 
+/** Pseudonyme du Hall of Fame : court, lettres, chiffres, espaces et quelques signes. */
+export const NomJoueur = z.string().trim().min(1, 'Nom vide').max(16, '16 caractères au plus')
+  .regex(/^[\p{L}\p{N}][\p{L}\p{N} _.'-]*$/u, 'Lettres, chiffres, espaces et . _ \' - seulement');
+export const CorpsNouvelle = z.object({ nom: z.preprocess((v) => (v === '' ? undefined : v), NomJoueur.optional()) });
+
 export const ParamsPartie = z.object({ id: IdPartie });
 export const ParamsCaisse = z.object({ id: IdPartie, type: TypeCaisse });
 export const ParamsDestruction = z.object({ id: IdPartie, souvenir: IdSouvenir });
@@ -91,7 +96,14 @@ export const EtatPartie = z.object({
   faillite: z.boolean(),
   miseMin: z.number(),
   miseMax: z.number(),
+  /** Pseudonyme du Hall of Fame (null : partie anonyme, hors classement). */
+  nom: z.string().nullable(),
+  /** Plus haut solde atteint pendant la partie : c'est lui qui compte au Hall of Fame. */
+  record: z.number(),
 });
+
+/** Ligne du Hall of Fame. */
+export const EntreeClassement = z.object({ rang: z.number(), nom: z.string(), neurones: z.number(), souvenirs: z.number() });
 
 export const InfoCaisse = z.object({
   type: TypeCaisse, nom: z.string(), prix: z.number(), quantite: z.number(),
@@ -203,3 +215,4 @@ export type ResumePartie = z.infer<typeof ResumePartie>;
 export type Verite = z.infer<typeof Verite>;
 export type Bilan = z.infer<typeof Bilan>;
 export type ResultatFin = z.infer<typeof ResultatFin>;
+export type EntreeClassement = z.infer<typeof EntreeClassement>;

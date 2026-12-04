@@ -1,5 +1,5 @@
 // Client HTTP typé par le contrat partagé (@musee/shared).
-import type { EtatPartie, InfoCaisse, NomJeu, Replique, ResultatCaisse, ResultatDestruction, ResultatFin, ResultatJeu, Souvenir, TypeCaisse, TypePari } from '@musee/shared';
+import type { EntreeClassement, EtatPartie, InfoCaisse, NomJeu, Replique, ResultatCaisse, ResultatDestruction, ResultatFin, ResultatJeu, Souvenir, TypeCaisse, TypePari } from '@musee/shared';
 
 async function requete<T>(chemin: string, corps?: unknown): Promise<T> {
   const rep = await fetch(chemin, {
@@ -14,7 +14,8 @@ async function requete<T>(chemin: string, corps?: unknown): Promise<T> {
 
 export const api = {
   souvenirs: () => requete<Souvenir[]>('/souvenirs'),
-  nouvelle: () => requete<EtatPartie & { croupier: Replique }>('/nouvelle', {}),
+  nouvelle: (nom?: string) => requete<EtatPartie & { croupier: Replique }>('/nouvelle', nom ? { nom } : {}),
+  classement: () => requete<EntreeClassement[]>('/classement'),
   etat: (id: string) => requete<EtatPartie>(`/p/${id}`),
   caisses: (id: string) => requete<InfoCaisse[]>(`/p/${id}/caisses`),
   ouvrir: (id: string, type: TypeCaisse) => requete<ResultatCaisse>(`/p/${id}/caisse/${type}`, { ia: 'async' }),

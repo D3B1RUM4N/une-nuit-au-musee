@@ -1,6 +1,6 @@
 // Interface 2D : HUD, bulle du croupier et panneaux. Ne calcule rien :
 // elle affiche ce que le serveur renvoie.
-import type { EtatPartie, InfoCaisse, NomJeu, ResultatFin, Souvenir, TypeCaisse, TypePari } from '@musee/shared';
+import type { EntreeClassement, EtatPartie, InfoCaisse, NomJeu, ResultatFin, Souvenir, TypeCaisse, TypePari } from '@musee/shared';
 import { $, RARETE_NOM, echapper, etat } from '../etat.ts';
 import { coffre } from './coffres.ts';
 import { brancherTapis, htmlTapis, multiplicateurRoulette, pariRoulette } from './tapis.ts';
@@ -254,6 +254,24 @@ export function panneauMusee(musee: readonly string[], catalogue: readonly Souve
   $('#panneau').classList.add('etroit');
   surClic('[data-souvenir]', (b) => panneauSouvenir(b.dataset.souvenir!));
   if (casser) document.querySelector('#btn-casse')?.addEventListener('click', casser);
+}
+
+/** Hall of Fame : dix meilleurs records, la ligne du joueur en évidence. */
+export function panneauClassement(liste: readonly EntreeClassement[], moi: { nom: string | null; record: number } | null): void {
+  const MEDAILLES = ['🥇', '🥈', '🥉'];
+  const lignes = liste.map((l) => `<li class="${moi?.nom === l.nom ? 'moi' : ''}">
+      <span class="rang">${MEDAILLES[l.rang - 1] ?? l.rang}</span><span class="nom">${echapper(l.nom)}</span>
+      <b>${l.neurones.toLocaleString('fr-FR')}</b><small>${l.souvenirs}/40</small></li>`).join('');
+  const toi = !moi ? '' : moi.nom
+    ? `<p class="petit">Ton record : <b>${moi.record.toLocaleString('fr-FR')}</b> neurones, sous le nom <b>${echapper(moi.nom)}</b>.</p>`
+    : '<p class="petit">Partie anonyme : elle ne compte pas. Donne ton nom sur l’accueil à la prochaine partie.</p>';
+  ouvrirPanneau(`<h2>Hall of Fame</h2>
+    <p class="petit">Les plus hauts soldes de neurones atteints en partie.</p>
+    ${liste.length ? `<ol class="classement">${lignes}</ol>` : '<p>Personne encore. Le premier nom gravé ici pourrait être le tien.</p>'}
+    ${toi}
+    <p class="petit avert-classement">Un record atteint ne dit rien de ce qui reste à la fin : au casino, le solde redescend presque toujours.</p>
+    ${boutonFermer}`, true);
+  $('#panneau').classList.add('etroit');
 }
 
 // Partage : simples liens, aucun script tiers chargé (RGPD).

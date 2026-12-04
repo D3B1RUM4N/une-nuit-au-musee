@@ -29,3 +29,22 @@ export interface Croupier {
 export interface Analyste {
   analyser(resume: ResumePartie): Promise<Bilan['analyse']>;
 }
+
+/** Ligne du Hall of Fame : une par partie nommée, avec son record de neurones. */
+export interface LigneClassement {
+  partie: string;
+  nom: string;
+  neurones: number;
+  souvenirs: number;
+  /** Date du record (ms). Départage les ex æquo : le premier arrivé passe devant. */
+  quand: number;
+}
+
+/** Hall of Fame : en mémoire, ou en mémoire avec sauvegarde Postgres. */
+export interface Classement {
+  /** Garde le meilleur record de la partie. Ne lève jamais : le jeu continue. */
+  noter(ligne: LigneClassement): void;
+  meilleurs(n: number): LigneClassement[];
+  /** RGPD : retire les lignes plus vieilles que la durée de conservation. */
+  supprimerAnciennes(): void;
+}

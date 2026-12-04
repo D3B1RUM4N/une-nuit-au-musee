@@ -21,6 +21,8 @@ export interface ConfigEconomie {
   /** Casse-mémoire : part de sa valeur rendue en neurones pour un souvenir cassé. */
   rachatDestruction: number;
   dureePartieMaxMs: number;
+  /** Durée de conservation d'un pseudonyme au Hall of Fame (RGPD). */
+  conservationClassementMs: number;
   /** Nombre de coups de même issue d'affilée à partir duquel le croupier parle de série. */
   serieMin: number;
   /** Longueurs de série où le croupier fait appel à l'IA ; répliques écrites entre deux paliers. */
@@ -38,6 +40,7 @@ export const CONFIG: ConfigEconomie = {
   garantieAntiDoublons: 1,
   rachatDestruction: 0.5,
   dureePartieMaxMs: 2 * 60 * 60 * 1000,
+  conservationClassementMs: 30 * 24 * 60 * 60 * 1000,
   serieMin: 3,
   paliersSerieIA: [3, 6],
   caisses: {
