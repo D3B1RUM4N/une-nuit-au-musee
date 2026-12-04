@@ -7,6 +7,13 @@
 > appellent `pnpm` directement, donc il faut un `pnpm` dans le PATH
 > (`corepack enable` ou petit script qui lance `corepack pnpm`).
 
+## Mini tuto (branche `dev`, 4 déc. 2026)
+
+- `ui/tuto.ts` : 6 étapes, la caméra visite chaque lieu (hall, caisses, musée,
+  roulette, Hall of Fame, bouton « Arrêter et partir » surligné).
+- Lancé au début d'une partie, une fois par session (`sessionStorage` `tuto-vu`),
+  revu avec le bouton « ? » du HUD. « Passer le tuto » ou Échap l'arrête ; flèches pour naviguer.
+
 ## Hall of Fame (branche `dev`, 4 déc. 2026)
 
 - Score = record de neurones (plus haut solde atteint), `Partie.record`. Seules les

@@ -34,8 +34,8 @@ Contact : [À COMPLÉTER : adresse e-mail].</p>
     <td>Afficher le classement public des meilleurs scores, dans le jeu et sur <code>/classement</code></td><td>Consentement : le pseudonyme n'est publié que s'il est saisi</td>
     <td>30 jours après le score, en mémoire sur notre serveur et, lorsqu'elle est activée, dans notre base PostgreSQL (purge toutes les 10 minutes)</td>
     <td>Public (classement visible de tous)</td></tr>
-  <tr><td>Identifiant de partie dans le navigateur</td><td>Identifiant aléatoire en <code>sessionStorage</code></td>
-    <td>Retrouver sa partie en cas de rechargement de la page</td><td>Stockage strictement nécessaire au service (exempté de consentement)</td>
+  <tr><td>Identifiant de partie dans le navigateur</td><td>Identifiant aléatoire et indicateur « tutoriel déjà vu » en <code>sessionStorage</code></td>
+    <td>Retrouver sa partie en cas de rechargement de la page, ne pas remontrer le tutoriel</td><td>Stockage strictement nécessaire au service (exempté de consentement)</td>
     <td>Effacé à la fermeture de l'onglet</td><td>Aucun</td></tr>
   <tr><td>Répliques du croupier et bilan de fin</td><td>Événements de jeu et statistiques chiffrées de la partie, sans donnée personnelle</td>
     <td>Générer les textes du croupier et de l'analyste</td><td>Intérêt légitime</td><td>[À COMPLÉTER : durée de conservation chez Anthropic selon ses conditions]</td>
