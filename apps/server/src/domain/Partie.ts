@@ -1,13 +1,15 @@
 import { RARETES, type Bilan, type EtatPartie, type Fin, type NomJeu, type ResumePartie, type Souvenir, type TypeCaisse } from '@musee/shared';
 import type { ConfigCaisse, ConfigEconomie } from './config.ts';
 import { ErreurJeu } from './erreurs.ts';
+import { serieEnCours, type Coup, type Issue } from './historique.ts';
 import type { ParamsMiniJeu } from './minijeux/MiniJeu.ts';
 import type { RegistreMiniJeux } from './minijeux/registre.ts';
 import { choisir, tirerPondere, type Rng } from './rng.ts';
 
 export type TypeEvenement =
   | 'caisse' | 'caisse_rare' | 'doublon' | 'gain' | 'gros_gain' | 'perte' | 'presque'
-  | 'souvenir_perdu' | 'faillite' | 'victoire' | 'defaite' | 'abandon';
+  | 'souvenir_perdu' | 'faillite' | 'victoire' | 'defaite' | 'abandon'
+  | 'serie_pertes' | 'serie_gains' | 'acharnement';
 
 export interface Evenement {
   type: TypeEvenement;
@@ -58,7 +60,8 @@ interface Telemetrie {
   souvenirsMises: number;
   souvenirsPerdus: number;
   faillites: number;
-  dernierPari: { total: number; gagne: boolean } | null;
+  dernierPari: { total: number; gagne: boolean; acharnement?: boolean } | null;
+  historique: Coup[];
 }
 
 /** Tout ce qu'il faut pour reconstruire une partie à l'identique (sauvegarde). */
@@ -96,7 +99,7 @@ export class Partie {
   private doublonsDAffilee = 0;
   private telemetrie: Telemetrie = {
     paris: 0, caisses: 0, neuronesMises: 0, neuronesDepensesCaisses: 0, gainsTotaux: 0, ratiosRisque: [],
-    acharnement: 0, souvenirsMises: 0, souvenirsPerdus: 0, faillites: 0, dernierPari: null,
+    acharnement: 0, souvenirsMises: 0, souvenirsPerdus: 0, faillites: 0, dernierPari: null, historique: [],
   };
   private readonly catalogue: readonly Souvenir[];
   private readonly config: ConfigEconomie;
@@ -123,7 +126,8 @@ export class Partie {
     p.finA = i.finA;
     p.bilan = i.bilan;
     p.doublonsDAffilee = i.doublonsDAffilee;
-    p.telemetrie = structuredClone(i.telemetrie);
+    // Les valeurs par défaut complètent une sauvegarde antérieure à l'historique.
+    p.telemetrie = { ...p.telemetrie, ...structuredClone(i.telemetrie) };
     // Un souvenir retiré du catalogue depuis la sauvegarde est simplement ignoré.
     for (const id of i.musee) if (d.catalogue.some((s) => s.id === id)) p.musee.add(id);
     return p;
@@ -159,6 +163,15 @@ export class Partie {
     }
   }
 
+  /** Ajoute un coup à l'historique et signale la série en cours quand elle devient notable. */
+  private noterCoup(quoi: string, issue: Issue, mise: number, evenements: Evenement[]): void {
+    this.telemetrie.historique.push({ quoi, issue, mise });
+    const serie = serieEnCours(this.telemetrie.historique)!;
+    if (serie.longueur >= this.config.serieMin) {
+      evenements.push({ type: issue === 'gain' ? 'serie_gains' : 'serie_pertes', longueur: serie.longueur });
+    }
+  }
+
   // ---------- Caisses ----------
 
   ouvrirCaisse(type: TypeCaisse): ResultatCaisseDomaine {
@@ -174,6 +187,8 @@ export class Partie {
     const defilement = Array.from({ length: 12 }, () => choisir(this.rng, this.catalogue).id);
     const evenements: Evenement[] = [];
     const tirages = Array.from({ length: caisse.quantite }, () => this.tirer(caisse, evenements));
+    // Un seul souvenir neuf suffit : c'est ce que le joueur retient.
+    this.noterCoup(`caisse ${type}`, tirages.some((t) => !t.doublon) ? 'gain' : 'perte', caisse.prix, evenements);
     this.verifierFin(evenements);
 
     // Mis en avant : le plus rare des nouveaux souvenirs.
@@ -250,7 +265,8 @@ export class Partie {
     telemetrie.souvenirsMises += mises.length;
     telemetrie.ratiosRisque.push(total / Math.max(1, soldeAvant + valeurSouvenirs));
     const precedent = telemetrie.dernierPari;
-    if (precedent && !precedent.gagne && total > precedent.total) telemetrie.acharnement++;
+    const acharnement = Boolean(precedent && !precedent.gagne && total > precedent.total);
+    if (acharnement) telemetrie.acharnement++;
 
     // Les souvenirs misés sont convertis en neurones ; on les rachète après le jeu si possible.
     for (const s of mises) this.musee.delete(s.id);
@@ -271,11 +287,14 @@ export class Partie {
     }
 
     const gagne = gain > total;
-    telemetrie.dernierPari = { total, gagne };
+    telemetrie.dernierPari = { total, gagne, acharnement };
     const evenements: Evenement[] = [
       { type: gain >= total * 5 ? 'gros_gain' : gagne ? 'gain' : resultat.presque ? 'presque' : 'perte', jeu: nom, total, gain },
       ...perdus.map((id): Evenement => ({ type: 'souvenir_perdu', souvenir: id })),
     ];
+    // « premier » : le pari précédent n'était pas déjà de l'acharnement (une martingale en enchaîne beaucoup).
+    if (acharnement) evenements.push({ type: 'acharnement', total, precedent: precedent!.total, premier: !precedent!.acharnement });
+    this.noterCoup(nom, gagne ? 'gain' : 'perte', total, evenements);
     this.verifierFin(evenements);
     return {
       jeu: nom, mise, souvenirs: ids, total, multiplicateur: resultat.multiplicateur, gain,
@@ -326,6 +345,11 @@ export class Partie {
   effacerTelemetrie(): void {
     this.telemetrie.ratiosRisque = [];
     this.telemetrie.dernierPari = null;
+    this.telemetrie.historique = [];
+  }
+
+  historique(): readonly Coup[] {
+    return this.telemetrie.historique;
   }
 
   /** Pour les tests et la simulation uniquement. */

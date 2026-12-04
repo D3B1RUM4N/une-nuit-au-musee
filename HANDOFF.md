@@ -2,6 +2,20 @@
 
 À réécrire par chaque Claude avant de passer la main (voir CLAUDE.md).
 
+## Dernier relais : branche `amelioration-croupier` (PR vers `dev`)
+
+- Croupier 3D en smoking (`apps/client/src/scene/Croupier.ts`) : il rejoint le
+  jeu survolé dans le hall ou le jeu ouvert, et ne bouge plus une fois dans un
+  jeu. Postes réglables dans `POSTES_CROUPIER` (`MuseeScene.ts`). Caméra de la
+  roulette un peu plus basse pour qu'il tienne dans le cadre.
+- Historique des coups côté serveur (`domain/historique.ts`) : séries de 3
+  gains/pertes et acharnement alimentent le croupier. L'IA n'est appelée qu'aux
+  paliers d'une série (`paliersSerieIA`) et au premier acharnement d'une suite.
+  Résumé d'une ligne envoyé à Claude (plus de JSON), `maxTokens` 60.
+- Pas testé avec une vraie clé API : la qualité des répliques IA reste à juger.
+- Vocabulaire du domaine dans `GLOSSARY.md` (coup, série, gain ≠ victoire).
+- Aucun nouveau service externe.
+
 ## Où on en est : migration TypeScript + Fastify TERMINÉE côté code (branche `dev`)
 
 Workflow et `Dockerfile` adaptés à pnpm par Matthieu ; `dev` fusionnée dans `main`.
