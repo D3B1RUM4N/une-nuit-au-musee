@@ -192,12 +192,12 @@ monorepo pnpm (apps/server, apps/client, packages/shared).
 - 40 souvenirs et illustrations SVG : FAIT (`pnpm illustrer`). Pour les remplacer :
   `docs/images-souvenirs.md`.
 - Compléter les [À COMPLÉTER] de `apps/client/mentions-legales.html` et
-  `docs/rgpd-brouillon.md`, clé API sur le serveur.
+  `docs/rgpd.typ`, clé API sur le serveur.
 - Événements de jeu envoyés à Umami (`apps/client/src/mesure.ts`) : à relire
   côté RGPD (exemption CNIL).
 - Umami : branché et vérifié en ligne (`script.js` et `api/send` en 200, 3 pages,
   aucun cookie). Reste : lien de partage des statistiques et durée de conservation
-  pour `docs/rgpd-brouillon.md` et les mentions légales.
+  pour `docs/rgpd.typ` et les mentions légales.
 
 ## Décisions prises
 
