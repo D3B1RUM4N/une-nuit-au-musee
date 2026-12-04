@@ -2,6 +2,7 @@ import type { Writable } from 'node:stream';
 import type { ResultatCaisse, ResultatJeu } from '@musee/shared';
 import type { Style } from './style.ts';
 import * as texte from './texte.ts';
+import type { OptionsCadre } from './texte.ts';
 
 export const DUREE_ANIM_MS = 2000;
 
@@ -50,12 +51,16 @@ export function imagesJeu(r: ResultatJeu, base: string, st: Style): string[] {
   return [...etapes.map(cadre), texte.jeu(r, base, st)];
 }
 
-/** Images d'une caisse : les souvenirs défilent, puis le contenu est révélé. */
+// Bordure par image : pulsation gris, bleu, violet, or, violet, bleu ; flash blanc ; rareté révélée (x2).
+const PULSE = [244, 39, 135, 220, 135, 39];
+
+/** Images d'une caisse : les souvenirs défilent (cadre qui pulse), flash, révélation, puis le contenu. */
 export function imagesCaisse(r: ResultatCaisse, base: string, st: Style): string[] {
   const n = r.defilement.length;
   const cadre = (i: number) => {
     const fin = Math.max(1, Math.round((n * (i + 1)) / ETAPES));
-    return texte.cadre(`CAISSE ${r.caisse.toUpperCase()}`, [`... ${r.defilement.slice(Math.max(0, fin - 4), fin).join(' ... ')} ...`], st);
+    const opt: OptionsCadre = i < PULSE.length ? { couleur: PULSE[i] } : i === PULSE.length ? { flash: true } : { rarete: r.souvenir.rarete };
+    return texte.cadre(`CAISSE ${r.caisse.toUpperCase()}`, [`... ${r.defilement.slice(Math.max(0, fin - 4), fin).join(' ... ')} ...`], st, opt);
   };
   return [...etapes.map(cadre), texte.caisse(r, base, st)];
 }

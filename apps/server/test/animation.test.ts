@@ -2,7 +2,7 @@ import { PassThrough } from 'node:stream';
 import Fastify from 'fastify';
 import { describe, expect, it } from 'vitest';
 import { diffuser, imagesCaisse, imagesJeu } from '../src/http/rendus/animation.ts';
-import { BRUT, largeur } from '../src/http/rendus/style.ts';
+import { BRUT, COULEUR, largeur } from '../src/http/rendus/style.ts';
 import * as texte from '../src/http/rendus/texte.ts';
 import { creerConteneur } from '../src/application/conteneur.ts';
 import { construireApp } from '../src/http/app.ts';
@@ -128,6 +128,48 @@ describe('images de coup et de caisse', () => {
     for (const x of im.slice(0, -1)) {
       expect(x).not.toContain('Titre');
       expect(x.split('\n').length).toBeLessThanOrEqual(im.at(-1)!.split('\n').length);
+    }
+  });
+
+  const caisseR = (rarete: string, tirages: object[] = []) => ({ caisse: 'or', defilement: Array.from({ length: 12 }, (_, i) => `id-${i}`), souvenir: { ...souv, rarete, ascii: 'x\ny' }, etat, tirages, doublon: false, remboursement: 0, croupier: null }) as never;
+  const code = { commun: '38;5;244', rare: '38;5;39', epique: '38;5;135', legendaire: '38;5;220' } as Record<string, string>;
+  const bordure = (x: string) => /^\x1b\[(38;5;\d+)m/.exec(x)![1];
+
+  it('caisse couleur : images valides, dernière = rendu final, bordure qui pulse', () => {
+    const r = caisseR('rare');
+    const im = imagesCaisse(r, 'http://h', COULEUR);
+    expect(im).toHaveLength(10);
+    expect(im.at(-1)).toBe(texte.caisse(r, 'http://h', COULEUR));
+    const h = im.at(-1)!.split('\n').length;
+    for (const x of im) {
+      expect(x.endsWith('\n')).toBe(true);
+      expect(x.split('\n').length).toBeLessThanOrEqual(h);
+      for (const l of x.split('\n').filter(Boolean)) expect(largeur(l)).toBe(80);
+    }
+    expect(new Set(im.slice(0, 6).map(bordure)).size).toBeGreaterThan(2);
+    expect(im[6]).toContain('38;5;231');
+  });
+
+  for (const [rar, c] of Object.entries(code)) {
+    it(`caisse ${rar} : révélation en ${c}${rar === 'legendaire' ? ' avec cadre double' : ''}, final de même couleur`, () => {
+      const r = caisseR(rar);
+      const im = imagesCaisse(r, 'http://h', COULEUR);
+      expect(im[7]).toContain(c);
+      expect(im[7]!.includes('╔')).toBe(rar === 'legendaire');
+      const f = im.at(-1)!;
+      expect(f.startsWith(`\x1b[${c}m`)).toBe(true);
+      expect(f.includes('╔')).toBe(rar === 'legendaire');
+      expect(f.includes('╭')).toBe(rar !== 'legendaire');
+      expect(f.includes('✦')).toBe(rar === 'legendaire');
+    });
+  }
+
+  it('caisse BRUT : aucun code ni cadre Unicode', () => {
+    for (const rar of Object.keys(code)) {
+      for (const x of imagesCaisse(caisseR(rar), 'http://h', BRUT)) {
+        expect(x).not.toContain('\x1b');
+        expect(x).not.toMatch(/[╭╔✦]/);
+      }
     }
   });
 
