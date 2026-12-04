@@ -167,6 +167,99 @@ function halo(): THREE.CanvasTexture {
   });
 }
 
+/** Symboles des rouleaux dessinés à la main (rendu identique sur tous les systèmes, sans emoji). */
+function dessinerSymbole(c: CanvasRenderingContext2D, cle: string, cx: number, cy: number): void {
+  c.save();
+  c.translate(cx, cy);
+  c.shadowColor = '#0006';
+  c.shadowBlur = 6;
+  c.shadowOffsetY = 3;
+  if (cle === '7') {
+    c.font = `900 108px ${SERIF}`;
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    const d = c.createLinearGradient(0, -50, 0, 50);
+    d.addColorStop(0, '#ff4a4a');
+    d.addColorStop(1, '#8e0f1c');
+    c.lineWidth = 9;
+    c.strokeStyle = '#e8bc4a';
+    c.strokeText('7', 0, 6);
+    c.fillStyle = d;
+    c.fillText('7', 0, 6);
+  } else if (cle === 'CERISE') {
+    c.strokeStyle = '#2f7a2a';
+    c.lineWidth = 5;
+    c.beginPath();
+    c.moveTo(-18, 14); c.quadraticCurveTo(-10, -20, 8, -40);
+    c.moveTo(20, 18); c.quadraticCurveTo(16, -16, 8, -40);
+    c.stroke();
+    c.fillStyle = '#3f9a36';
+    c.beginPath(); c.ellipse(22, -38, 16, 7, -0.4, 0, Math.PI * 2); c.fill();
+    for (const [x, y] of [[-18, 24], [20, 28]] as const) {
+      const d = c.createRadialGradient(x - 7, y - 7, 2, x, y, 22);
+      d.addColorStop(0, '#ff9a9a');
+      d.addColorStop(0.35, '#e0182e');
+      d.addColorStop(1, '#6e0614');
+      c.fillStyle = d;
+      c.beginPath(); c.arc(x, y, 21, 0, Math.PI * 2); c.fill();
+    }
+  } else if (cle === 'CLOCHE') {
+    const d = c.createLinearGradient(-40, 0, 40, 0);
+    d.addColorStop(0, '#9b6f1c');
+    d.addColorStop(0.45, '#ffe58a');
+    d.addColorStop(1, '#a87a22');
+    c.fillStyle = d;
+    c.beginPath();
+    c.moveTo(0, -46);
+    c.bezierCurveTo(-26, -46, -30, -14, -32, 10);
+    c.quadraticCurveTo(-36, 26, -46, 32);
+    c.lineTo(46, 32);
+    c.quadraticCurveTo(36, 26, 32, 10);
+    c.bezierCurveTo(30, -14, 26, -46, 0, -46);
+    c.fill();
+    c.fillStyle = '#7a5410';
+    c.beginPath(); c.arc(0, 40, 10, 0, Math.PI * 2); c.fill();
+    c.fillRect(-5, -54, 10, 10);
+  } else if (cle === 'ETOILE') {
+    const d = c.createRadialGradient(-8, -10, 4, 0, 0, 52);
+    d.addColorStop(0, '#fff6b0');
+    d.addColorStop(0.5, '#ffc928');
+    d.addColorStop(1, '#d9850f');
+    c.fillStyle = d;
+    c.strokeStyle = '#a5600a';
+    c.lineWidth = 4;
+    c.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const r = i % 2 ? 22 : 50;
+      const a = -Math.PI / 2 + (i * Math.PI) / 5;
+      c.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+    }
+    c.closePath();
+    c.fill();
+    c.stroke();
+  } else {
+    // Neurone : cerveau rose, deux hémisphères et des circonvolutions.
+    const d = c.createRadialGradient(-10, -12, 4, 0, 0, 50);
+    d.addColorStop(0, '#ffd3e4');
+    d.addColorStop(1, '#d6588e');
+    c.fillStyle = d;
+    for (const [x, y, r] of [[-20, -10, 24], [20, -10, 24], [-26, 12, 20], [26, 12, 20], [-8, 18, 20], [8, 18, 20], [0, -22, 20]] as const) {
+      c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill();
+    }
+    c.shadowColor = 'transparent';
+    c.strokeStyle = '#9c2f5e';
+    c.lineWidth = 3.5;
+    c.beginPath();
+    c.moveTo(0, -38); c.bezierCurveTo(-6, -18, 6, 0, 0, 34);
+    c.moveTo(-34, -6); c.bezierCurveTo(-24, -16, -14, 0, -22, 12);
+    c.moveTo(34, -6); c.bezierCurveTo(24, -16, 14, 0, 22, 12);
+    c.moveTo(-16, -28); c.quadraticCurveTo(-8, -18, -18, -8);
+    c.moveTo(16, -28); c.quadraticCurveTo(8, -18, 18, -8);
+    c.stroke();
+  }
+  c.restore();
+}
+
 /** Couronne de rayons derrière les tableaux épiques et légendaires (elle tourne lentement). */
 function rayons(): THREE.CanvasTexture {
   return peinture(256, 256, (g) => {
@@ -257,6 +350,13 @@ export class MuseeScene {
   readonly roue: THREE.Mesh;
   private readonly roulette: { plateau: THREE.Mesh; bille: THREE.Mesh; cuvette: THREE.Group };
   private readonly rouleaux: THREE.CanvasTexture[] = [];
+  /** Ampoules de la machine à sous (guirlande) et son bouton SPIN. */
+  private readonly ampoules: THREE.Mesh<THREE.SphereGeometry, THREE.MeshStandardMaterial>[] = [];
+  private boutonSpin!: THREE.Mesh<THREE.CylinderGeometry, THREE.MeshStandardMaterial>;
+  private afficheurMachine!: THREE.CanvasTexture;
+  private lumiereMachine!: THREE.PointLight;
+  /** Attente : guirlande qui appelle ; tourne : elle s'emballe ; gain : tout clignote. */
+  private machineEtat: { mode: 'attente' | 'tourne' | 'gain'; jusqua: number } = { mode: 'attente', jusqua: 0 };
   private readonly levier: THREE.Group;
   private readonly ticket: (cases: readonly string[]) => void;
   private readonly caisse: THREE.Mesh;
@@ -728,77 +828,256 @@ export class MuseeScene {
 
   private construireMachine(): THREE.Group {
     const g = this.station('machine', 0x2a0b12);
-    const corps = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.85, 0.85), mat(0x4a0f1c, 0.35));
+    // Caisson laqué rouge, flancs chromés, liserés dorés.
+    const laque = new THREE.MeshStandardMaterial({ color: 0x8a1022, roughness: 0.22, metalness: 0.35 });
+    const chrome = new THREE.MeshStandardMaterial({ color: 0xe8e4dc, roughness: 0.12, metalness: 0.95 });
+    const corps = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.85, 0.85), laque);
     corps.position.y = 1.15;
-    const arche = new THREE.Mesh(new THREE.CylinderGeometry(0.575, 0.575, 0.85, 32, 1, false, -Math.PI / 2, Math.PI), mat(0x5a1522, 0.35));
+    for (const x of [-0.6, 0.6]) {
+      const flanc = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.85, 0.87), chrome);
+      flanc.position.set(x, 1.15, 0);
+      g.add(flanc);
+    }
+    const arche = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 0.85, 40, 1, false, -Math.PI / 2, Math.PI), laque);
     arche.rotation.x = Math.PI / 2;
     arche.position.y = 2.07;
-    const fronton = new THREE.Mesh(new THREE.CircleGeometry(0.52, 32, 0, Math.PI), new THREE.MeshBasicMaterial({
+    const bordArche = new THREE.Mesh(new THREE.TorusGeometry(0.6, 0.028, 10, 48, Math.PI), metal());
+    bordArche.position.set(0, 2.07, 0.43);
+    // Fronton : soleil rouge et or, « MEGA JACKPOT » et trois 7.
+    const fronton = new THREE.Mesh(new THREE.CircleGeometry(0.56, 40, 0, Math.PI), new THREE.MeshBasicMaterial({
       map: peinture(512, 256, (c) => {
-        c.fillStyle = '#14100e';
+        const fond = c.createRadialGradient(256, 256, 20, 256, 256, 280);
+        fond.addColorStop(0, '#ffe7a0');
+        fond.addColorStop(0.35, '#d9302f');
+        fond.addColorStop(1, '#4a0610');
+        c.fillStyle = fond;
         c.fillRect(0, 0, 512, 256);
-        for (let i = 0; i <= 12; i++) {
-          c.strokeStyle = i % 2 ? '#c9a24b' : '#9e1f2d';
-          c.lineWidth = 12;
+        for (let i = 0; i < 24; i++) {
+          c.fillStyle = i % 2 ? '#ffd36a33' : '#00000022';
           c.beginPath();
           c.moveTo(256, 256);
-          const a = Math.PI + (i / 12) * Math.PI;
-          c.lineTo(256 + Math.cos(a) * 300, 256 + Math.sin(a) * 300);
-          c.stroke();
+          c.arc(256, 256, 300, Math.PI + (i / 24) * Math.PI, Math.PI + ((i + 1) / 24) * Math.PI);
+          c.fill();
         }
-        c.fillStyle = '#14100e';
-        c.fillRect(70, 170, 372, 86);
-        c.font = `bold 64px ${SERIF}`;
         c.textAlign = 'center';
-        c.fillStyle = '#ecd9a0';
-        c.fillText('JACKPOT', 256, 236);
+        c.font = `italic 900 46px ${SERIF}`;
+        c.fillStyle = '#fff4cf';
+        c.fillText('MEGA', 256, 120);
+        c.font = `900 78px ${SERIF}`;
+        c.lineWidth = 8;
+        c.strokeStyle = '#4a0610';
+        c.strokeText('JACKPOT', 256, 196);
+        const or = c.createLinearGradient(0, 140, 0, 200);
+        or.addColorStop(0, '#fff7d6');
+        or.addColorStop(1, '#d9a932');
+        c.fillStyle = or;
+        c.fillText('JACKPOT', 256, 196);
+        for (const x of [196, 256, 316]) { c.save(); c.scale(0.42, 0.42); dessinerSymbole(c, '7', x / 0.42, 236 / 0.42); c.restore(); }
       }),
     }));
     fronton.position.set(0, 2.07, 0.431);
-    const vitre = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.62), mat(0x0c0807, 0.3));
+    g.add(corps, arche, bordArche, fronton);
+
+    // Vitre des rouleaux, cadre doré, ligne de paiement.
+    const vitre = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.72), new THREE.MeshBasicMaterial({ color: 0x050303 }));
     vitre.position.set(0, 1.55, 0.426);
-    g.add(corps, arche, fronton, vitre);
-    // Trois rouleaux : une bande de symboles qui défile derrière la vitre.
+    g.add(vitre);
+    for (const [x, y, l, h] of [[0, 1.93, 1.06, 0.04], [0, 1.17, 1.06, 0.04], [-0.53, 1.55, 0.04, 0.8], [0.53, 1.55, 0.04, 0.8]] as const) {
+      const barre = new THREE.Mesh(new THREE.BoxGeometry(l, h, 0.04), metal());
+      barre.position.set(x, y, 0.44);
+      g.add(barre);
+    }
+    // Trois rouleaux : la bande montre trois symboles, celui du milieu est sur la ligne.
+    const n = BANDE.length;
     for (let i = 0; i < 3; i++) {
-      const texture = peinture(128, 128 * BANDE.length, (c) => {
+      const texture = peinture(180, 128 * n, (c) => {
         BANDE.forEach((cle, k) => {
           const d = c.createLinearGradient(0, k * 128, 0, k * 128 + 128);
-          d.addColorStop(0, '#cfc6b4');
-          d.addColorStop(0.5, '#fbf7ee');
-          d.addColorStop(1, '#cfc6b4');
+          d.addColorStop(0, '#e9e1cf');
+          d.addColorStop(0.5, '#fffdf6');
+          d.addColorStop(1, '#e9e1cf');
           c.fillStyle = d;
-          c.fillRect(0, k * 128, 128, 128);
-          c.textAlign = 'center';
-          c.textBaseline = 'middle';
-          c.font = cle === '7' ? `bold 96px ${SERIF}` : '76px system-ui, "Apple Color Emoji", "Noto Color Emoji", sans-serif';
-          c.fillStyle = '#9e1f2d';
-          c.fillText(SYMBOLES[cle]!, 64, k * 128 + 68);
+          c.fillRect(0, k * 128, 180, 128);
+          c.fillStyle = '#00000014';
+          c.fillRect(0, k * 128, 180, 2);
+          c.save();
+          c.scale(0.8, 0.8);
+          dessinerSymbole(c, cle, 90 / 0.8, (k * 128 + 64) / 0.8);
+          c.restore();
         });
       });
       texture.wrapT = THREE.RepeatWrapping;
-      texture.repeat.y = 1 / BANDE.length;
-      texture.offset.y = (BANDE.length - 1) / BANDE.length;
-      const bande = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.48), new THREE.MeshBasicMaterial({ map: texture }));
+      texture.repeat.y = 3 / n;
+      texture.offset.y = (n - 2) / n;
+      const bande = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.66), new THREE.MeshBasicMaterial({ map: texture }));
       bande.position.set(-0.32 + i * 0.32, 1.55, 0.43);
       this.rouleaux.push(texture);
       g.add(bande);
+      // Ombre en haut et en bas : la bande paraît enroulée sur un tambour.
+      const tambour = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.66), new THREE.MeshBasicMaterial({
+        transparent: true, depthWrite: false,
+        map: peinture(16, 128, (c) => {
+          const d = c.createLinearGradient(0, 0, 0, 128);
+          d.addColorStop(0, '#000000f0');
+          d.addColorStop(0.3, '#00000030');
+          d.addColorStop(0.42, '#ffffff22');
+          d.addColorStop(0.5, '#00000000');
+          d.addColorStop(0.7, '#00000030');
+          d.addColorStop(1, '#000000f0');
+          c.fillStyle = d;
+          c.fillRect(0, 0, 16, 128);
+        }),
+      }));
+      tambour.position.set(bande.position.x, 1.55, 0.432);
+      g.add(tambour);
     }
+    for (const x of [-0.16, 0.16]) {
+      const separation = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.7, 0.02), chrome);
+      separation.position.set(x, 1.55, 0.435);
+      g.add(separation);
+    }
+    const ligne = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.012, 0.01), new THREE.MeshBasicMaterial({ color: 0xff3a3a, transparent: true, opacity: 0.85 }));
+    ligne.position.set(0, 1.55, 0.437);
+    g.add(ligne);
+    for (const x of [-0.52, 0.52]) {
+      const fleche = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.06, 3), new THREE.MeshBasicMaterial({ color: 0xff3a3a }));
+      fleche.rotation.z = x < 0 ? -Math.PI / 2 : Math.PI / 2;
+      fleche.position.set(x, 1.55, 0.45);
+      g.add(fleche);
+    }
+
+    // Guirlande d'ampoules : autour de l'arche et sur les flancs.
+    const ampoule = new THREE.SphereGeometry(0.026, 10, 8);
+    const poser = (x: number, y: number, z: number, k: number) => {
+      const couleur = k % 2 ? 0xffd36a : 0xff5a4a;
+      const m = new THREE.Mesh(ampoule, new THREE.MeshStandardMaterial({ color: couleur, emissive: couleur, emissiveIntensity: 1, roughness: 0.3 }));
+      m.position.set(x, y, z);
+      g.add(m);
+      this.ampoules.push(m);
+    };
+    let k = 0;
+    for (let i = 0; i <= 14; i++) {
+      const a = Math.PI - (i / 14) * Math.PI;
+      poser(Math.cos(a) * 0.6, 2.07 + Math.sin(a) * 0.6, 0.46, k++);
+    }
+    for (const x of [-0.6, 0.6]) for (let i = 0; i < 9; i++) poser(x, 0.35 + i * 0.2, 0.44, k++);
+
+    // Afficheur LED qui défile, au-dessus de la vitre.
+    this.afficheurMachine = peinture(1024, 64, (c) => {
+      c.fillStyle = '#100404';
+      c.fillRect(0, 0, 1024, 64);
+      c.font = 'bold 40px monospace';
+      c.textBaseline = 'middle';
+      c.fillStyle = '#ff5a3a';
+      c.shadowColor = '#ff3a1a';
+      c.shadowBlur = 10;
+      c.fillText('★ 7 7 7 = x100 ★ GAIN MAX x100 ★ TENTE TA CHANCE ★ ', 8, 34);
+    });
+    this.afficheurMachine.wrapS = THREE.RepeatWrapping;
+    this.afficheurMachine.repeat.x = 0.45;
+    const led = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.09), new THREE.MeshBasicMaterial({ map: this.afficheurMachine }));
+    led.position.set(0, 2.0, 0.436);
+    led.scale.y = 0.75;
+    g.add(led);
+
+    // Table des gains sur la façade.
+    const table = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.44), new THREE.MeshBasicMaterial({
+      map: peinture(512, 250, (c) => {
+        c.fillStyle = '#1a0508';
+        c.fillRect(0, 0, 512, 250);
+        c.strokeStyle = '#d9a932';
+        c.lineWidth = 4;
+        c.strokeRect(6, 6, 500, 238);
+        c.textAlign = 'center';
+        c.fillStyle = '#ecd9a0';
+        c.font = `900 26px ${SERIF}`;
+        c.fillText('TABLE DES GAINS', 256, 36);
+        const lignes: [string, string][] = [['7', 'x100'], ['CLOCHE', 'x30'], ['ETOILE', 'x15'], ['CERISE', 'x8'], ['NEURONE', 'x5']];
+        lignes.forEach(([cle, gain], i) => {
+          const y = 66 + i * 36;
+          for (let j = 0; j < 3; j++) { c.save(); c.scale(0.28, 0.28); dessinerSymbole(c, cle, (150 + j * 40) / 0.28, y / 0.28); c.restore(); }
+          c.textAlign = 'left';
+          c.font = `900 28px ${SERIF}`;
+          c.fillStyle = i === 0 ? '#ffd36a' : '#f4eee0';
+          c.fillText(gain, 290, y + 10);
+        });
+        c.textAlign = 'center';
+        c.font = '18px system-ui, sans-serif';
+        c.fillStyle = '#b9ae9a';
+        c.fillText('2 cerises = x2', 256, 238);
+      }),
+    }));
+    table.position.set(0, 0.74, 0.426);
+    g.add(table);
+
+    // Tablette, bouton SPIN lumineux, bac à pièces rempli.
     const plaque = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.08, 0.5), metal());
     plaque.position.set(0, 1.08, 0.55);
-    g.add(plaque);
+    this.boutonSpin = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.08, 0.05, 24), new THREE.MeshStandardMaterial({ color: 0xff2a3a, emissive: 0xff2a3a, emissiveIntensity: 0.8, roughness: 0.25 }));
+    this.boutonSpin.position.set(0.3, 1.145, 0.62);
+    const bague = new THREE.Mesh(new THREE.TorusGeometry(0.085, 0.012, 8, 24), chrome);
+    bague.rotation.x = Math.PI / 2;
+    bague.position.set(0.3, 1.125, 0.62);
+    const fente = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.02, 0.05), new THREE.MeshStandardMaterial({ color: 0x111111, emissive: 0x33ff88, emissiveIntensity: 0.4 }));
+    fente.position.set(-0.3, 1.13, 0.62);
+    g.add(plaque, this.boutonSpin, bague, fente);
+    const bac = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.14, 0.3), chrome);
+    bac.position.set(0, 0.36, 0.52);
+    g.add(bac);
+    const piece = new THREE.CylinderGeometry(0.045, 0.045, 0.012, 16);
+    const or = metal(0xffc94a);
+    for (let i = 0; i < 26; i++) {
+      const p = new THREE.Mesh(piece, or);
+      p.position.set(-0.33 + Math.random() * 0.66, 0.44 + Math.random() * 0.05, 0.42 + Math.random() * 0.2);
+      p.rotation.set((Math.random() - 0.5) * 0.9, Math.random() * Math.PI, (Math.random() - 0.5) * 0.9);
+      g.add(p);
+    }
+    // Lumière chaude qui sort de la machine et s'emballe sur un gain.
+    this.lumiereMachine = new THREE.PointLight(0xff6a3a, 2.5, 4.5, 1.6);
+    this.lumiereMachine.position.set(0, 1.7, 1.0);
+    g.add(this.lumiereMachine);
+
+    // Levier chromé à boule rouge, sur son articulation.
     const levier = new THREE.Group();
-    levier.position.set(0.66, 1.35, 0.1);
-    const tige = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.7, 12), metal(0xd9d2c4));
+    levier.position.set(0.68, 1.35, 0.1);
+    const rotule = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.1, 20), chrome);
+    rotule.rotation.z = Math.PI / 2;
+    rotule.position.set(0.66, 1.35, 0.1);
+    const tige = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.03, 0.7, 12), chrome);
     tige.position.y = 0.35;
-    const boule = new THREE.Mesh(new THREE.SphereGeometry(0.07, 16, 12), mat(0x9e1f2d, 0.25));
-    boule.position.y = 0.72;
+    const boule = new THREE.Mesh(new THREE.SphereGeometry(0.085, 20, 16), new THREE.MeshStandardMaterial({ color: 0xd9142a, roughness: 0.15, metalness: 0.2, emissive: 0x5a0610, emissiveIntensity: 0.6 }));
+    boule.position.y = 0.74;
     levier.add(tige, boule);
-    g.add(levier);
-    for (const x of [-0.6, 0.6]) this.decor.ruban([[x, 0.25, 0.44], [x, 2.07, 0.44]], 0.02, g);
+    g.add(rotule, levier);
     this.titre(g, 'La Machine à Sous', 'Trois identiques · jackpot', 3.3);
     this.stations.set('machine', g);
     this.rendreCliquable(g, { type: 'jeu', jeu: 'machine' });
     return levier;
+  }
+
+  /** Gain à la machine : toute la guirlande clignote, plus longtemps pour un gros gain. */
+  machineFete(palier: number): void {
+    this.machineEtat = { mode: 'gain', jusqua: performance.now() + 1500 + palier * 900 };
+  }
+
+  /** Guirlande, bouton SPIN, afficheur et lumière de la machine. */
+  private animerMachine(t: number): void {
+    if (this.machineEtat.mode === 'gain' && performance.now() > this.machineEtat.jusqua) this.machineEtat.mode = 'attente';
+    const mode = this.machineEtat.mode;
+    const n = this.ampoules.length;
+    this.ampoules.forEach((m, i) => {
+      let allumee: boolean;
+      if (etat.calme) allumee = true;
+      else if (mode === 'gain') allumee = Math.floor(t * 9) % 2 === 0;
+      else if (mode === 'tourne') allumee = (i + Math.floor(t * 28)) % 4 < 2;
+      else allumee = (i - Math.floor(t * 7) + n * 10) % 6 < 2 || (i + Math.floor(t * 7)) % 11 === 0;
+      m.material.emissiveIntensity = allumee ? (mode === 'gain' ? 3 : 2) : 0.12;
+    });
+    if (mode === 'gain' && !etat.calme) for (const m of this.ampoules) m.material.emissive.setHex(Math.floor(t * 4.5) % 2 ? 0xffffff : 0xffd36a);
+    else this.ampoules.forEach((m, i) => m.material.emissive.setHex(i % 2 ? 0xffd36a : 0xff5a4a));
+    this.boutonSpin.material.emissiveIntensity = etat.calme ? 0.8 : 0.5 + 0.6 * (0.5 + 0.5 * Math.sin(t * 5));
+    if (!etat.calme) this.afficheurMachine.offset.x = (t * (mode === 'tourne' ? 0.25 : 0.06)) % 1;
+    this.lumiereMachine.intensity = mode === 'gain' && !etat.calme ? 3 + 4 * (Math.floor(t * 9) % 2) : mode === 'tourne' ? 3.5 : 2.5;
   }
 
   /** Levier tiré, puis les rouleaux s'arrêtent un par un ; le dernier traîne si c'était presque. */
@@ -806,7 +1085,9 @@ export class MuseeScene {
     const n = BANDE.length;
     void animer(500, (t) => { this.levier.rotation.x = Math.sin(t * Math.PI) * 0.9; });
     const departs = this.rouleaux.map((r) => r.offset.y);
-    const arrivees = symboles.map((s, i) => Math.floor(departs[i]!) + 6 + i * 3 + (n - 1 - Math.max(0, BANDE.indexOf(s))) / n);
+    // Le symbole tiré s'arrête au milieu des trois visibles, sur la ligne de paiement.
+    const arrivees = symboles.map((s, i) => Math.floor(departs[i]!) + 6 + i * 3 + (n - 2 - Math.max(0, BANDE.indexOf(s))) / n);
+    this.machineEtat = { mode: 'tourne', jusqua: 0 };
     const fins = [1300, 1900, presque ? 3300 : 2500];
     const total = fins[2]!;
     await animer(total, (t) => {
@@ -815,7 +1096,8 @@ export class MuseeScene {
         r.offset.y = departs[i]! + (arrivees[i]! - departs[i]!) * (1 - (1 - u) ** 3);
       });
     });
-    this.rouleaux.forEach((r, i) => { r.offset.y = arrivees[i]! % 1; });
+    this.rouleaux.forEach((r, i) => { r.offset.y = ((arrivees[i]! % 1) + 1) % 1; });
+    if (this.machineEtat.mode === 'tourne') this.machineEtat = { mode: 'attente', jusqua: 0 };
   }
 
   // ---------- Ticket à gratter ----------
@@ -1220,6 +1502,7 @@ export class MuseeScene {
     }
     this.decor.animer(t, etat.calme);
     this.animerTableaux(t);
+    this.animerMachine(t);
     this.majGerbes();
     this.renderer.render(this.scene, this.camera);
   }
