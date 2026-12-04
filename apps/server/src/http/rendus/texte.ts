@@ -67,6 +67,7 @@ export function accueil(base: string, _st: Style): string {
     `Commencer :      curl -sL "${base}/nouvelle"`,
     `La vérité :      curl -sL "${base}/verite"`,
     `Casse-mémoire :  curl -sL "${base}/casse-briques?angle=70&force=8"`,
+    '', 'Vers un fichier ou un tuyau : ajoute ?ansi=0&anim=0 à l\'URL.',
   ]);
 }
 

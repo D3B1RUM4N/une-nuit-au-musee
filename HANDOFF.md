@@ -20,7 +20,7 @@
 
 - Terminal curl en couleurs ANSI (`rendus/style.ts`) et animé : caisses et
   mini-jeux diffusent des images redessinées sur place (`rendus/animation.ts`,
-  2 s par coup, `routes/jeu.ts`). Paramètres : `?ansi=0`, `?anim=0`.
+  2 s par coup au maximum, `routes/jeu.ts`). Paramètres : `?ansi=0`, `?anim=0`.
 - Test : `pnpm test`, puis `pnpm build && pnpm start` et
   `apps/server/scripts/partie-curl.sh` (animation active, ~2 s par jeu).
 - Limites : l'animation demande un vrai terminal (vérifiée seulement par

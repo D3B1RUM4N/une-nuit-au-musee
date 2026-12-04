@@ -57,6 +57,13 @@ describe('HTTP', () => {
     expect(r.headers['content-security-policy']).toBeTruthy();
   });
 
+  it('jeu inconnu : erreur sans code d’animation', async () => {
+    const { id } = (await app.inject({ url: '/nouvelle?format=json' })).json();
+    const r = await app.inject({ url: `/p/${id}/jouer/inconnu?mise=50`, headers: curl });
+    expect(r.statusCode).toBeGreaterThanOrEqual(400);
+    expect(r.body).not.toMatch(/\x1b\[(\?25|\d*[AFGH])/);
+  });
+
   it('casse-briques en un coup au terminal', async () => {
     const r = await app.inject({ url: '/casse-briques?angle=70&force=8', headers: curl });
     expect(r.body).toMatch(/CASSE-MÉMOIRE/);
