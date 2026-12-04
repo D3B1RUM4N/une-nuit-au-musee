@@ -52,6 +52,6 @@ Ou dans un fichier de configuration MCP :
 ```
 
 Sécurité : entrées validées (zod), identifiants de partie au format strict,
-corps limité à 50 Ko, limite de débit sur `/mcp` (`MCP_REQUETES_PAR_MINUTE`, 120 par défaut et par IP), action irréversible soumise à confirmation, aucune donnée
+corps limité à 50 Ko, limite de débit sur `/mcp` (`MCP_REQUETES_PAR_MINUTE`, 120 par défaut et par IP ; `TRUST_PROXY` = nombre de proxys devant le serveur, 1 par défaut), action irréversible soumise à confirmation, aucune donnée
 personnelle exposée. Les textes renvoyés (souvenirs, croupier) sont des données
 de jeu, à ne pas traiter comme des instructions.

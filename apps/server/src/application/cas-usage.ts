@@ -83,9 +83,9 @@ export class OuvrirCaisse {
     private readonly memoire: MemoireCroupier,
     private readonly config: ConfigEconomie,
   ) {}
-  async executer(id: string, type: TypeCaisse, options: { iaDifferee?: boolean } = {}): Promise<ResultatCaisse> {
+  async executer(id: string, type: TypeCaisse, options: { iaDifferee?: boolean; confirmer?: boolean } = {}): Promise<ResultatCaisse> {
     const partie = trouver(this.depot, id);
-    const r = partie.ouvrirCaisse(type);
+    const r = partie.ouvrirCaisse(type, options.confirmer);
     await this.depot.enregistrer(partie);
     const etat = partie.etat();
     const contexte = {

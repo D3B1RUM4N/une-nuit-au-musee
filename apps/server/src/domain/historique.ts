@@ -43,7 +43,9 @@ export interface Manipulation {
   coupsApresPalier: number;
 }
 
-export function mesurerManipulation(coups: readonly Coup[], palier: number): Manipulation {
+/** Seuls les mini-jeux comptent : le prix d'une caisse n'est pas une mise. */
+export function mesurerManipulation(historique: readonly Coup[], palier: number): Manipulation {
+  const coups = historique.filter((c) => !c.quoi.startsWith('caisse'));
   const m: Manipulation = { relancesApresPerte: 0, misesAugmenteesApresPerte: 0, serieDePertesMax: 0, coupsApresPalier: 0 };
   let serie = 0;
   coups.forEach((c, i) => {

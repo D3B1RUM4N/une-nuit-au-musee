@@ -82,9 +82,9 @@ function creerMcp(c: Conteneur): McpServer {
   mcp.registerTool('ouvrir_caisse', {
     title: 'Ouvrir une caisse',
     description: `Dépense des neurones pour ouvrir une caisse (${Object.entries(c.config.caisses).map(([t, k]) => `${t} : ${k.quantite} souvenir${k.quantite > 1 ? 's' : ''}`).join(', ')} ; prix dans verite) et obtenir des souvenirs au hasard. Les doublons sont détruits et remboursés en partie. Modifie la partie.`,
-    inputSchema: { partie_id: partie, type: TypeCaisse },
-  }, sur(async ({ partie_id, type }: { partie_id: string; type: TypeCaisse }) => {
-    const r = await c.ouvrirCaisse.executer(partie_id, type);
+    inputSchema: { partie_id: partie, type: TypeCaisse, confirmer: z.boolean().optional().describe('Mode prudent : true pour confirmer une caisse risquée (grosse part du solde ou série de pertes).') },
+  }, sur(async ({ partie_id, type, confirmer }: { partie_id: string; type: TypeCaisse; confirmer?: boolean | undefined }) => {
+    const r = await c.ouvrirCaisse.executer(partie_id, type, { confirmer });
     return ok({
       souvenirs: r.tirages.map((t) => ({ id: t.souvenir.id, titre: t.souvenir.titre, rarete: t.souvenir.rarete, doublon: t.doublon })),
       remboursement: r.remboursement, ...parole(partie_id, r.croupier.texte), etat: r.etat,
@@ -135,7 +135,13 @@ function creerMcp(c: Conteneur): McpServer {
   return mcp;
 }
 
-export async function routeMcp(app: FastifyInstance, c: Conteneur, parMinute = Number(process.env.MCP_REQUETES_PAR_MINUTE ?? 120)): Promise<void> {
+/** Entier strictement positif, sinon la valeur par défaut (variable vide ou fautive). */
+function entierPositif(valeur: string | undefined, defaut: number): number {
+  const n = Number(valeur);
+  return valeur && Number.isInteger(n) && n > 0 ? n : defaut;
+}
+
+export async function routeMcp(app: FastifyInstance, c: Conteneur, parMinute = entierPositif(process.env.MCP_REQUETES_PAR_MINUTE, 120)): Promise<void> {
   await app.register(rateLimit, { global: false });
   app.post('/mcp', { bodyLimit: 50_000, config: { rateLimit: { max: parMinute, timeWindow: '1 minute' } } }, async (req, reply) => {
     const mcp = creerMcp(c);

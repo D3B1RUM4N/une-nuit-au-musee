@@ -177,14 +177,31 @@ export class Partie {
     }
   }
 
+  /** Mode prudent : un coup risqué (grosse part du solde, ou série de pertes) exige `confirmer`. */
+  private exigerConfirmation(montant: number, solde: number, confirme: boolean): void {
+    if (!this.prudent || confirme) return;
+    const { config } = this;
+    const serie = serieEnCours(this.telemetrie.historique);
+    const serieDePertes = serie?.issue === 'perte' && serie.longueur >= config.serieMin;
+    // La mise minimale reste libre : sans elle, un petit solde obligerait à tout confirmer.
+    const trop = montant > Math.max(config.miseMin, config.seuilMiseConfirmation * solde);
+    if (!serieDePertes && !trop) return;
+    throw new ErreurJeu(
+      `Mode prudent : ${serieDePertes ? `${serie!.longueur} pertes d'affilée` : `${montant} neurones, plus de ${Math.round(config.seuilMiseConfirmation * 100)} % de ton solde`}. `
+      + 'Si tu veux vraiment jouer ce coup, relance-le avec confirmer=true.',
+      'confirmation_requise',
+    );
+  }
+
   // ---------- Caisses ----------
 
-  ouvrirCaisse(type: TypeCaisse): ResultatCaisseDomaine {
+  ouvrirCaisse(type: TypeCaisse, confirme = false): ResultatCaisseDomaine {
     this.verifierEnCours();
     const caisse = this.config.caisses[type];
     if (this.neurones < caisse.prix) {
       throw new ErreurJeu(`Il faut ${caisse.prix} neurones (tu en as ${this.neurones}).`, 'solde_insuffisant');
     }
+    this.exigerConfirmation(caisse.prix, this.neurones, confirme);
     this.neurones -= caisse.prix;
     this.telemetrie.caisses++;
     this.telemetrie.neuronesDepensesCaisses += caisse.prix;
@@ -261,18 +278,7 @@ export class Partie {
     const total = mise + valeurSouvenirs;
     if (total < config.miseMin) throw new ErreurJeu(`Mise minimale : ${config.miseMin} neurones (neurones + souvenirs).`, 'mise_trop_faible');
 
-    if (this.prudent && !confirme) {
-      const serie = serieEnCours(telemetrie.historique);
-      const serieDePertes = serie?.issue === 'perte' && serie.longueur >= config.serieMin;
-      const trop = total > config.seuilMiseConfirmation * (this.neurones + valeurSouvenirs);
-      if (serieDePertes || trop) {
-        throw new ErreurJeu(
-          `Mode prudent : ${serieDePertes ? `${serie!.longueur} pertes d'affilée` : `mise de ${total} neurones supérieure à ${Math.round(config.seuilMiseConfirmation * 100)} % de ton solde`}. `
-          + "Si tu veux vraiment jouer ce coup, relance-le avec confirmer=true.",
-          'confirmation_requise',
-        );
-      }
-    }
+    this.exigerConfirmation(total, this.neurones + valeurSouvenirs, confirme);
 
     // Résolution d'abord (un paramètre invalide ne doit rien modifier).
     const resultat = jeu.resoudre(this.rng, params);

@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
+import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest, type FastifyServerOptions } from 'fastify';
 import fastifyCompress from '@fastify/compress';
 import fastifyStatic from '@fastify/static';
 import { JEUX, TYPES_CAISSE } from '@musee/shared';
@@ -49,7 +49,12 @@ function politiqueContenu(scriptUmami: string | undefined): string {
 }
 
 export async function construireApp(c: Conteneur, o: OptionsApp): Promise<FastifyInstance> {
-  const app = Fastify({ logger: o.journal ?? false, trustProxy: true });
+  // Un seul proxy de confiance par défaut : un client ne peut pas forger X-Forwarded-For
+  // pour changer d'IP (limite de débit). TRUST_PROXY = nombre de proxys devant le serveur, 0 = aucun.
+  const sauts = Number(process.env.TRUST_PROXY ?? 1);
+  const maxSauts = Number.isInteger(sauts) && sauts > 0 ? sauts : 0;
+  const opts: FastifyServerOptions = { logger: o.journal ?? false, trustProxy: (_adresse, saut) => saut < maxSauts };
+  const app = Fastify(opts);
 
   const csp = politiqueContenu(o.umami?.script);
   // onRequest (et non onSend) : une réponse animée fait reply.hijack(), qui saute onSend.

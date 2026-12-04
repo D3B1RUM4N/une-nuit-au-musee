@@ -152,6 +152,12 @@ describe('Manipulation mesurée', () => {
     const m = mesurerManipulation([p(50), p(50), p(100), p(100), g(100), p(100)], 3);
     expect(m).toEqual({ relancesApresPerte: 4, misesAugmenteesApresPerte: 1, serieDePertesMax: 4, coupsApresPalier: 2 });
   });
+  it('ignore les caisses', () => {
+    const c = (mise: number) => ({ quoi: 'caisse bronze', issue: 'perte' as const, mise });
+    const p = (mise: number) => ({ quoi: 'roulette', issue: 'perte' as const, mise });
+    const m = mesurerManipulation([p(200), c(40), p(100)], 3);
+    expect(m).toEqual({ relancesApresPerte: 1, misesAugmenteesApresPerte: 0, serieDePertesMax: 2, coupsApresPalier: 0 });
+  });
   it('historique vide : tout à zéro', () => {
     expect(mesurerManipulation([], 3)).toEqual({ relancesApresPerte: 0, misesAugmenteesApresPerte: 0, serieDePertesMax: 0, coupsApresPalier: 0 });
   });
@@ -170,6 +176,18 @@ describe('Mode prudent', () => {
     partie.prudent = true;
     for (let i = 0; i < CONFIG.serieMin; i++) jouer(0, 50);
     expect(() => partie.jouer('roulette', 50, [], {})).toThrow(/pertes d'affilée/);
+  });
+  it('la mise minimale reste libre même avec un petit solde', () => {
+    const { partie } = partieTruquee(CONFIG.miseMin * 2);
+    partie.prudent = true;
+    expect(() => partie.jouer('roulette', CONFIG.miseMin, [], {})).not.toThrow();
+  });
+  it('une caisse chère ou après une série de pertes exige confirmation', () => {
+    const { partie, jouer } = partieTruquee(10_000);
+    partie.prudent = true;
+    for (let i = 0; i < CONFIG.serieMin; i++) jouer(0, 50);
+    expect(() => partie.ouvrirCaisse('bronze')).toThrow(/confirmer=true/);
+    expect(() => partie.ouvrirCaisse('bronze', true)).not.toThrow();
   });
   it('hors mode prudent, rien ne change', () => {
     const { partie, jouer } = partieTruquee(1000);
