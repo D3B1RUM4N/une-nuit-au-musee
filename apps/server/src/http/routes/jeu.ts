@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import { CorpsCaisse, CorpsCasse, CorpsJeu, ParamsCaisse, ParamsJeu, ParamsPartie, TYPES_CAISSE, type InfoCaisse } from '@musee/shared';
+import { CorpsCaisse, CorpsCasse, CorpsJeu, ParamsCaisse, ParamsJeu, ParamsPartie, RARETES, TYPES_CAISSE, type InfoCaisse } from '@musee/shared';
 import type { Conteneur } from '../../application/conteneur.ts';
 import { tirer } from '../../domain/casse.ts';
 import { baseUrl, entree, repondre } from '../negociation.ts';
@@ -26,7 +26,9 @@ export async function routesJeu(app: FastifyInstance, c: Conteneur): Promise<voi
     ParamsPartie.parse(req.params);
     const liste: InfoCaisse[] = TYPES_CAISSE.map((type) => {
       const k = c.config.caisses[type];
-      return { type, nom: k.nom, prix: k.prix, quantite: k.quantite };
+      const total = RARETES.reduce((t, r) => t + k.poids[r], 0);
+      const probas = Object.fromEntries(RARETES.map((r) => [r, k.poids[r] / total])) as InfoCaisse['probas'];
+      return { type, nom: k.nom, prix: k.prix, quantite: k.quantite, probas };
     });
     return repondre(req, reply, liste, () => texte.caisses(liste));
   });

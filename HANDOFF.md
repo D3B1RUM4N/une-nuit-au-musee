@@ -103,6 +103,8 @@ monorepo pnpm (apps/server, apps/client, packages/shared).
   bandes LED dorées ; ampoules seulement sur l'enseigne et les lustres : moins de
   3 changements par seconde, tout coupé ou figé par « Réduire les effets » (aussi
   sur l'accueil) et `prefers-reduced-motion`. À garder pour tout nouvel effet.
+- Croupier qui retient le joueur (`ui/retenue.ts`, `PROBA_RETENUE = 0.1`, forcé par
+  `?croupier`) : **à faire valider par l'équipe** (effet surprise, pas un screamer).
 - Commits sans aucune mention de Claude.
 
 ## Services externes (registre RGPD)

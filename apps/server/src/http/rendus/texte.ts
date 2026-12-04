@@ -80,7 +80,7 @@ export function etat(e: EtatPartie, catalogue: readonly Souvenir[], base: string
 
 export function caisses(liste: InfoCaisse[]): string {
   return cadre('BOUTIQUE', liste.map((c) =>
-    `${c.type.padEnd(8)} ${c.nom.padEnd(16)} ${String(c.prix).padStart(5)} neurones   ${c.quantite} souvenir(s)`));
+    `${c.type.padEnd(8)} ${c.nom.padEnd(16)} ${String(c.prix).padStart(5)} neurones   ${c.quantite} souvenir(s)   légendaire ${Math.round(c.probas.legendaire * 100)} %`));
 }
 
 export function caisse(r: ResultatCaisse): string {

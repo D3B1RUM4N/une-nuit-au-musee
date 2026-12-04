@@ -174,6 +174,9 @@ Le joueur mise un montant de neurones (entre la mise minimale et la mise maximal
   - Choix de la mise : curseur, jetons (+10 à +500, Tapis), jauge « potentiel » et gain maximal possible. Une grosse mise fait pulser le panneau et s'annonce par un son et des étincelles sur le jeu. La jauge dit vrai sur le montant, mais pas sur les chances (révélé dans l'écran de vérité).
   - Gains en 4 paliers : petit, beau gain, gros gain, jackpot. Plus le palier est haut, plus il y a de pièces qui tombent, de flashs et de pluie d'or, et plus le compteur qui monte et les lumières durent longtemps.
   - Vue « Mon musée » : les jeux s'effacent, la caméra fait face au mur des souvenirs et la liste reste à côté. Chaque souvenir obtenu a une lueur de sa rareté.
+  - Comptoir : trois coffrets illustrés (bronze, argent, or avec gemmes), avec prix, nombre de souvenirs et barre des vraies chances par rareté.
+  - Défaite : voile rouge, montant perdu qui s'effondre, lumières qui baissent, bouton « Rejouer » au centre de l'écran.
+  - **[À VALIDER PAR L'ÉQUIPE] Le croupier retient le joueur :** après une perte, quand le joueur quitte un jeu ou clique « Arrêter et partir », 1 fois sur 10 le croupier surgit face à lui, les mains sur ses épaules : « Tu vas pas t'arrêter maintenant ?! ». Effet de surprise volontairement bon enfant (visage souriant, son léger, pas de cri ni d'image effrayante), sans mouvement en mode « Réduire les effets ». `?croupier` dans l'adresse le force pour une démonstration. L'écran de vérité l'explique (pression au moment d'arrêter).
   - Effets « bling-bling » : bandes LED dorées, lustres, projecteurs, paillettes. Pluie d'or et lumières qui s'emballent sur un gain, une caisse épique ou une victoire.
 
 ## [V4] 5. Exigences non fonctionnelles : sécurité, éthique et technique

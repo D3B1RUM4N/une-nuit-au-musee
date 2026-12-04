@@ -147,9 +147,15 @@ function perdre(scene: MuseeScene, r: ResultatJeu): void {
   // Les lumières de la salle baissent un instant.
   for (let i = 0; i <= 10; i++) setTimeout(() => scene.lumiere(1 - 0.55 * Math.sin((i / 10) * Math.PI)), i * 90);
   const ecran = $('#perte');
-  ecran.innerHTML = `<b>${r.presque ? 'Si près…' : `−${r.total}`}</b>`;
+  ecran.innerHTML = `<b>${r.presque ? 'Si près…' : `−${r.total}`}</b><button class="principal rejouer">↻ Rejouer</button>`;
   ecran.hidden = false;
-  setTimeout(() => { ecran.hidden = true; }, 1700);
+  const fin = setTimeout(() => { ecran.hidden = true; }, 2600);
+  // Rejouer tout de suite, sans chercher le bouton : la mise reste la même.
+  ecran.querySelector('.rejouer')!.addEventListener('click', () => {
+    clearTimeout(fin);
+    ecran.hidden = true;
+    document.querySelector<HTMLButtonElement>('#btn-miser')?.click();
+  });
 }
 
 const CARTE_GAGNANTE = 40;

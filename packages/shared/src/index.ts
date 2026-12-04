@@ -78,7 +78,11 @@ export const EtatPartie = z.object({
   miseMax: z.number(),
 });
 
-export const InfoCaisse = z.object({ type: TypeCaisse, nom: z.string(), prix: z.number(), quantite: z.number() });
+export const InfoCaisse = z.object({
+  type: TypeCaisse, nom: z.string(), prix: z.number(), quantite: z.number(),
+  /** Vraies chances de chaque rareté pour un souvenir tiré. */
+  probas: z.record(Rarete, z.number()),
+});
 
 export const Tirage = z.object({ souvenir: Souvenir, doublon: z.boolean(), remboursement: z.number(), garanti: z.boolean() });
 

@@ -28,6 +28,17 @@ describe('HTTP', () => {
     expect(f.json().bilan.resume.fin).toBe('abandon');
   });
 
+  it('le catalogue des caisses donne les vraies chances de chaque rareté', async () => {
+    const { id } = (await app.inject({ url: '/nouvelle?format=json' })).json();
+    const caisses = (await app.inject({ url: `/p/${id}/caisses?format=json` })).json() as { type: string; probas: Record<string, number> }[];
+    expect(caisses.map((c) => c.type)).toEqual(['bronze', 'argent', 'or']);
+    for (const c of caisses) expect(Object.values(c.probas).reduce((t, p) => t + p, 0)).toBeCloseTo(1);
+    // Plus la caisse est chère, plus le légendaire est probable.
+    expect(caisses[2]!.probas.legendaire).toBeGreaterThan(caisses[0]!.probas.legendaire!);
+    const texte = (await app.inject({ url: `/p/${id}/caisses`, headers: curl })).body;
+    expect(texte.split('\n').every((l) => [...l].length <= 80)).toBe(true);
+  });
+
   it('erreurs : 400 pour une entrée invalide, 404 pour une partie inconnue', async () => {
     expect((await app.inject({ url: '/p/abcdef?format=json' })).statusCode).toBe(404);
     const { id } = (await app.inject({ url: '/nouvelle?format=json' })).json();
