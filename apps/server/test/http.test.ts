@@ -191,7 +191,7 @@ describe('404', () => {
 
   it('routes valides jamais en 404', async () => {
     const { id } = (await app.inject({ url: '/nouvelle?format=json' })).json();
-    for (const u of [`/p/${id}/caisses/bronze?anim=0`, '/verite', '/']) {
+    for (const u of [`/p/${id}/caisses/bronze?anim=0`, '/verite', '/?anim=0']) {
       expect((await app.inject({ url: u, headers: curl })).statusCode).toBe(200);
     }
   });

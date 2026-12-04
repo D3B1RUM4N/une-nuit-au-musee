@@ -24,7 +24,7 @@ export function baseUrl(req: FastifyRequest): string {
 }
 
 /** Une même réponse, deux rendus : JSON (navigateur, outils) ou texte (curl), animé si `images` en fournit. */
-export function repondre(req: FastifyRequest, reply: FastifyReply, json: unknown, texte: () => string, images?: () => string[]) {
+export function repondre(req: FastifyRequest, reply: FastifyReply, json: unknown, texte: () => string, images?: () => string[], dureeMs?: number) {
   if (format(req) !== 'text') return reply.type('application/json').send(json);
   const suite = images && optionsRendu(req.query).anim ? images() : [];
   if (suite.length < 2) return reply.type('text/plain; charset=utf-8').send(texte());
@@ -33,7 +33,7 @@ export function repondre(req: FastifyRequest, reply: FastifyReply, json: unknown
   const brut = reply.raw;
   brut.on('error', () => {});
   brut.writeHead(reply.statusCode, { ...(reply.getHeaders() as OutgoingHttpHeaders), 'content-type': 'text/plain; charset=utf-8', 'x-accel-buffering': 'no' });
-  return diffuser(brut, suite).finally(() => brut.end());
+  return diffuser(brut, suite, dureeMs).finally(() => brut.end());
 }
 
 /** Paramètres d'une action : query (curl, GET) et corps JSON (client, POST) fusionnés. */

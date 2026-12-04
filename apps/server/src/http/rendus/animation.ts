@@ -1,10 +1,12 @@
 import type { Writable } from 'node:stream';
 import type { ResultatCaisse, ResultatJeu } from '@musee/shared';
+import { roue } from './roulette.ts';
 import type { Style } from './style.ts';
 import * as texte from './texte.ts';
 import type { OptionsCadre } from './texte.ts';
 
 export const DUREE_ANIM_MS = 2000;
+export const DUREE_ACCUEIL_MS = 5000;
 
 const lignes = (image: string) => image.split('\n').length - 1;
 
@@ -63,4 +65,20 @@ export function imagesCaisse(r: ResultatCaisse, base: string, st: Style): string
     return texte.cadre(`CAISSE ${r.caisse.toUpperCase()}`, [`... ${r.defilement.slice(Math.max(0, fin - 4), fin).join(' ... ')} ...`], st, opt);
   };
   return [...etapes.map(cadre), texte.caisse(r, base, st)];
+}
+
+const TOURS_ACCUEIL = 2;
+const IMAGES_TOUR = 20;
+const IMAGES_FIN = 4;
+
+/** Images de l'accueil : la bille ralentit (quadratique) et se pose sur le 0, BIENVENUE s'affiche, puis l'accueil. */
+export function imagesAccueil(base: string, st: Style): string[] {
+  const total = TOURS_ACCUEIL * 16;
+  const image = (bille: number, centre?: string[]) => texte.cadre('UNE NUIT AU MUSÉE', roue(st, bille, { centre }).map((l) => ' '.repeat(18) + l), st);
+  const tour = Array.from({ length: IMAGES_TOUR }, (_, i) => {
+    const t = (i + 1) / IMAGES_TOUR;
+    return image(Math.round(total * (1 - (1 - t) ** 2)));
+  });
+  const fin = Array.from({ length: IMAGES_FIN }, () => image(0, ['BIENVENUE']));
+  return [...tour, ...fin, texte.accueil(base, st)];
 }

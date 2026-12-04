@@ -8,6 +8,7 @@ import { ZodError } from 'zod';
 import type { Conteneur } from '../application/conteneur.ts';
 import { ErreurJeu } from '../domain/erreurs.ts';
 import { routeMcp } from './mcp.ts';
+import { DUREE_ACCUEIL_MS, imagesAccueil } from './rendus/animation.ts';
 import { baseUrl, format, repondre, styleDe } from './negociation.ts';
 import * as texte from './rendus/texte.ts';
 import { routesJeu } from './routes/jeu.ts';
@@ -136,7 +137,8 @@ export async function construireApp(c: Conteneur, o: OptionsApp): Promise<Fastif
     const html = format(req) === 'html' ? page('index.html') : null;
     if (html) return reply.type('text/html; charset=utf-8').send(html);
     if (format(req) === 'json') return reply.send({ jeu: 'Une nuit au musée', nouvelle: `${baseUrl(req)}/nouvelle` });
-    return reply.type('text/plain; charset=utf-8').send(texte.accueil(baseUrl(req), styleDe(req)));
+    if (format(req) !== 'text') return reply.type('text/plain; charset=utf-8').send(texte.accueil(baseUrl(req), styleDe(req)));
+    return repondre(req, reply, null, () => texte.accueil(baseUrl(req), styleDe(req)), () => imagesAccueil(baseUrl(req), styleDe(req)), DUREE_ACCUEIL_MS);
   });
   for (const nom of ['mentions-legales.html', 'casse-briques.html']) {
     app.get(`/${nom}`, (_req, reply) => {

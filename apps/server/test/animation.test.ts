@@ -1,7 +1,7 @@
 import { PassThrough } from 'node:stream';
 import Fastify from 'fastify';
 import { describe, expect, it } from 'vitest';
-import { diffuser, imagesCaisse, imagesJeu } from '../src/http/rendus/animation.ts';
+import { diffuser, imagesAccueil, imagesCaisse, imagesJeu } from '../src/http/rendus/animation.ts';
 import { BRUT, COULEUR, largeur } from '../src/http/rendus/style.ts';
 import * as texte from '../src/http/rendus/texte.ts';
 import { creerConteneur } from '../src/application/conteneur.ts';
@@ -187,5 +187,47 @@ describe('images de coup et de caisse', () => {
     expect(dernier).toContain('Neurones :');
     expect(dernier).toMatch(/GAGNÉ|PERDU|Retour/);
     await app.close();
+  });
+});
+
+describe('accueil animé', () => {
+  const h = (x: string) => x.split('\n').length;
+  const nu = (x: string) => x.replace(/\x1b\[[0-9;]*m/g, '');
+  const bille = (x: string) => Number(/\[\s*(\d+)\]/.exec(nu(x))![1]);
+
+  for (const [nom, st] of [['COULEUR', COULEUR], ['BRUT', BRUT]] as const) {
+    it(`${nom} : dernière image = accueil, images bornées`, () => {
+      const im = imagesAccueil('http://h', st);
+      expect(im.length).toBe(25);
+      expect(im.at(-1)).toBe(texte.accueil('http://h', st));
+      for (const x of im) {
+        expect(x.endsWith('\n')).toBe(true);
+        expect(x.split('\n').every((l) => largeur(l) <= 80)).toBe(true);
+        expect(h(x)).toBeLessThanOrEqual(h(im.at(-1)!));
+      }
+    });
+  }
+
+  it('la bille passe par plusieurs alvéoles et finit sur le 0 avec BIENVENUE', () => {
+    const inter = imagesAccueil('http://h', BRUT).slice(0, -1);
+    expect(new Set(inter.map(bille)).size).toBeGreaterThan(8);
+    expect(bille(inter.at(-1)!)).toBe(0);
+    expect(inter.at(-1)).toContain('BIENVENUE');
+    expect(inter[0]).not.toContain('BIENVENUE');
+  });
+
+  it('couleurs : rouges au milieu ; BRUT : ASCII pur', () => {
+    const c = imagesAccueil('http://h', COULEUR);
+    expect(c[10]).toContain('38;5;196');
+    for (const x of imagesAccueil('http://h', BRUT)) expect(x).not.toMatch(/[\x1b╭╔●]/);
+  });
+
+  it('repondre transmet dureeMs', async () => {
+    const app = Fastify();
+    app.get('/d', (req, reply) => repondre(req, reply, {}, () => 'fin\n', () => images, 90));
+    const t = Date.now();
+    const r = await app.inject({ url: '/d', headers: { 'user-agent': 'curl/8' } });
+    expect(Date.now() - t).toBeLessThanOrEqual(250);
+    expect(r.body).toContain('\x1b[2A\x1b[J');
   });
 });
