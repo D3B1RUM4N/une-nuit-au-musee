@@ -110,9 +110,36 @@ describe('MCP', () => {
   it('liste les tools et joue une partie', async () => {
     const liste = await appel('tools/list');
     expect(liste.result.tools.length).toBeGreaterThanOrEqual(3);
+    expect(liste.result.tools.map((t: { name: string }) => t.name)).toContain('bilan_partie');
     const r = await appel('tools/call', { name: 'nouvelle_partie', arguments: {} });
     const id = JSON.parse(r.result.content[0].text).id;
     const c = await appel('tools/call', { name: 'ouvrir_caisse', arguments: { partie_id: id, type: 'bronze' } });
     expect(c.result.isError).toBeUndefined();
+  });
+
+  const nouvelle = async () =>
+    JSON.parse((await appel('tools/call', { name: 'nouvelle_partie', arguments: {} })).result.content[0].text).id;
+
+  it('bilan_partie refuse une partie en cours', async () => {
+    const id = await nouvelle();
+    const r = await appel('tools/call', { name: 'bilan_partie', arguments: { partie_id: id } });
+    expect(r.result.isError).toBe(true);
+    expect(r.result.content[0].text).toContain('encore en cours');
+  });
+
+  it('bilan_partie renvoie bilan et vérité après abandon', async () => {
+    const id = await nouvelle();
+    await appel('tools/call', { name: 'arreter_partie', arguments: { partie_id: id, confirmer: true } });
+    const r = await appel('tools/call', { name: 'bilan_partie', arguments: { partie_id: id } });
+    expect(r.result.isError).toBeUndefined();
+    const j = JSON.parse(r.result.content[0].text);
+    expect(j.etat.fin).toBeDefined();
+    expect(j.bilan.resume).toBeDefined();
+    expect(j.verite).toBeDefined();
+  });
+
+  it('bilan_partie refuse un id inconnu', async () => {
+    const r = await appel('tools/call', { name: 'bilan_partie', arguments: { partie_id: 'ffffff' } });
+    expect(r.result.isError).toBe(true);
   });
 });

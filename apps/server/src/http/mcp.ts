@@ -76,6 +76,12 @@ function creerMcp(c: Conteneur): McpServer {
     inputSchema: { partie_id: partie, confirmer: z.literal(true).describe("Doit valoir true, après accord explicite de l'utilisateur.") },
   }, sur(async ({ partie_id }: { partie_id: string }) => ok((await c.terminerPartie.arreter(partie_id)).bilan)));
 
+  mcp.registerTool('bilan_partie', {
+    title: 'Bilan de fin de partie',
+    description: "Lecture seule. Bilan de l'analyste et écran de vérité (vraies probabilités, trucages) d'une partie terminée (victoire, défaite ou abandon). Échoue si la partie est encore en cours.",
+    inputSchema: { partie_id: partie },
+  }, sur(async ({ partie_id }: { partie_id: string }) => ok(await c.terminerPartie.bilan(partie_id))));
+
   mcp.registerTool('verite', {
     title: 'Écran de vérité',
     description: 'Lecture seule. Vraies probabilités des caisses, retour au joueur de chaque mini-jeu et coût moyen pour compléter le musée.',
