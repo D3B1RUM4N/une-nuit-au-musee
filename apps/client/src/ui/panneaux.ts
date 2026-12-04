@@ -4,7 +4,7 @@ import type { EtatPartie, InfoCaisse, NomJeu, ResultatFin, Souvenir, TypeCaisse,
 import { $, RARETE_NOM, echapper, etat } from '../etat.ts';
 import { coffre } from './coffres.ts';
 import { brancherTapis, htmlTapis, multiplicateurRoulette, pariRoulette } from './tapis.ts';
-import { lancerEclats } from './revelation.ts';
+import { lancerEclats, monterObjets } from './revelation.ts';
 import { bip } from '../sons.ts';
 
 const NOMS_JEUX: Record<NomJeu, string> = { roulette: 'Roulette', machine: 'Machine à sous', roue: 'Roue de la fortune', grattage: 'Ticket à gratter' };
@@ -70,7 +70,8 @@ export function panneauSouvenir(id: string): void {
   const rang = ['commun', 'rare', 'epique', 'legendaire'].indexOf(s.rarete);
   ouvrirPanneau(`<div class="fiche-carte fiche-${s.rarete} drop-${s.rarete} ouverte" style="--teinte: var(--${s.rarete})">
       ${rang >= 1 ? '<div class="drop-rayons fiche-rayons" aria-hidden="true"></div><div class="drop-onde fiche-onde" aria-hidden="true"></div>' : ''}
-      ${s.image ? `<div class="fiche-image${rang >= 2 ? ' holo' : ''}"><img src="/${echapper(s.image)}" alt=""></div>` : ''}
+      ${rang >= 2 ? `<div class="objet-3d fiche-objet" data-objet="${s.id}">${s.image ? `<img src="/${echapper(s.image)}" alt="">` : ''}</div>`
+        : s.image ? `<div class="fiche-image${rang >= 1 ? ' holo' : ''}"><img src="/${echapper(s.image)}" alt=""></div>` : ''}
       ${rang >= 1 ? `<div class="drop-bandeau">${RARETE_NOM[s.rarete]}</div>` : ''}
       <h2>${echapper(s.titre)}</h2><p class="r-${s.rarete}">${RARETE_NOM[s.rarete]} — ${s.valeur} neurones — ${s.annee}</p>
     </div>
@@ -84,6 +85,7 @@ export function panneauSouvenir(id: string): void {
   const image = document.querySelector<HTMLImageElement>('#panneau img');
   image?.addEventListener('error', () => image.remove());
   const fiche = document.querySelector<HTMLElement>('#panneau .fiche-carte');
+  if (fiche) monterObjets(fiche);
   if (fiche && rang >= 1) {
     setTimeout(() => lancerEclats(fiche, s.rarete, [0, 14, 26, 44][rang]), 250);
     setTimeout(() => { bip(90, 0.3, 'sine', 0.06); bip(660 + rang * 120, 0.12, 'triangle', 0.03); }, 200);

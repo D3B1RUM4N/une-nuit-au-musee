@@ -29,6 +29,17 @@
   paiement, symboles dessinés (`dessinerSymbole`, plus d'emoji), afficheur LED,
   table des gains, guirlande d'ampoules (attente / tirage / gain via `machineFete`).
 
+## Souvenirs refaits et objets 3D (branche `dev`, 4 déc. 2026)
+
+- 25 souvenirs au style trop « généré » remplacés (mèmes, sport, art, humain,
+  inventions) ; 15 gardés. Toujours « fiction + fait vrai » dans `anecdote`.
+- Illustrations redessinées (`pnpm illustrer`) : objet cerné, projecteur, sans légende.
+- Épiques et légendaires : objet 3D (`scene/Objets3D.ts`) dans une niche du mur,
+  dans la fiche et à la révélation (`scene/Apercu3D.ts`, rendu séparé partagé).
+- Le croupier retient aussi le joueur qui change de lieu par le bandeau.
+- Références curl `verite.txt` et `casse.txt` régénérées (elles dépendent des souvenirs).
+- Pas encore vu dans une vraie partie au navigateur (niche du mur, fiche, révélation).
+
 ## Relais précédent : branche `amelioration-croupier` (PR vers `dev`)
 
 - Croupier 3D en smoking (`apps/client/src/scene/Croupier.ts`) : il rejoint le
@@ -41,6 +52,25 @@
   Résumé d'une ligne envoyé à Claude (plus de JSON), `maxTokens` 60.
 - Pas testé avec une vraie clé API : la qualité des répliques IA reste à juger.
 - Vocabulaire du domaine dans `GLOSSARY.md` (coup, série, gain ≠ victoire).
+- Aucun nouveau service externe.
+
+## Rendu curl : accueil animé et 404 stylé (branche `dev`)
+
+- `curl /` : roulette de bienvenue de 5 s (roue ovale de 16 cases, bille qui
+  ralentit sur le 0, BIENVENUE au centre), dernière image = accueil inchangé.
+- Route inconnue au terminal : 404 « Adresse inconnue » animé 2 s (la bille sort
+  de la roue, bordure rouge) et `Tu voulais dire : curl -sL "…" ?`
+  (`http/suggestion.ts`, routes collectées par un hook `onRoute`, routes de
+  fichiers statiques exclues). Même suggestion pour le 400 d'une valeur fautive
+  (`/p/<id>/caisse/bronz`). Statuts 404/400 conservés ; clients JSON inchangés.
+- Test : `pnpm test`, `pnpm build && pnpm start`, `apps/server/scripts/partie-curl.sh`,
+  puis `curl -sL localhost:3000/`, `curl -sL localhost:3000/p/f7882b/caiss/bronze`.
+- Limites : jamais vu dans un vrai terminal (octets vérifiés seulement) ; 256
+  couleurs et UTF-8 exigés ; suggestions seulement pour des chemins de même
+  profondeur et segments de 60 caractères au plus ; query écartée de la
+  suggestion si elle sort de `[\w=&,.\-]` ou dépasse une ligne ; l'accueil dure 5 s,
+  donc les scripts doivent utiliser `?anim=0` ; une requête HEAD déclenche aussi
+  le minuteur d'animation.
 - Aucun nouveau service externe.
 
 ## Rendu curl : couleurs et animations (branche `dev`)

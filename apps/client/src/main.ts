@@ -199,16 +199,26 @@ async function entrer(): Promise<void> {
 // Raccourcis accessibles au clavier (mêmes actions que le clic dans la scène).
 document.querySelectorAll<HTMLButtonElement>('[data-aller]').forEach((b) => b.addEventListener('click', () => {
   if (!etat.partie) return;
+  const partie = etat.partie;
   const lieu = b.dataset.aller;
-  if (lieu === 'hall') ui.fermerPanneau();
-  else if (lieu === 'caisses') { jeuOuvert = null; void comptoir(); }
-  else if (lieu === 'musee') {
+  const aller = (): void => {
+    if (lieu === 'hall') ui.fermerPanneau();
+    else if (lieu === 'caisses') { jeuOuvert = null; void comptoir(); }
+    else if (lieu === 'musee') {
+      jeuOuvert = null;
+      void scene.allerA('musee');
+      ui.panneauMusee(partie.musee, etat.catalogue, casseMemoire);
+    }
+    else if (lieu === 'arcade') casseMemoire();
+    else jouer(lieu as NomJeu);
+  };
+  // Quitter une table pour un autre lieu, comme avec « Fermer » : sur une défaite,
+  // le croupier saute sur le joueur. (« Hall » passe déjà par fermerPanneau.)
+  const jeu = jeuOuvert;
+  if (lieu !== 'hall' && jeu && lieu !== jeu && ui.panneauOuvert()) {
     jeuOuvert = null;
-    void scene.allerA('musee');
-    ui.panneauMusee(etat.partie.musee, etat.catalogue, casseMemoire);
-  }
-  else if (lieu === 'arcade') casseMemoire();
-  else jouer(lieu as NomJeu);
+    quitterTable(aller, jeu);
+  } else aller();
 }));
 addEventListener('keydown', (e) => { if (e.key === 'Escape') ui.fermerPanneau(); });
 

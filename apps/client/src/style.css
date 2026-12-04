@@ -253,6 +253,14 @@ body.calme .drop-bandeau, body.calme .drop .legende { opacity: 1; transform: non
   transform-origin: 50% 60%; animation: fiche-entree .6s cubic-bezier(.2, 1.4, .4, 1) both; }
 .fiche-carte img { display: block; margin: auto; max-width: 100%; max-height: 28vh; border-radius: 6px; }
 .fiche-image { position: relative; z-index: 2; width: fit-content; margin: auto; border-radius: 6px; }
+/* Objet 3D d'un souvenir épique ou légendaire (scene/Apercu3D.ts), à la place de l'image. */
+.objet-3d { position: relative; z-index: 2; display: grid; place-items: center; overflow: hidden; border-radius: 8px;
+  background: radial-gradient(ellipse at 50% 35%, color-mix(in srgb, var(--teinte, #c9a24b) 30%, #2a1f18), #0c0806 75%); }
+.objet-3d img { max-width: 100%; max-height: 100%; object-fit: contain; opacity: .9; }
+.objet-3d canvas { display: block; }
+.fiche-objet { width: 100%; height: min(32vh, 260px); margin: auto; }
+.carte-objet .objet-3d { width: 100%; height: 110px; }
+.drop-face .carte-objet .objet-3d { height: 190px; }
 .fiche-carte .drop-bandeau { font-size: 1.05rem; margin-top: -.7rem; }
 .fiche-carte.drop-legendaire .drop-bandeau { font-size: 1.3rem; }
 .fiche-carte h2, .fiche-carte p { position: relative; z-index: 2; }

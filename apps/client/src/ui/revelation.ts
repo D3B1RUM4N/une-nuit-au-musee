@@ -12,6 +12,19 @@ const TEINTE: Record<Rarete, string> = { commun: 'var(--commun)', rare: 'var(--r
 /** Nombre d'éclats lancés à l'ouverture. */
 const ECLATS: Record<Rarete, number> = { commun: 0, rare: 22, epique: 44, legendaire: 80 };
 
+/**
+ * Remplace chaque emplacement `.objet-3d[data-objet]` par l'objet 3D qui tourne
+ * (chargé à la demande : Three.js est déjà là pour la scène). En cas d'échec,
+ * l'image du souvenir reste affichée.
+ */
+export function monterObjets(racine: HTMLElement): void {
+  const place = racine.querySelector<HTMLElement>('.objet-3d[data-objet]');
+  if (!place) return;
+  import('../scene/Apercu3D.ts')
+    .then(({ monterApercu }) => { if (place.isConnected) monterApercu(place, place.dataset.objet!); })
+    .catch(() => {});
+}
+
 /** Relance une animation CSS liée à une classe. */
 function relancer(el: HTMLElement, classe: string): void {
   el.classList.remove(classe);
@@ -59,6 +72,7 @@ export async function revelerCarte(conteneur: HTMLElement, s: Souvenir, face: st
     <div class="drop-bandeau">${doublon ? 'Doublon' : RARETE_NOM[s.rarete]}</div>
     <p class="legende">${legende}</p>`;
   const pivot = conteneur.querySelector<HTMLElement>('.drop-pivot')!;
+  monterObjets(conteneur);
 
   // 1. Montée de couleur : un palier par niveau de rareté au-dessus de commun.
   await attendre(350);

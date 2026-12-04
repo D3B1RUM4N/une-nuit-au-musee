@@ -1,8 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="512" height="500" viewBox="0 0 512 500">
-<defs><radialGradient id="f" cx="50%" cy="45%" r="75%"><stop offset="0" stop-color="#55301c"/><stop offset="1" stop-color="#1b0f09"/></radialGradient>
-<radialGradient id="h"><stop offset="0" stop-color="#aeb2b8" stop-opacity=".2"/><stop offset="1" stop-color="#aeb2b8" stop-opacity="0"/></radialGradient></defs>
-<rect width="512" height="500" fill="url(#f)"/><circle cx="256" cy="245" r="240" fill="url(#h)"/>
-<circle cx="256" cy="240" r="150" fill="none" stroke="#d6a73a" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/><circle cx="256" cy="240" r="122" fill="none" stroke="#d6a73a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><text x="256" y="245" fill="#f4eee0" font-family="monospace" font-weight="bold" font-size="90" text-anchor="middle">100</text><text x="256" y="300" fill="#e6cd8c" font-family="monospace" font-weight="bold" font-size="44" text-anchor="middle">ANS</text><path d="M175 140l34 34M337 140l-34 34" fill="none" stroke="#c4455a" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><circle cx="175" cy="140" r="18" fill="#c4455a"/><circle cx="337" cy="140" r="18" fill="#c4455a"/><path d="M190 375l-30 80 45 -20 25 38 22 -82Z" fill="#c4455a"/><path d="M322 375l30 80 -45 -20 -25 38 -22 -82Z" fill="#c4455a"/>
-<rect x="8" y="8" width="496" height="484" rx="6" fill="none" stroke="#aeb2b8" stroke-width="8"/>
-<rect x="24" y="24" width="464" height="452" rx="3" fill="none" stroke="#c9a24b" stroke-width="2" opacity=".7"/>
-</svg>

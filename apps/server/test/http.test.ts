@@ -5,6 +5,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { creerConteneur } from '../src/application/conteneur.ts';
 import { construireApp } from '../src/http/app.ts';
 import { largeur } from '../src/http/rendus/style.ts';
+import { nettoyer } from '../src/http/rendus/texte.ts';
 
 const app = await construireApp(creerConteneur({ env: {} }), { dossierClient: '/inexistant', dossierImages: '/inexistant' });
 afterAll(() => app.close());
@@ -179,5 +180,113 @@ describe('MCP', () => {
   it('bilan_partie refuse un id inconnu', async () => {
     const r = await appel('tools/call', { name: 'bilan_partie', arguments: { partie_id: 'ffffff' } });
     expect(r.result.isError).toBe(true);
+  });
+});
+
+describe('404', () => {
+  it('curl : suggestion de correction', async () => {
+    const r = await app.inject({ url: '/p/f7882b/caiss/bronze?anim=0&ansi=0', headers: curl });
+    expect(r.statusCode).toBe(404);
+    expect(r.headers['content-type']).toMatch(/text\/plain/);
+    expect(r.headers['referrer-policy']).toBe('no-referrer');
+    expect(r.body).toContain('/p/f7882b/caisse/bronze?anim=0&ansi=0');
+    expect(r.body).not.toContain('\x1b');
+    expect(r.body.split('\n').every((l) => largeur(l) <= 80)).toBe(true);
+  });
+
+  it('curl : sans suggestion, rappel de la racine', async () => {
+    const r = await app.inject({ url: '/zzzz?ansi=0&anim=0', headers: curl });
+    expect(r.statusCode).toBe(404);
+    expect(r.body).not.toContain('Tu voulais dire');
+    expect(r.body).toContain('curl -sL "http://localhost:80/"');
+  });
+
+  it('client JSON : même forme que Fastify', async () => {
+    const r = await app.inject({ url: '/zzzz', headers: { accept: 'application/json' } });
+    expect(r.statusCode).toBe(404);
+    expect(Object.keys(r.json()).sort()).toEqual(['error', 'message', 'statusCode']);
+  });
+
+  it('chemin hostile : rien de l entrée ne passe brut', async () => {
+    for (const url of ['/%1B%5B2J', '/a%0D%1B%5B2Jb', '/\x1b[2J']) {
+      const r = await app.inject({ url: `${url}?anim=0`, headers: curl });
+      expect(r.statusCode).toBe(404);
+      expect(r.body).not.toContain('\x1b[2J');
+      expect(r.body).not.toContain('\r');
+      const b = await app.inject({ url: `${url}?ansi=0&anim=0`, headers: curl });
+      expect(b.body).not.toContain('\x1b');
+    }
+  });
+
+  it('routes valides jamais en 404', async () => {
+    const { id } = (await app.inject({ url: '/nouvelle?format=json' })).json();
+    for (const u of [`/p/${id}/caisses/bronze?anim=0`, '/verite', '/?anim=0']) {
+      expect((await app.inject({ url: u, headers: curl })).statusCode).toBe(200);
+    }
+  });
+
+  it('nettoyer', () => {
+    expect(nettoyer('/a\x1b[2J\rb é')).toBe('/a??2J?b??');
+    expect(nettoyer('/' + 'a'.repeat(100))).toBe('/' + 'a'.repeat(58) + '…');
+    expect(nettoyer('/ok')).toBe('/ok');
+  });
+});
+
+describe('400 avec suggestion (faute dans une valeur)', () => {
+  const t = (url: string, h: Record<string, string> = curl) => app.inject({ url, headers: h });
+
+  it('caisse/bronz : 400 et suggestion', async () => {
+    const r = await t('/p/f7882b/caisse/bronz?ansi=0&anim=0');
+    expect(r.statusCode).toBe(400);
+    expect(r.headers['referrer-policy']).toBe('no-referrer');
+    expect(r.body).toContain('/p/f7882b/caisse/bronze');
+    expect(r.body).not.toContain('\x1b');
+    expect(r.body.split('\n').every((l) => largeur(l) <= 80)).toBe(true);
+  });
+
+  it('caisses/bronz : 400 et suggestion', async () => {
+    const r = await t('/p/f7882b/caisses/bronz?ansi=0&anim=0');
+    expect(r.statusCode).toBe(400);
+    expect(r.body).toMatch(/\/p\/f7882b\/caisses?\/bronze/);
+  });
+
+  it('jouer/rouletter : la query est conservée', async () => {
+    const r = await t('/p/f7882b/jouer/rouletter?mise=50&couleur=rouge&anim=0');
+    expect(r.statusCode).toBe(400);
+    expect(r.body).toContain('/p/f7882b/jouer/roulette?mise=50&couleur=rouge&anim=0');
+  });
+
+  it('chemin valide, mauvaise query : erreur simple', async () => {
+    const { id } = (await app.inject({ url: '/nouvelle?format=json' })).json();
+    const r = await t(`/p/${id}/jouer/roulette?mise=50&couleur=bleu&ansi=0`);
+    expect(r.statusCode).toBe(400);
+    expect(r.body).not.toContain('Tu voulais dire');
+  });
+
+  it('JSON inchangé', async () => {
+    const r = await t('/p/f7882b/caisse/bronz', { accept: 'application/json' });
+    expect(r.statusCode).toBe(400);
+    expect(Object.keys(r.json())).toEqual(['erreur']);
+  });
+
+  it('requête trop longue : retirée de la suggestion, 80 colonnes', async () => {
+    const q = 'x=' + 'a'.repeat(120);
+    const r = await t(`/p/f7882b/caisse/bronz?${q}&ansi=0&anim=0`);
+    expect(r.body).toContain('/p/f7882b/caisse/bronze"');
+    expect(r.body).not.toContain('aaaa');
+    expect(r.body).not.toContain('\x1b');
+    expect(r.body.split('\n').every((l) => largeur(l) <= 80)).toBe(true);
+  });
+
+  it('les fichiers du client ne sont pas des suggestions', async () => {
+    const dossier = mkdtempSync(join(tmpdir(), 'musee-'));
+    mkdirSync(join(dossier, 'assets'));
+    writeFileSync(join(dossier, 'assets', 'app-abc.js'), 'x');
+    const a = await construireApp(creerConteneur({ env: {} }), { dossierClient: dossier, dossierImages: '/inexistant' });
+    const r = await a.inject({ url: '/assets/app-abd.js?ansi=0&anim=0', headers: curl });
+    expect(r.statusCode).toBe(404);
+    expect(r.body).not.toContain('Tu voulais dire');
+    await a.close();
+    rmSync(dossier, { recursive: true });
   });
 });

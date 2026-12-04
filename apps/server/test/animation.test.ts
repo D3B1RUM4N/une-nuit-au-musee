@@ -1,7 +1,8 @@
 import { PassThrough } from 'node:stream';
 import Fastify from 'fastify';
 import { describe, expect, it } from 'vitest';
-import { diffuser, imagesCaisse, imagesJeu } from '../src/http/rendus/animation.ts';
+import { diffuser, imagesAccueil, imagesCaisse, imagesJeu, imagesNonTrouve } from '../src/http/rendus/animation.ts';
+import { ALVEOLES } from '../src/http/rendus/roulette.ts';
 import { BRUT, COULEUR, largeur } from '../src/http/rendus/style.ts';
 import * as texte from '../src/http/rendus/texte.ts';
 import { creerConteneur } from '../src/application/conteneur.ts';
@@ -186,6 +187,161 @@ describe('images de coup et de caisse', () => {
     expect(dernier).toContain('ROULETTE');
     expect(dernier).toContain('Neurones :');
     expect(dernier).toMatch(/GAGNÉ|PERDU|Retour/);
+    await app.close();
+  });
+});
+
+describe('accueil animé', () => {
+  const h = (x: string) => x.split('\n').length;
+  const nu = (x: string) => x.replace(/\x1b\[[0-9;]*m/g, '');
+  const bille = (x: string) => Number(/\[\s*(\d+)\]/.exec(nu(x))![1]);
+
+  for (const [nom, st] of [['COULEUR', COULEUR], ['BRUT', BRUT]] as const) {
+    it(`${nom} : dernière image = accueil, images bornées`, () => {
+      const im = imagesAccueil('http://h', st);
+      expect(im.length).toBe(25);
+      expect(im.at(-1)).toBe(texte.accueil('http://h', st));
+      for (const x of im) {
+        expect(x.endsWith('\n')).toBe(true);
+        expect(x.split('\n').every((l) => largeur(l) <= 80)).toBe(true);
+        expect(h(x)).toBeLessThanOrEqual(h(im.at(-1)!));
+      }
+    });
+  }
+
+  it('la bille passe par plusieurs alvéoles et finit sur le 0 avec BIENVENUE', () => {
+    const inter = imagesAccueil('http://h', BRUT).slice(0, -1);
+    expect(new Set(inter.map(bille)).size).toBeGreaterThan(8);
+    expect(bille(inter.at(-1)!)).toBe(0);
+    expect(inter.at(-1)).toContain('BIENVENUE');
+    expect(inter[0]).not.toContain('BIENVENUE');
+  });
+
+  it('dernière image de rotation sur le 0, ralentissement sans recul, 16 alvéoles par image', () => {
+    const spin = imagesAccueil('http://h', BRUT).slice(0, 20);
+    expect(bille(spin[19]!)).toBe(0);
+    const b = spin.map((x) => ALVEOLES.indexOf(bille(x)));
+    const d = b.slice(1).map((x, i) => (x - b[i]! + 16) % 16);
+    expect(d.every((x) => x <= 4)).toBe(true); // jamais de recul (un recul serait lu comme un grand saut)
+    // l'arrondi autorise un +1 de gigue ; un easing linéaire (écarts constants) échoue ici
+    d.slice(1).forEach((x, i) => expect(x).toBeLessThanOrEqual(d[i]! + 1));
+    const somme = (a: number[]) => a.reduce((x, y) => x + y, 0);
+    expect(somme(d.slice(0, 9))).toBeGreaterThan(2 * somme(d.slice(10)));
+    for (const x of imagesAccueil('http://h', BRUT).slice(0, -1)) {
+      const numeros = [...nu(x).matchAll(/\b(\d{1,2})\b/g)].map((m) => Number(m[1]));
+      for (const n of ALVEOLES) expect(numeros.filter((v) => v === n).length).toBe(1);
+    }
+  });
+
+  it('couleurs : rouges au milieu ; BRUT : ASCII pur', () => {
+    const c = imagesAccueil('http://h', COULEUR);
+    expect(c[10]).toContain('38;5;196');
+    for (const x of imagesAccueil('http://h', BRUT)) expect(x).not.toMatch(/[\x1b╭╔●]/);
+  });
+
+  it('repondre transmet dureeMs', async () => {
+    const app = Fastify();
+    app.get('/d', (req, reply) => repondre(req, reply, {}, () => 'fin\n', () => images, 90));
+    const t = Date.now();
+    const r = await app.inject({ url: '/d', headers: { 'user-agent': 'curl/8' } });
+    expect(Date.now() - t).toBeLessThanOrEqual(250);
+    expect(r.body).toContain('\x1b[2A\x1b[J');
+  });
+});
+
+describe('404 animé', () => {
+  const h = (x: string) => x.split('\n').length;
+  const nu = (x: string) => x.replace(/\x1b\[[0-9;]*m/g, '');
+  const cas = [['/p/f7882b/caiss/bronze', '/p/f7882b/caisse/bronze'], ['/zzzz', null]] as const;
+
+  for (const [nom, st] of [['COULEUR', COULEUR], ['BRUT', BRUT]] as const) {
+    for (const [chemin, sugg] of cas) {
+      it(`${nom} ${chemin} : dernière image = nonTrouve, images bornées`, () => {
+        const im = imagesNonTrouve(chemin, sugg, 'http://h', st);
+        expect(im.length).toBe(10);
+        expect(im.at(-1)).toBe(texte.nonTrouve(chemin, sugg, 'http://h', st));
+        for (const x of im) {
+          expect(x.endsWith('\n')).toBe(true);
+          expect(x.split('\n').every((l) => largeur(l) <= 80)).toBe(true);
+          expect(h(x)).toBeLessThanOrEqual(h(im.at(-1)!));
+        }
+        expect(h(im[0]!)).toBeLessThan(h(im.at(-1)!));
+      });
+    }
+  }
+
+  it('BRUT : ASCII pur', () => {
+    for (const x of imagesNonTrouve('/zzzz', null, 'http://h', BRUT)) expect(x).not.toMatch(/[\x1b╭╔●]/);
+  });
+
+  it('chemin hostile jamais brut', () => {
+    for (const chemin of ['/\x1b[2J', '/a\rb', '/' + 'a'.repeat(300)]) {
+      for (const st of [COULEUR, BRUT]) {
+        for (const x of imagesNonTrouve(chemin, null, 'http://h', st)) {
+          expect(x).not.toContain('\x1b[2J');
+          expect(x).not.toContain('\r');
+          expect(x).not.toContain('a'.repeat(100));
+        }
+      }
+    }
+  });
+
+  it('la bille sort de l\'ovale et le cadre devient rouge', () => {
+    const im = imagesNonTrouve('/zzzz', null, 'http://h', BRUT);
+    expect(nu(im[0]!)).toMatch(/\[\s*\d+\]/);
+    for (const x of im.slice(6)) {
+      expect(x).not.toMatch(/\[\s*\d+\]/);
+      expect(x.split('\n')[1]).toMatch(/ o +\|$/);
+    }
+    const c = imagesNonTrouve('/zzzz', null, 'http://h', COULEUR);
+    expect(c[0]).not.toContain('38;5;196m╭');
+    expect(c[8]!.split('\n')[0]).toContain('38;5;196m');
+    expect(c[8]).toContain('●');
+  });
+});
+
+describe('404 animé : bout en bout', () => {
+  const h = { 'user-agent': 'curl/8', host: 'localhost:3000' };
+  const neuf = () => construireApp(creerConteneur({ env: {} }), { dossierClient: '/inexistant', dossierImages: '/inexistant' });
+
+  it('404 animé (~2 s), chemin hostile jamais brut ; anim=0 : une image', async () => {
+    const app = await neuf();
+    const chemin = '/zzzz\x1b[2J' + 'a'.repeat(300);
+    const t = Date.now();
+    const r = await app.inject({ url: `${chemin}?ansi=0`, headers: h });
+    const dt = Date.now() - t;
+    expect(dt).toBeGreaterThanOrEqual(1500);
+    expect(dt).toBeLessThanOrEqual(2500);
+    expect(r.statusCode).toBe(404);
+    expect(r.headers['referrer-policy']).toBeDefined();
+    expect(r.body).toContain('\x1b[');
+    expect(r.body).not.toContain('\x1b[2J');
+    expect(r.body).not.toContain('a'.repeat(100));
+    // inject peut ré-encoder le chemin : on vérifie la forme de l'image finale, pas son texte exact
+    const fin = r.body.slice(r.body.lastIndexOf('\x1b[J') + 3);
+    expect(fin).toContain('Adresse inconnue');
+    expect(fin).toContain('Retour à l\'accueil');
+    expect(fin.split('\n').length).toBeGreaterThanOrEqual(texte.nonTrouve('/zzzz', null, 'http://localhost:3000', BRUT).split('\n').length);
+    const un = await app.inject({ url: '/zzzz?ansi=0&anim=0', headers: h });
+    expect(un.statusCode).toBe(404);
+    expect(un.body).toBe(texte.nonTrouve('/zzzz', null, 'http://localhost:3000', BRUT));
+    await app.close();
+  });
+
+  it('400 avec suggestion animé (~2 s) : hijack depuis le gestionnaire d\'erreur', async () => {
+    const app = await neuf();
+    const t = Date.now();
+    const r = await app.inject({ url: '/p/f7882b/caisse/bronz?ansi=0', headers: h });
+    const dt = Date.now() - t;
+    expect(dt).toBeGreaterThanOrEqual(1500);
+    expect(dt).toBeLessThanOrEqual(2500);
+    expect(r.statusCode).toBe(400);
+    expect(r.headers['referrer-policy']).toBe('no-referrer');
+    expect(r.headers['x-accel-buffering']).toBe('no');
+    expect(r.body).toMatch(/\x1b\[\d+A/);
+    expect(r.body).toContain('\x1b[J');
+    const suggestion = '/p/f7882b/caisse/bronze?ansi=0'; // la requête sûre est reprise
+    expect(r.body.endsWith(texte.nonTrouve('/p/f7882b/caisse/bronz', suggestion, 'http://localhost:3000', BRUT))).toBe(true);
     await app.close();
   });
 });
