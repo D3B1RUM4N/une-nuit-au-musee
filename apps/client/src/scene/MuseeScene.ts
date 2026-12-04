@@ -17,7 +17,7 @@ export type ActionScene =
 /** Points de vue de la caméra. */
 export type Lieu = 'hall' | 'caisses' | 'musee' | NomJeu;
 
-interface Tableau { groupe: THREE.Group; cadre: THREE.Mesh<THREE.BoxGeometry, THREE.MeshStandardMaterial>; toile: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>; s: Souvenir; obtenu: boolean }
+interface Tableau { lueur: THREE.Sprite; groupe: THREE.Group; cadre: THREE.Mesh<THREE.BoxGeometry, THREE.MeshStandardMaterial>; toile: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>; s: Souvenir; obtenu: boolean }
 interface Gerbe { points: THREE.Points<THREE.BufferGeometry, THREE.PointsMaterial>; vit: THREE.Vector3[]; vie: number }
 interface Vue { pos: THREE.Vector3; cible: THREE.Vector3 }
 interface Trajet { de: Vue; vers: Vue; t0: number; duree: number; fin: () => void }
@@ -35,9 +35,11 @@ const BANDE = Object.keys(SYMBOLES);
 
 const RAYON_SALLE = 15;
 const RAYON_MUR = 14.4;
-const RAYON_JEUX = 7;
+const RAYON_JEUX = 7.6;
+/** Les jeux sont agrandis d'un tiers : bien visibles depuis le hall. */
+const ECHELLE_JEUX = 1.3;
 /** Angle de chaque lieu autour du centre (0 = fond de la salle, positif = à droite). */
-const ANGLES: Record<NomJeu | 'arcade', number> = { roulette: -58, roue: -20, machine: 20, grattage: 58, arcade: 100 };
+const ANGLES: Record<NomJeu | 'arcade', number> = { roulette: -64, roue: -23, machine: 23, grattage: 64, arcade: 108 };
 
 const OR = 0xc9a24b;
 const IVOIRE = 0xf4eee0;
@@ -49,7 +51,7 @@ const surCercle = (angle: number, rayon: number, y = 0) => {
 /** Poste du croupier près du comptoir, tourné vers l'entrée du hall. */
 const POSTE_CROUPIER: Poste = { pos: new THREE.Vector3(2.5, 0, 1.4), regard: new THREE.Vector3(0, 0, 12) };
 /** Allée entre le comptoir et les socles des jeux, où marche le croupier. */
-const RAYON_ALLEE = 4.4;
+const RAYON_ALLEE = 3.6;
 const VITESSE_CROUPIER = 3;
 /** Place du croupier à chaque jeu : [vers l'arrière, vers la gauche vu du joueur (négatif : à droite), hauteur (0,22 = sur le socle)]. */
 const POSTES_CROUPIER: Record<NomJeu, [number, number, number]> = { roulette: [2.2, 0, 0], roue: [0, -1.6, 0.22], machine: [0.3, 1.1, 0.22], grattage: [0.3, 1.0, 0.22] };
@@ -143,6 +145,18 @@ function disque(secteurs: { couleur: string; texte: string; encre: string }[], r
   });
 }
 
+/** Lueur ronde, teintée par le matériau qui l'utilise. */
+function halo(): THREE.CanvasTexture {
+  return peinture(128, 128, (g) => {
+    const d = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    d.addColorStop(0, '#ffffffcc');
+    d.addColorStop(0.45, '#ffffff44');
+    d.addColorStop(1, '#ffffff00');
+    g.fillStyle = d;
+    g.fillRect(0, 0, 128, 128);
+  });
+}
+
 /** Animation sur une durée, raccourcie en mode calme. */
 function animer(duree: number, image: (t: number) => void): Promise<void> {
   const total = etat.calme ? Math.min(duree, 150) : duree;
@@ -175,6 +189,8 @@ export class MuseeScene {
   private readonly hologramme = new THREE.Group();
   /** Enseignes des jeux : utiles vues de loin, gênantes en gros plan. */
   private readonly enseignes: THREE.Sprite[] = [];
+  private readonly groupesJeux: THREE.Group[] = [];
+  private readonly halo = halo();
   private vue: Vue;
   private trajet: Trajet | null = null;
   private parallaxe = 0;
@@ -182,7 +198,7 @@ export class MuseeScene {
   private destinationCroupier = POSTE_CROUPIER;
   /** Poste du croupier à chaque jeu, rempli avec les vues (l'arcade n'a pas de vue : il se tient à côté). */
   private readonly postesCroupier = {
-    arcade: { pos: surCercle(ANGLES.arcade - 16, RAYON_JEUX - 1), regard: POSTE_CROUPIER.regard },
+    arcade: { pos: surCercle(ANGLES.arcade - 12, RAYON_JEUX - 3), regard: POSTE_CROUPIER.regard },
   } as Record<NomJeu | 'arcade', Poste>;
   private aspect = 1;
   lieu: Lieu = 'hall';
@@ -315,6 +331,8 @@ export class MuseeScene {
   private station(jeu: NomJeu | 'arcade', couleurSocle: number): THREE.Group {
     const g = new THREE.Group();
     g.position.copy(surCercle(ANGLES[jeu], RAYON_JEUX));
+    g.scale.setScalar(ECHELLE_JEUX);
+    this.groupesJeux.push(g);
     g.lookAt(0, 0, 0);
     const socle = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 1.95, 0.22, 64), mat(couleurSocle, 0.4));
     socle.position.y = 0.11;
@@ -365,7 +383,7 @@ export class MuseeScene {
     }
     g.add(base, dessus, coffret);
     this.decor.anneau(0, 0.98, 0, 1.56, 0.02, g);
-    // Hologramme : anneaux dorés qui gravitent autour de « 2046 ».
+    // Hologramme : anneaux dorés qui gravitent autour de « 2046 » (placé au-dessus du mur).
     for (const [rayon, inclinaison] of [[1.0, 0.3], [1.15, -0.5], [1.3, 1.1]] as const) {
       const a = new THREE.Mesh(new THREE.TorusGeometry(rayon, 0.018, 8, 96), new THREE.MeshBasicMaterial({ color: 0xffd98a, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false }));
       a.rotation.set(inclinaison, inclinaison * 0.7, 0);
@@ -387,14 +405,10 @@ export class MuseeScene {
     annee.scale.set(1.6, 0.5, 1);
     annee.raycast = () => {};
     this.hologramme.add(annee);
-    this.hologramme.position.y = 5.2;
-    const faisceau = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.4, 0.8, 4, 32, 1, true),
-      new THREE.MeshBasicMaterial({ color: 0xffb04a, transparent: true, opacity: 0.12, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }),
-    );
-    faisceau.position.y = 3.2;
-    faisceau.raycast = () => {};
-    g.add(this.hologramme, faisceau);
+    // Au-dessus du mur des souvenirs, face au hall.
+    this.hologramme.position.copy(surCercle(0, 13, 11.1));
+    this.hologramme.scale.setScalar(1.25);
+    this.scene.add(this.hologramme);
     const e = etiquette('Comptoir des caisses', 0.36, 'Bronze · Argent · Or');
     e.position.set(0, 2.15, 1.3);
     this.enseignes.push(e);
@@ -781,7 +795,7 @@ export class MuseeScene {
   /** Bandes LED, lustres, projecteurs, paillettes. */
   private illuminer(): void {
     const d = this.decor;
-    for (const y of [2.15, 11.2]) d.anneau(0, y, 0, RAYON_SALLE - 0.35, 0.035);
+    for (const y of [1.65, 10.35]) d.anneau(0, y, 0, RAYON_SALLE - 0.35, 0.035);
     for (const x of [-7, 7]) for (const [rayon, y] of [[1.1, 13.4], [0.75, 13.85], [0.4, 14.25]] as const) d.anneau(x, y, -2, rayon);
     for (const [angle, couleur] of [[-50, 0xffd070], [-15, 0xff6a7a], [15, 0x7ab8ff], [50, 0xffd070]] as const) {
       const p = surCercle(angle, 4);
@@ -791,9 +805,11 @@ export class MuseeScene {
   }
 
   /** Grand gain : les lumières s'emballent et l'or pleut. */
-  feter(): void {
-    this.decor.feter();
-    for (const angle of [-60, -30, 0, 30, 60]) this.gerbe(surCercle(angle, 5, 6), 0xffd36a, 60);
+  feter(force = 1): void {
+    this.decor.feter(1.5 + force * 1.5);
+    const angles = force >= 3 ? [-75, -50, -25, 0, 25, 50, 75] : [-60, -30, 0, 30, 60];
+    for (const angle of angles) this.gerbe(surCercle(angle, 5, 6), 0xffd36a, 40 * force);
+    if (force >= 3) for (const t of this.tableaux.values()) if (t.obtenu) this.gerbe(t.groupe.localToWorld(new THREE.Vector3(0, 0, 0.5)), RARETE_COULEUR[t.s.rarete], 15 * force);
   }
 
   // ---------- Tableaux du musée : mur courbe au fond ----------
@@ -801,14 +817,20 @@ export class MuseeScene {
   creerTableaux(catalogue: readonly Souvenir[]): void {
     catalogue.forEach((s, i) => {
       const groupe = new THREE.Group();
-      groupe.position.copy(surCercle(-63 + (i % 10) * 14, RAYON_MUR, 9.6 - Math.floor(i / 10) * 2.1));
+      groupe.position.copy(surCercle(-45 + (i % 10) * 10, RAYON_MUR, 9.0 - Math.floor(i / 10) * 2.1));
       groupe.lookAt(0, groupe.position.y, 0);
       const cadre = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.94, 0.08), new THREE.MeshStandardMaterial({ color: 0x6b5530, metalness: 0.55, roughness: 0.35 }));
       const toile = new THREE.Mesh(new THREE.PlaneGeometry(1.38, 1.72), new THREE.MeshBasicMaterial({ map: this.textureTableau(s, false) }));
       toile.position.z = 0.05;
-      groupe.add(cadre, toile);
+      // Lueur derrière le tableau, de la couleur de sa rareté, une fois obtenu.
+      const lueur = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.halo, color: RARETE_COULEUR[s.rarete], transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.55 }));
+      lueur.scale.set(3.4, 3.4, 1);
+      lueur.position.z = -0.15;
+      lueur.visible = false;
+      lueur.raycast = () => {};
+      groupe.add(lueur, cadre, toile);
       this.scene.add(groupe);
-      this.tableaux.set(s.id, { groupe, cadre, toile, s, obtenu: false });
+      this.tableaux.set(s.id, { lueur, groupe, cadre, toile, s, obtenu: false });
       this.rendreCliquable(groupe, { type: 'souvenir', id: s.id });
     });
   }
@@ -825,6 +847,8 @@ export class MuseeScene {
       t.cadre.material.color.setHex(couleur);
       t.cadre.material.emissive.setHex(obtenu && t.s.rarete !== 'commun' ? couleur : 0x000000);
       t.cadre.material.emissiveIntensity = t.s.rarete === 'legendaire' ? 0.7 : 0.3;
+      t.lueur.visible = obtenu;
+      t.lueur.material.opacity = { commun: 0.25, rare: 0.45, epique: 0.6, legendaire: 0.85 }[t.s.rarete];
     }
   }
 
@@ -892,6 +916,7 @@ export class MuseeScene {
 
   positionJeu(jeu: NomJeu): THREE.Vector3 {
     return this.stations.get(jeu)!.localToWorld(new THREE.Vector3(0, 2.2, 0.4));
+    // (localToWorld applique aussi l'agrandissement des jeux)
   }
 
   /** Gerbe de particules à une position donnée. */
@@ -922,9 +947,9 @@ export class MuseeScene {
   // ---------- Caméra ----------
 
   private definirVues(): void {
-    this.vues.set('hall', { pos: new THREE.Vector3(0, 7.2, 12.5), cible: new THREE.Vector3(0, 2.6, -3.5) });
+    this.vues.set('hall', { pos: new THREE.Vector3(0, 6.6, 13), cible: new THREE.Vector3(0, 3.4, -3.5) });
     this.vues.set('caisses', { pos: new THREE.Vector3(-1.2, 4.2, 6.2), cible: new THREE.Vector3(1.3, 1.6, 0) });
-    this.vues.set('musee', { pos: new THREE.Vector3(0, 6.6, 6), cible: new THREE.Vector3(0, 6.4, -14) });
+    this.vues.set('musee', { pos: new THREE.Vector3(0, 6.2, 3.8), cible: new THREE.Vector3(1.6, 5.9, -14) });
     for (const jeu of ['roulette', 'roue', 'machine', 'grattage'] as const) {
       const station = surCercle(ANGLES[jeu], RAYON_JEUX);
       const dehors = station.clone().normalize();
@@ -932,11 +957,14 @@ export class MuseeScene {
       const droite = new THREE.Vector3().crossVectors(dehors, new THREE.Vector3(0, 1, 0));
       const reglages: Record<typeof jeu, [number, number, number, number]> = { roulette: [1.1, 3.1, 1.0, 1.0], roue: [2.5, 5.4, 0.4, 1.7], machine: [1.6, 4.4, 0.8, 1.4], grattage: [1.7, 3.8, 0.8, 1.2] };
       const [hauteur, distance, dessus, decalage] = reglages[jeu];
-      const pos = station.clone().addScaledVector(dehors, -distance).add(new THREE.Vector3(0, hauteur + dessus, 0));
-      this.vues.set(jeu, { pos, cible: station.clone().add(new THREE.Vector3(0, hauteur, 0)).addScaledVector(droite, decalage) });
+      const pos = station.clone().addScaledVector(dehors, -distance * ECHELLE_JEUX).add(new THREE.Vector3(0, (hauteur + dessus) * ECHELLE_JEUX, 0));
+      this.vues.set(jeu, { pos, cible: station.clone().add(new THREE.Vector3(0, hauteur * ECHELLE_JEUX, 0)).addScaledVector(droite, decalage * ECHELLE_JEUX) });
       // Croupier face à la caméra : derrière la roulette, à droite de la roue, à gauche des autres jeux.
       const [derriere, aGauche, y] = POSTES_CROUPIER[jeu];
-      this.postesCroupier[jeu] = { pos: station.clone().addScaledVector(dehors, derriere).addScaledVector(droite, -aGauche).setY(y), regard: pos };
+      this.postesCroupier[jeu] = {
+        pos: station.clone().addScaledVector(dehors, derriere * ECHELLE_JEUX).addScaledVector(droite, -aGauche * ECHELLE_JEUX).setY(y * ECHELLE_JEUX),
+        regard: pos,
+      };
     }
   }
 
@@ -992,9 +1020,17 @@ export class MuseeScene {
       this.hologramme.rotation.y = t * 0.5;
       this.hologramme.children.forEach((c, i) => { if (c instanceof THREE.Mesh) c.rotation.z = t * (0.3 + i * 0.25); });
     }
-    const deLoin = this.lieu === 'hall' || this.lieu === 'musee';
-    this.decor.faisceauxVisibles = deLoin;
-    for (const e of this.enseignes) e.visible = deLoin || Boolean(this.trajet);
+    const musee = this.lieu === 'musee' && !this.trajet;
+    this.decor.faisceauxVisibles = this.lieu === 'hall';
+    for (const e of this.enseignes) e.visible = this.lieu === 'hall' || Boolean(this.trajet);
+    // Vue du musée : les jeux s'effacent, seul le mur des souvenirs reste.
+    for (const g of this.groupesJeux) g.visible = !musee;
+    this.croupier.visible = !musee;
+    const fov = (this.aspect < 1 ? 70 : 55) + (this.lieu === 'musee' ? 8 : 0);
+    if (Math.abs(this.camera.fov - fov) > 0.05) {
+      this.camera.fov += (fov - this.camera.fov) * 0.08;
+      this.camera.updateProjectionMatrix();
+    }
     this.decor.animer(t, etat.calme);
     this.majGerbes();
     this.renderer.render(this.scene, this.camera);
@@ -1021,7 +1057,10 @@ export class MuseeScene {
   private viser(e: PointerEvent | MouseEvent): ActionScene | null {
     const souris = new THREE.Vector2((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
     this.raycaster.setFromCamera(souris, this.camera);
-    return (this.raycaster.intersectObjects(this.cliquables, true)[0]?.object.userData.action as ActionScene | undefined) ?? null;
+    // Un objet caché (jeux en vue du musée) ne doit pas intercepter le clic.
+    const visible = (o: THREE.Object3D | null): boolean => !o || (o.visible && visible(o.parent));
+    const touche = this.raycaster.intersectObjects(this.cliquables, true).find((i) => visible(i.object));
+    return (touche?.object.userData.action as ActionScene | undefined) ?? null;
   }
 
   private ecouter(): void {

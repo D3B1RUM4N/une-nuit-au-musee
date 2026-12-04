@@ -145,8 +145,8 @@ export class Lumieres {
   }
 
   /** Après un gain : tout s'emballe quelques secondes. */
-  feter(): void {
-    this.finFete = this.temps + DUREE_FETE;
+  feter(duree = DUREE_FETE): void {
+    this.finFete = Math.max(this.finFete, this.temps + duree);
   }
 
   animer(temps: number, calme: boolean): void {

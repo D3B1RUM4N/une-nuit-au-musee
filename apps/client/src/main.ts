@@ -6,7 +6,7 @@ import { $, echapper, etat } from './etat.ts';
 import { mesurer } from './mesure.ts';
 import type { ActionScene, MuseeScene } from './scene/MuseeScene.ts';
 import { bip, effet } from './sons.ts';
-import { animerCaisse, animerJeu, sceneDeFin } from './ui/animations.ts';
+import { animerCaisse, animerJeu, annoncerMise, sceneDeFin } from './ui/animations.ts';
 import * as ui from './ui/panneaux.ts';
 
 // La 3D (Three.js, le plus lourd) se charge en arrière-plan : l'accueil s'affiche tout de suite.
@@ -89,6 +89,7 @@ async function miser(jeu: NomJeu, pari: ui.Pari): Promise<void> {
   const bouton = $<HTMLButtonElement>('#btn-miser');
   bouton.disabled = true;
   try {
+    annoncerMise(scene, jeu, Number($('#panneau').dataset.niveau ?? 0));
     const r = await api.jouer(etat.partie.id, jeu, pari);
     mesurer('pari', {
       jeu,
@@ -193,3 +194,8 @@ $<HTMLButtonElement>('#btn-jouer').addEventListener('click', async (e) => {
     bouton.onclick = () => location.reload();
   }
 });
+// Retour de l'arcade : on rentre directement dans le hall, avec la partie en cours.
+if (new URLSearchParams(location.search).has('retour')) {
+  history.replaceState(null, '', '/');
+  if (sessionStorage.getItem('partie')) $<HTMLButtonElement>('#btn-jouer').click();
+}
