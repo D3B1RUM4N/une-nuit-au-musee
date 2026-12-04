@@ -100,11 +100,11 @@ export function panneauJeu(jeu: NomJeu, miser: (pari: Pari) => void): void {
         <p><span id="mise-niveau">Prudent</span> · gain possible jusqu'à <b id="mise-gain">0</b> neurones</p>
         <small>min ${p.miseMin}, max ${p.miseMax} · plus tu mises, plus le gain peut être gros</small></div>
     </div>
-    ${jeu === 'roulette' ? `<label>Couleur</label><div class="actions">
+    ${jeu === 'roulette' ? `<label>Couleur</label><div class="couleurs">
       <label><input type="radio" name="couleur" value="rouge" checked> Rouge</label>
       <label><input type="radio" name="couleur" value="noir"> Noir</label></div>` : ''}
     ${possedes.length ? `<label>Ajouter des souvenirs à la mise</label><div class="souvenirs">${possedes.map((s) =>
-      `<label><input type="checkbox" value="${s.id}"> <span class="r-${s.rarete}">${echapper(s.titre)}</span> (${s.valeur})</label>`).join('')}</div>` : ''}
+      `<label><input type="checkbox" value="${s.id}"> <span class="r-${s.rarete}">${echapper(s.titre)}</span><span class="valeur">${s.valeur}</span></label>`).join('')}</div>` : ''}
     <p id="res-jeu" class="resultat" aria-live="polite"></p>
     <div class="actions"><button class="principal" id="btn-miser">Jouer</button><button data-fermer>Fermer</button></div>`, true);
   $('#btn-miser').addEventListener('click', () => miser(lirePari()));
