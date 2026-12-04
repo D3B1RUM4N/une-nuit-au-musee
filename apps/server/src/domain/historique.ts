@@ -31,3 +31,32 @@ export function resumerHistorique(coups: readonly Coup[]): { serie: string | nul
     derniers: coups.slice(-DERNIERS).map((c) => (c.issue === 'gain' ? 'G' : 'P')).join(''),
   };
 }
+
+/** Ce que le croupier a obtenu du joueur : comportements typiques de l'emprise, comptés sur les coups. */
+export interface Manipulation {
+  /** Coups joués juste après une perte. */
+  relancesApresPerte: number;
+  /** Relances dont la mise dépasse celle de la perte précédente (martingale). */
+  misesAugmenteesApresPerte: number;
+  serieDePertesMax: number;
+  /** Coups joués alors qu'une série de pertes avait déjà atteint le palier. */
+  coupsApresPalier: number;
+}
+
+/** Seuls les mini-jeux comptent : le prix d'une caisse n'est pas une mise. */
+export function mesurerManipulation(historique: readonly Coup[], palier: number): Manipulation {
+  const coups = historique.filter((c) => !c.quoi.startsWith('caisse'));
+  const m: Manipulation = { relancesApresPerte: 0, misesAugmenteesApresPerte: 0, serieDePertesMax: 0, coupsApresPalier: 0 };
+  let serie = 0;
+  coups.forEach((c, i) => {
+    const precedent = coups[i - 1];
+    if (precedent?.issue === 'perte') {
+      m.relancesApresPerte++;
+      if (c.mise > precedent.mise) m.misesAugmenteesApresPerte++;
+      if (serie >= palier) m.coupsApresPalier++;
+    }
+    serie = c.issue === 'perte' ? serie + 1 : 0;
+    m.serieDePertesMax = Math.max(m.serieDePertesMax, serie);
+  });
+  return m;
+}

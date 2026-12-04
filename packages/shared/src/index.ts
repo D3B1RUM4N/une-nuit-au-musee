@@ -168,6 +168,15 @@ export const ResumePartie = z.object({
   souvenirs: z.number(),
   totalSouvenirs: z.number(),
   abandonVolontaire: z.boolean(),
+  /** Comportements obtenus du joueur par le croupier (absent des anciennes sauvegardes). */
+  manipulation: z
+    .object({
+      relancesApresPerte: z.number(),
+      misesAugmenteesApresPerte: z.number(),
+      serieDePertesMax: z.number(),
+      coupsApresPalier: z.number(),
+    })
+    .optional(),
 });
 
 export const Verite = z.object({

@@ -4,6 +4,7 @@ import { construireApp } from '../src/http/app.ts';
 import { largeur } from '../src/http/rendus/style.ts';
 import { ClassementMemoire } from '../src/infrastructure/ClassementMemoire.ts';
 import { ClassementPostgres } from '../src/infrastructure/ClassementPostgres.ts';
+import { CONFIG } from '../src/domain/config.ts';
 import type { Base } from '../src/infrastructure/DepotPartiesPostgres.ts';
 
 const JOUR = 24 * 60 * 60 * 1000;
@@ -55,13 +56,13 @@ describe('Hall of Fame : HTTP', () => {
   it('une partie nommée entre au classement dès son premier coup, une partie anonyme jamais', async () => {
     const { id, nom, record } = (await app.inject({ method: 'POST', url: '/nouvelle', payload: { nom: '  Ada ' }, headers: json })).json();
     expect(nom).toBe('Ada');
-    expect(record).toBe(2000);
+    expect(record).toBe(CONFIG.capitalInitial);
     expect((await app.inject({ url: '/classement', headers: json })).json()).toEqual([]);
     await app.inject({ method: 'POST', url: `/p/${id}/caisse/bronze`, headers: json });
     const anonyme = (await app.inject({ url: '/nouvelle?format=json' })).json().id;
     await app.inject({ method: 'POST', url: `/p/${anonyme}/caisse/bronze`, headers: json });
     const liste = (await app.inject({ url: '/classement', headers: json })).json();
-    expect(liste).toEqual([{ rang: 1, nom: 'Ada', neurones: 2000, souvenirs: 1 }]);
+    expect(liste).toEqual([{ rang: 1, nom: 'Ada', neurones: CONFIG.capitalInitial, souvenirs: 1 }]);
   });
 
   it('refuse un nom trop long ou fantaisiste', async () => {

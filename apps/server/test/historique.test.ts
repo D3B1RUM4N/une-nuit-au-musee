@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { join } from 'node:path';
 import { CONFIG } from '../src/domain/config.ts';
-import { resumerHistorique } from '../src/domain/historique.ts';
+import { mesurerManipulation, resumerHistorique } from '../src/domain/historique.ts';
 import type { MiniJeu } from '../src/domain/minijeux/MiniJeu.ts';
 import { RegistreMiniJeux } from '../src/domain/minijeux/registre.ts';
 import { Partie, type Evenement } from '../src/domain/Partie.ts';
@@ -141,5 +141,62 @@ describe('Croupier et historique', () => {
 
   it('a des répliques écrites pour les séries et l\'acharnement (jeu sans clé API)', () => {
     for (const type of ['serie_pertes', 'serie_gains', 'acharnement'] as const) expect(REPLIQUES[type]?.length).toBeGreaterThan(1);
+  });
+});
+
+describe('Manipulation mesurée', () => {
+  it('compte relances, mises augmentées et coups après le palier', () => {
+    const p = (mise: number) => ({ quoi: 'roulette', issue: 'perte' as const, mise });
+    const g = (mise: number) => ({ quoi: 'roulette', issue: 'gain' as const, mise });
+    // P50 P50 P100 P100 G100 P100 : 4 relances (la dernière est le gain), 1 mise augmentée, série max 4, 2 coups après le palier
+    const m = mesurerManipulation([p(50), p(50), p(100), p(100), g(100), p(100)], 3);
+    expect(m).toEqual({ relancesApresPerte: 4, misesAugmenteesApresPerte: 1, serieDePertesMax: 4, coupsApresPalier: 2 });
+  });
+  it('ignore les caisses', () => {
+    const c = (mise: number) => ({ quoi: 'caisse bronze', issue: 'perte' as const, mise });
+    const p = (mise: number) => ({ quoi: 'roulette', issue: 'perte' as const, mise });
+    const m = mesurerManipulation([p(200), c(40), p(100)], 3);
+    expect(m).toEqual({ relancesApresPerte: 1, misesAugmenteesApresPerte: 0, serieDePertesMax: 2, coupsApresPalier: 0 });
+  });
+  it('historique vide : tout à zéro', () => {
+    expect(mesurerManipulation([], 3)).toEqual({ relancesApresPerte: 0, misesAugmenteesApresPerte: 0, serieDePertesMax: 0, coupsApresPalier: 0 });
+  });
+});
+
+describe('Mode prudent', () => {
+  it('refuse une grosse mise sans confirmation, l\'accepte avec', () => {
+    const { partie } = partieTruquee(1000);
+    partie.prudent = true;
+    expect(() => partie.jouer('roulette', 500, [], {})).toThrow(/confirmer=true/);
+    expect(partie.neurones).toBe(1000);
+    expect(() => partie.jouer('roulette', 500, [], {}, true)).not.toThrow();
+  });
+  it('refuse de rejouer après une série de pertes', () => {
+    const { partie, jouer } = partieTruquee(10_000);
+    partie.prudent = true;
+    for (let i = 0; i < CONFIG.serieMin; i++) jouer(0, 50);
+    expect(() => partie.jouer('roulette', 50, [], {})).toThrow(/pertes d'affilée/);
+  });
+  it('la mise minimale reste libre même avec un petit solde', () => {
+    const { partie } = partieTruquee(CONFIG.miseMin * 2);
+    partie.prudent = true;
+    expect(() => partie.jouer('roulette', CONFIG.miseMin, [], {})).not.toThrow();
+  });
+  it('une caisse chère ou après une série de pertes exige confirmation', () => {
+    const { partie, jouer } = partieTruquee(10_000);
+    partie.prudent = true;
+    for (let i = 0; i < CONFIG.serieMin; i++) jouer(0, 50);
+    expect(() => partie.ouvrirCaisse('bronze')).toThrow(/confirmer=true/);
+    expect(() => partie.ouvrirCaisse('bronze', true)).not.toThrow();
+  });
+  it('hors mode prudent, rien ne change', () => {
+    const { partie, jouer } = partieTruquee(1000);
+    for (let i = 0; i < CONFIG.serieMin; i++) jouer(0, 50);
+    expect(() => partie.jouer('roulette', 500, [], {})).not.toThrow();
+  });
+  it('le drapeau survit à la sauvegarde', () => {
+    const { partie } = partieTruquee();
+    partie.prudent = true;
+    expect(partie.instantane().prudent).toBe(true);
   });
 });

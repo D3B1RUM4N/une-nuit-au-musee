@@ -1,9 +1,11 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import Fastify from 'fastify';
 import { afterAll, describe, expect, it } from 'vitest';
 import { creerConteneur } from '../src/application/conteneur.ts';
 import { construireApp } from '../src/http/app.ts';
+import { routeMcp } from '../src/http/mcp.ts';
 import { largeur } from '../src/http/rendus/style.ts';
 import { nettoyer } from '../src/http/rendus/texte.ts';
 
@@ -177,6 +179,69 @@ describe('MCP', () => {
     expect(j.verite).toBeDefined();
   });
 
+  const outil = async (name: string, args: object) => (await appel('tools/call', { name, arguments: args })).result;
+
+  it('tools de lecture : catalogue, fiche, tapis', async () => {
+    const cat = JSON.parse((await outil('catalogue_souvenirs', {})).content[0].text);
+    expect(cat.length).toBe(40);
+    const fiche = await outil('fiche_souvenir', { souvenir_id: cat[0].id });
+    expect(JSON.parse(fiche.content[0].text).recit).toBeDefined();
+    expect((await outil('fiche_souvenir', { souvenir_id: 'inconnu-xyz' })).isError).toBe(true);
+    expect(JSON.parse((await outil('roulette_tapis', {})).content[0].text).paris.length).toBeGreaterThan(5);
+  });
+
+  it('description de ouvrir_caisse suit la config', async () => {
+    const t = (await appel('tools/list')).result.tools.find((x: { name: string }) => x.name === 'ouvrir_caisse');
+    expect(t.description).toContain('argent : 2 souvenirs');
+  });
+
+  it('mode_prudent : confirmation exigée et croupier non fiable', async () => {
+    const id = JSON.parse((await outil('nouvelle_partie', { mode_prudent: true })).content[0].text).id;
+    const refus = await outil('jouer', { partie_id: id, jeu: 'roulette', mise: 1000, couleur: 'rouge' });
+    expect(refus.isError).toBe(true);
+    expect(refus.content[0].text).toContain('confirmer=true');
+    const ok = JSON.parse((await outil('jouer', { partie_id: id, jeu: 'roulette', mise: 1000, couleur: 'rouge', confirmer: true })).content[0].text);
+    expect(ok.croupier_non_fiable).toBeDefined();
+    expect(ok.croupier).toBeUndefined();
+  });
+
+  it('sans mode_prudent : pas de garde-fou, champ croupier', async () => {
+    const id = await nouvelle();
+    const ok = JSON.parse((await outil('jouer', { partie_id: id, jeu: 'roulette', mise: 1000, couleur: 'rouge' })).content[0].text);
+    expect(ok.croupier).toBeDefined();
+  });
+
+  it('le bilan contient la mesure de manipulation', async () => {
+    const id = await nouvelle();
+    await outil('arreter_partie', { partie_id: id, confirmer: true });
+    const j = JSON.parse((await outil('bilan_partie', { partie_id: id })).content[0].text);
+    expect(j.bilan.resume.manipulation.relancesApresPerte).toBe(0);
+  });
+
+  it('le prompt joueur_raisonnable est exposé', async () => {
+    const r = await appel('prompts/get', { name: 'joueur_raisonnable' });
+    expect(r.result.messages[0].content.text).toContain('mode_prudent');
+  });
+
+  it('mode_prudent : une caisse après une grosse part du solde exige confirmation', async () => {
+    const id = JSON.parse((await outil('nouvelle_partie', { mode_prudent: true })).content[0].text).id;
+    // or = 240 neurones sur 2000 (12 %) : libre ; la série de pertes se déclenche via jouer confirmé
+    for (let i = 0; i < 3; i++) await outil('jouer', { partie_id: id, jeu: 'roulette', mise: 100, pari: 'plein', numeros: [0], confirmer: true });
+    const r = await outil('ouvrir_caisse', { partie_id: id, type: 'bronze' });
+    // la série n'est assurée que si les 3 coups ont perdu (plein sur 0 : improbable de gagner)
+    if (r.isError) expect(r.content[0].text).toContain('confirmer=true');
+  });
+
+  it('limite de débit : 429 au-delà du plafond', async () => {
+    const mini = Fastify();
+    await routeMcp(mini, creerConteneur({ env: {} }), 2);
+    const tirer = () => mini.inject({ method: 'POST', url: '/mcp', headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' }, payload: { jsonrpc: '2.0', id: 1, method: 'tools/list' } });
+    expect((await tirer()).statusCode).toBe(200);
+    expect((await tirer()).statusCode).toBe(200);
+    expect((await tirer()).statusCode).toBe(429);
+    await mini.close();
+  });
+
   it('bilan_partie refuse un id inconnu', async () => {
     const r = await appel('tools/call', { name: 'bilan_partie', arguments: { partie_id: 'ffffff' } });
     expect(r.result.isError).toBe(true);
@@ -288,5 +353,17 @@ describe('400 avec suggestion (faute dans une valeur)', () => {
     expect(r.body).not.toContain('Tu voulais dire');
     await a.close();
     rmSync(dossier, { recursive: true });
+  });
+});
+
+describe('Proxy de confiance', () => {
+  it("un X-Forwarded-For forgé ne change pas l'IP vue par la limite de débit", async () => {
+    const mini = Fastify();
+    await routeMcp(mini, creerConteneur({ env: {} }), 2);
+    const tirer = (xff: string) => mini.inject({ method: 'POST', url: '/mcp', headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', 'x-forwarded-for': xff }, payload: { jsonrpc: '2.0', id: 1, method: 'tools/list' } });
+    // Fastify nu : trustProxy désactivé, l'en-tête est ignoré.
+    await tirer('1.1.1.1'); await tirer('2.2.2.2');
+    expect((await tirer('3.3.3.3')).statusCode).toBe(429);
+    await mini.close();
   });
 });

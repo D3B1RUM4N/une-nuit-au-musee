@@ -1,4 +1,4 @@
-export type CodeErreur = 'action_invalide' | 'partie_finie' | 'solde_insuffisant' | 'mise_trop_faible' | 'introuvable';
+export type CodeErreur = 'action_invalide' | 'partie_finie' | 'solde_insuffisant' | 'mise_trop_faible' | 'introuvable' | 'confirmation_requise';
 
 /** Erreur métier : action refusée par les règles du jeu (renvoyée en 400/404). */
 export class ErreurJeu extends Error {

@@ -7,6 +7,16 @@
 > appellent `pnpm` directement, donc il faut un `pnpm` dans le PATH
 > (`corepack enable` ou petit script qui lance `corepack pnpm`).
 
+## MCP : IA face au croupier (branche `dev`, 4 déc. 2026)
+
+- Nouveaux tools : `catalogue_souvenirs`, `fiche_souvenir`, `roulette_tapis` ; prompt `joueur_raisonnable`.
+- `nouvelle_partie(mode_prudent)` : `Partie.prudent` (persisté dans l'instantané), seuil
+  `seuilMiseConfirmation` dans `config.ts`, `jouer(confirmer)`, réplique en `croupier_non_fiable`.
+- Bilan : `ResumePartie.manipulation` (`mesurerManipulation` dans `domain/historique.ts`).
+- Limite de débit `/mcp` : dépendance ajoutée `@fastify/rate-limit` (service local, pas de tiers).
+- Non fait : partie MCP réelle avec une vraie IA ; `pnpm` absent du PATH (j'ai utilisé `mise x pnpm@12.26.0 -- pnpm`).
+- Design (fichier ignoré par git) : `docs/superpowers/specs/2026-12-04-mcp-croupier-manipulateur-design.md`.
+
 ## Mini tuto (branche `dev`, 4 déc. 2026)
 
 - `ui/tuto.ts` : 6 étapes, la caméra visite chaque lieu (hall, caisses, musée,
@@ -191,10 +201,12 @@ monorepo pnpm (apps/server, apps/client, packages/shared).
 
 ## Décisions prises
 
-- Économie : capital 2000, Bronze 40 (1 souvenir), Argent 100 (2), Or 240 (6),
+- Économie : capital 1800 (baissé de 2000 le 04/12 : en MCP, 15 caisses suffisaient
+  pour 39/40 sans jouer), Bronze 40 (1 souvenir), Argent 100 (2), Or 240 (6),
   remboursement des doublons plafonné. Simulation (`pnpm simuler`) : joueur type
-  ~61 % de victoires en ~59 actions, faillite 78 % (acceptée) ; Bronze seul ~1 %,
-  Argent et Or seuls 0 %. Bronze (40/souvenir) coûte désormais moins cher par
+  ~51 % de victoires en ~64 actions, faillite 87 % (acceptée) ; caisses seules :
+  0 % de victoire, musée moyen 34/29/32 (Bronze/Argent/Or). Garantie anti-doublons
+  à 2 testée : trop dur (joueur type ~28 %). Bronze (40/souvenir) coûte désormais moins cher par
   souvenir qu'Argent (50). (voir `apps/server/src/domain/config.ts`).
 - Parties en mémoire, recopiées dans Postgres si `DATABASE_URL` est défini
   (`DepotPartiesPostgres`, table `musee_parties`, une seule instance serveur) ;
