@@ -301,23 +301,47 @@ describe('404 animé', () => {
 });
 
 describe('404 animé : bout en bout', () => {
-  it('~2 s, statut 404, en-tête, image finale ; anim=0 : une image ; 400 avec suggestion', async () => {
-    const app = await construireApp(creerConteneur({ env: {} }), { dossierClient: '/inexistant', dossierImages: '/inexistant' });
-    const h = { 'user-agent': 'curl/8', host: 'localhost:3000' };
+  const h = { 'user-agent': 'curl/8', host: 'localhost:3000' };
+  const neuf = () => construireApp(creerConteneur({ env: {} }), { dossierClient: '/inexistant', dossierImages: '/inexistant' });
+
+  it('404 animé (~2 s), chemin hostile jamais brut ; anim=0 : une image', async () => {
+    const app = await neuf();
+    const chemin = '/zzzz\x1b[2J' + 'a'.repeat(300);
     const t = Date.now();
-    const r = await app.inject({ url: '/zzzz?ansi=0', headers: h });
-    expect(Date.now() - t).toBeLessThanOrEqual(2300);
+    const r = await app.inject({ url: `${chemin}?ansi=0`, headers: h });
+    const dt = Date.now() - t;
+    expect(dt).toBeGreaterThanOrEqual(1500);
+    expect(dt).toBeLessThanOrEqual(2500);
     expect(r.statusCode).toBe(404);
     expect(r.headers['referrer-policy']).toBeDefined();
     expect(r.body).toContain('\x1b[');
-    expect(r.body.endsWith(texte.nonTrouve('/zzzz', null, 'http://localhost:3000', BRUT))).toBe(true);
+    expect(r.body).not.toContain('\x1b[2J');
+    expect(r.body).not.toContain('a'.repeat(100));
+    // inject peut ré-encoder le chemin : on vérifie la forme de l'image finale, pas son texte exact
+    const fin = r.body.slice(r.body.lastIndexOf('\x1b[J') + 3);
+    expect(fin).toContain('Adresse inconnue');
+    expect(fin).toContain('Retour à l\'accueil');
+    expect(fin.split('\n').length).toBeGreaterThanOrEqual(texte.nonTrouve('/zzzz', null, 'http://localhost:3000', BRUT).split('\n').length);
     const un = await app.inject({ url: '/zzzz?ansi=0&anim=0', headers: h });
     expect(un.statusCode).toBe(404);
     expect(un.body).toBe(texte.nonTrouve('/zzzz', null, 'http://localhost:3000', BRUT));
-    const q = await app.inject({ url: '/p/f7882b/caisse/bronz?ansi=0&anim=0', headers: h });
-    expect(q.statusCode).toBe(400);
-    expect(q.body).toContain('Tu voulais dire');
-    expect(q.body).not.toContain('\x1b');
+    await app.close();
+  });
+
+  it('400 avec suggestion animé (~2 s) : hijack depuis le gestionnaire d\'erreur', async () => {
+    const app = await neuf();
+    const t = Date.now();
+    const r = await app.inject({ url: '/p/f7882b/caisse/bronz?ansi=0', headers: h });
+    const dt = Date.now() - t;
+    expect(dt).toBeGreaterThanOrEqual(1500);
+    expect(dt).toBeLessThanOrEqual(2500);
+    expect(r.statusCode).toBe(400);
+    expect(r.headers['referrer-policy']).toBe('no-referrer');
+    expect(r.headers['x-accel-buffering']).toBe('no');
+    expect(r.body).toMatch(/\x1b\[\d+A/);
+    expect(r.body).toContain('\x1b[J');
+    const suggestion = '/p/f7882b/caisse/bronze?ansi=0'; // la requête sûre est reprise
+    expect(r.body.endsWith(texte.nonTrouve('/p/f7882b/caisse/bronz', suggestion, 'http://localhost:3000', BRUT))).toBe(true);
     await app.close();
   });
 });

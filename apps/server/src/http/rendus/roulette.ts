@@ -30,3 +30,7 @@ export function roue(st: Style, bille: number, opt: { centre?: string[]; sortie?
   centre.forEach((t, k) => pose(Math.floor((HAUTEUR - centre.length) / 2) + k, Math.floor((LARGEUR - t.length) / 2), t));
   return grille.map((r) => r.join(''));
 }
+
+/** La roue centrée dans le cadre de 76 colonnes (animations et rendu final du 404). */
+export const roueCentree = (st: Style, bille: number, opt: Parameters<typeof roue>[2] = {}): string[] =>
+  roue(st, bille, opt).map((l) => ' '.repeat(18) + l);

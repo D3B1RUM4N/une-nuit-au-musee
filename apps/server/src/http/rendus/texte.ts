@@ -1,7 +1,7 @@
 // Rendu texte pour curl : 80 colonnes max, text/plain. Mêmes données que le JSON.
 import type { EtatPartie, Rarete, InfoCaisse, Replique, ResultatCaisse, ResultatFin, ResultatJeu, Souvenir, Verite } from '@musee/shared';
 import type { TirCasse } from '../../domain/casse.ts';
-import { roue } from './roulette.ts';
+import { roueCentree } from './roulette.ts';
 import { COULEUR_RARETE, degrade, largeur, peindre, peindre256, rarete, type Style } from './style.ts';
 
 const L = 78;
@@ -213,6 +213,6 @@ export function nonTrouve(chemin: string, suggestion: string | null, base: strin
     ? [`Tu voulais dire : curl -sL "${base}${suggestion}" ?`]
     : [`Retour à l'accueil : curl -sL "${base}/"`];
   // Roue figée, bille sortie de l'ovale : la dernière image reste la plus haute de l'animation.
-  const figee = roue(st, 0, { sortie: true }).map((l) => ' '.repeat(18) + l);
+  const figee = roueCentree(st, 0, { sortie: true });
   return cadre('OUPS', [...figee, '', peindre(st, 'rouge', `Adresse inconnue : ${nettoyer(chemin)}`), '', ...aide], st, { couleur: 196 });
 }
