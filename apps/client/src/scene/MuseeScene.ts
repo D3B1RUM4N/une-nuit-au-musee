@@ -949,7 +949,7 @@ export class MuseeScene {
   // ---------- Caméra ----------
 
   private definirVues(): void {
-    this.vues.set('hall', { pos: new THREE.Vector3(0, 6.6, 13), cible: new THREE.Vector3(0, 3.4, -3.5) });
+    this.vues.set('hall', { pos: new THREE.Vector3(0, 8.5, 14), cible: new THREE.Vector3(0, 2.6, -3) });
     this.vues.set('caisses', { pos: new THREE.Vector3(-1.2, 4.2, 6.2), cible: new THREE.Vector3(1.3, 1.6, 0) });
     this.vues.set('musee', { pos: new THREE.Vector3(0, 6.2, 3.8), cible: new THREE.Vector3(1.6, 5.9, -14) });
     for (const jeu of ['roulette', 'roue', 'machine', 'grattage'] as const) {
@@ -1028,7 +1028,7 @@ export class MuseeScene {
     // Vue du musée : les jeux s'effacent, seul le mur des souvenirs reste.
     for (const g of this.groupesJeux) g.visible = !musee;
     this.croupier.visible = !musee;
-    const fov = (this.aspect < 1 ? 70 : 55) + (this.lieu === 'musee' ? 8 : 0);
+    const fov = (this.aspect < 1 ? 70 : 55) + (this.lieu === 'musee' ? 8 : this.lieu === 'hall' ? 12 : 0);
     if (Math.abs(this.camera.fov - fov) > 0.05) {
       this.camera.fov += (fov - this.camera.fov) * 0.08;
       this.camera.updateProjectionMatrix();
