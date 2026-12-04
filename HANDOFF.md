@@ -121,6 +121,9 @@ monorepo pnpm (apps/server, apps/client, packages/shared).
   sur l'accueil) et `prefers-reduced-motion`. À garder pour tout nouvel effet.
 - Croupier qui retient le joueur (`ui/retenue.ts` : quand on quitte une table
   juste après une défaite) : **à faire valider par l'équipe** (jumpscare : ruée depuis le noir, flash, son).
+- Souvenirs réécrits : 7 faits réels de 2026 (`reel: true`, à revérifier : mes
+  connaissances s'arrêtent vers mi-2026, ex. Artemis II en avril 2026) et 33 fictions
+  2027-2046 accrochées à un fait vrai (champ `anecdote`, « Le vrai du faux »). 4 mèmes.
 - Commits sans aucune mention de Claude.
 
 ## Services externes (registre RGPD)

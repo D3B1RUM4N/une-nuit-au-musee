@@ -2,15 +2,15 @@
 | Ce que le casino ne te disait pas.                                           |
 |                                                                              |
 | CAISSES          prix   commun   rare  épique  légend.  valeur moy.          |
-| Caisse Bronze     35    78 %   18 %    4 %    0 %     102                    |
-| Caisse Argent    100    45 %   40 %   13 %    2 %     497                    |
-| Caisse Or        240    15 %   40 %   35 %   10 %    1742                    |
+| Caisse Bronze     35    78 %   18 %    4 %    0 %      98                    |
+| Caisse Argent    100    45 %   40 %   13 %    2 %     482                    |
+| Caisse Or        240    15 %   40 %   35 %   10 %    1720                    |
 |                                                                              |
 | Coût moyen pour compléter le musée en n'achetant qu'un type de caisse :      |
 |   Caisse Bronze     1865 neurones                                            |
 |   Caisse Argent     1724 neurones                                            |
 |   Caisse Or         2103 neurones                                            |
-|   (capital de départ : 2200 ; valeur du musée complet : 9470)                |
+|   (capital de départ : 2200 ; valeur du musée complet : 9320)                |
 |                                                                              |
 | RETOUR AU JOUEUR : pour 100 neurones misés, en moyenne tu récupères          |
 |   roulette   97.3 neurones                                                   |

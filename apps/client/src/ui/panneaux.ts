@@ -60,8 +60,9 @@ export function panneauSouvenir(id: string): void {
     return;
   }
   ouvrirPanneau(`<h2>${echapper(s.titre)}</h2><p class="r-${s.rarete}">${RARETE_NOM[s.rarete]} — ${s.valeur} neurones — ${s.annee}</p>
-    ${s.image ? `<img src="/${echapper(s.image)}" alt="" style="display:block;margin:auto;max-width:100%;max-height:42vh">` : ''}
-    <p>${echapper(s.description)}</p>${boutonFermer}`, true);
+    ${s.image ? `<img src="/${echapper(s.image)}" alt="" style="display:block;margin:auto;max-width:100%;max-height:30vh">` : ''}
+    <p><span class="badge-${s.reel ? 'reel' : 'fiction'}">${s.reel ? 'Fait réel' : 'Fiction'}</span> ${echapper(s.description)}</p>
+    ${s.anecdote ? `<aside class="anecdote"><b>${s.reel ? 'Le saviez-vous ?' : 'Le vrai du faux'}</b>${echapper(s.anecdote)}</aside>` : ''}${boutonFermer}`, true);
   const image = document.querySelector<HTMLImageElement>('#panneau img');
   image?.addEventListener('error', () => image.remove());
 }

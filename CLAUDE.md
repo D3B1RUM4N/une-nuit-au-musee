@@ -119,10 +119,12 @@ l'existant (nouvelle classe + enregistrement dans le registre ou le conteneur).
 
 ## Format des souvenirs (`apps/server/data/souvenirs.json`, schéma `Souvenir` de `@musee/shared`)
 
-Liste d'objets : `id`, `titre` (≤ 60 car.), `annee` (2026-2046), `categorie`
+Liste d'objets : `id`, `titre` (≤ 60 car.), `annee` (2026-2046 ; 2026 = faits réels,
+au-delà = fiction), `reel` (booléen), `anecdote` (≤ 280 car. : le fait vrai qui
+inspire la fiction, ou un « saviez-vous » pour un fait réel), `categorie`
 (exploit, decouverte, invention, culture, meme, ecologie, societe), `rarete` (commun, rare, epique,
 legendaire), `valeur` (commun 50-99, rare 100-249, epique 250-499, legendaire 500-1000), `description` (≤ 280 car.),
-`replique_croupier`, `image` (chemin local), `ascii` (≤ 10 lignes × 40 col.).
+`replique_croupier`, `image` (chemin local, dessin dans `scripts/illustrations.ts`, `pnpm illustrer`), `ascii` (≤ 10 lignes × 40 col.).
 40 souvenirs au total, au moins un par rareté
 (actuellement 16 / 12 / 8 / 4). Vérifier avec `pnpm valider-souvenirs`.
 

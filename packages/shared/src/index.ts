@@ -26,6 +26,10 @@ export const Souvenir = z.object({
   rarete: Rarete,
   valeur: z.number().int().positive(),
   description: z.string().min(1).max(280),
+  /** Vrai fait de 2026 (sinon, fiction du futur). */
+  reel: z.boolean().optional(),
+  /** Le fait réel qui inspire le souvenir (ou une anecdote vraie sur lui). */
+  anecdote: z.string().max(280).optional(),
   replique_croupier: z.string().min(1),
   image: z.string().refine((s) => !/^https?:/.test(s), 'Image locale uniquement (RGPD)'),
   ascii: z.string().refine((s) => {
