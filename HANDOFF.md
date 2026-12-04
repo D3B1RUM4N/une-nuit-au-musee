@@ -20,6 +20,10 @@
   rayons pour épique/légendaire, paillettes pour légendaire) ; au clic, le
   tableau bondit (`mettreEnAvant`) et la fiche entre en se retournant avec aura.
 - Non vérifié sur un vrai téléphone (grattage au doigt).
+- Révélation des cartes façon jeu vidéo (`ui/revelation.ts`) : montée de couleur
+  par palier de rareté, charge, explosion (onde, éclats, bandeau, reflet holo).
+  Même langage sur la fiche du musée et le tableau 3D cliqué. Idée non faite :
+  expliquer la « montée de couleur » dans les trucages de l'écran de vérité.
 
 ## Relais précédent : branche `amelioration-croupier` (PR vers `dev`)
 
