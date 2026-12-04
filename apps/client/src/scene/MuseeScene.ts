@@ -977,7 +977,16 @@ export class MuseeScene {
         const u = (maintenant - this.enAvant.t0) / (etat.calme ? 1 : 700);
         if (u >= 1) this.enAvant = null;
         else echelle = 1 + 0.28 * Math.sin(u * Math.PI) * (1 - u * 0.5);
-        tab.lueur.material.opacity = Math.min(1, tab.lueur.material.opacity + 0.6 * Math.sin(Math.min(1, u) * Math.PI));
+        const eclat = Math.sin(Math.min(1, u) * Math.PI);
+        tab.lueur.material.opacity = Math.min(1, tab.lueur.material.opacity + 0.6 * eclat);
+        // Rares et mieux : la couronne de rayons s'embrase pendant le bond.
+        if (tab.s.rarete !== 'commun') {
+          tab.aura.visible = u < 1 || a.rayons > 0;
+          tab.aura.material.opacity = Math.max(a.rayons, eclat);
+          const taille = (tab.s.rarete === 'legendaire' ? 4.6 : 3.8) * (1 + 0.6 * eclat);
+          tab.aura.scale.set(taille, taille, 1);
+          tab.aura.material.rotation += 0.04;
+        }
       }
       tab.groupe.scale.setScalar(echelle);
     }
