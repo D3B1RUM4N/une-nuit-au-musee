@@ -28,10 +28,14 @@ describe('cadre', () => {
     expect(cadre('T', ['x'], COULEUR, { couleur: 196 })).toContain('38;5;196');
   });
   it('ligne coupée : SGR équilibrés', () => {
-    for (const x of lignes(cadre('T', corps, COULEUR)).slice(1, -1)) {
-      const codes = [...x.matchAll(/\x1b\[([0-9;]*)m/g)].map((m) => m[1]);
-      expect(codes.at(-1)).toBe('0');
-    }
+    // contenu seul, entre les bordures peintes (qui finissent toujours par \x1b[0m)
+    const contenus = lignes(cadre('T', corps, COULEUR)).slice(1, -1)
+      .map((x) => x.match(/^\x1b\[[0-9;]*m│\x1b\[0m (.*) \x1b\[[0-9;]*m│\x1b\[0m$/)![1]!);
+    expect(contenus.length).toBeGreaterThan(2);
+    const peints = contenus.slice(1);
+    for (const c of peints) expect(c.trimEnd().endsWith('\x1b[0m')).toBe(true);
+    for (const c of peints.slice(1)) expect(c.startsWith('\x1b[3m')).toBe(true);
+    expect(contenus[0]!.trimEnd()).toBe('court');
   });
   it('titre trop long : largeur conservée', () => {
     for (const st of [COULEUR, BRUT]) {
@@ -41,7 +45,7 @@ describe('cadre', () => {
   it('BRUT : ASCII', () => {
     const l = lignes(cadre('TITRE', ['court'], BRUT));
     expect(l[0]!.startsWith('+=')).toBe(true);
-    expect(l[1]).toBe('| court' + ' '.repeat(71) + ' |');
+    expect(l[1]).toBe('| court' + ' '.repeat(78 - 2 - 'court'.length) + ' |');
     expect(l[2]!.startsWith('+---')).toBe(true);
     expect(l.join('')).not.toContain('\x1b');
   });

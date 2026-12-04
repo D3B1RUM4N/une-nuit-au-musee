@@ -21,6 +21,7 @@ describe('style', () => {
   });
   it('largeur ignore les SGR 256 et degrade', () => {
     expect(largeur(peindre256(COULEUR, 220, 'abc'))).toBe(3);
+    expect(peindre256(BRUT, 220, 'abc')).toBe('abc');
     expect(largeur(degrade(COULEUR, 'abcd', [1, 2]))).toBe(4);
     expect(degrade(BRUT, 'abcd', [1, 2])).toBe('abcd');
   });

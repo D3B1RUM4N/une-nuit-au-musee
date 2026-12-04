@@ -66,7 +66,9 @@ describe('rendu réel : couleurs équilibrées sur les lignes coupées', () => {
     const nu = (x: string) => x.replace(/\x1b\[[0-9;]*m/g, '');
     for (const l of s.split('\n').filter((x) => nu(x).startsWith('│'))) {
       expect(largeur(l)).toBe(80);
-      const codes = [...l.matchAll(/\x1b\[([0-9;]*)m/g)].map((m) => m[1]);
+      // contenu seul : la bordure peinte finit toujours par \x1b[0m
+      const contenu = l.match(/^\x1b\[[0-9;]*m[│║]\x1b\[0m (.*) \x1b\[[0-9;]*m[│║]\x1b\[0m$/)![1]!;
+      const codes = [...contenu.matchAll(/\x1b\[([0-9;]*)m/g)].map((m) => m[1]);
       if (codes.length) expect(codes.at(-1)).toBe('0');
       expect(nu(l).endsWith(' │')).toBe(true);
     }

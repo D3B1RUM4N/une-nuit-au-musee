@@ -35,7 +35,7 @@ export function cadre(titre: string, corps: string[], st: Style, opt: OptionsCad
     : st.ansi ? ['╭', '╮', '╰', '╯', '─', '─', '│'] : ['+', '+', '+', '+', '=', '-', '|'];
   const n = opt.flash ? 231 : opt.couleur ?? (opt.rarete ? COULEUR_RARETE[opt.rarete] : 244);
   const bord = (x: string) => peindre256(st, n, x);
-  const out = [bord(`${hg}${h.repeat(g)}`) + (st.ansi ? degrade(st, t, DEGRADE_TITRE) : t) + bord(`${h.repeat(L - d)}${hd}`)];
+  const out = [bord(`${hg}${h.repeat(g)}`) + degrade(st, t, DEGRADE_TITRE) + bord(`${h.repeat(L - d)}${hd}`)];
   // Une couleur ouverte sur une ligne coupée est refermée, puis rouverte à la ligne suivante.
   let ouvert = '';
   for (let l of corps.flatMap((c) => couper(c, L - 2))) {

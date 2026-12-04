@@ -24,7 +24,7 @@ export function peindre(st: Style, couleur: Couleur, texte: string): string {
 export const peindre256 = (st: Style, n: number, texte: string): string =>
   st.ansi ? `\x1b[38;5;${n}m${texte}\x1b[0m` : texte;
 
-/** Une couleur 256 par caractère, en cyclant sur `codes`. */
+/** Une couleur 256 par caractère, en répartissant `codes` proportionnellement. */
 export const degrade = (st: Style, texte: string, codes: number[]): string =>
   st.ansi
     ? [...texte].map((c, i) => peindre256(st, codes[Math.floor((i * codes.length) / texte.length)] ?? 0, c)).join('')
