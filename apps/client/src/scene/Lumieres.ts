@@ -117,9 +117,9 @@ export class Lumieres {
 
   /** Faisceau de projecteur qui balaie la salle depuis le plafond. */
   faisceau(x: number, z: number, couleur: number): void {
-    const geo = new THREE.ConeGeometry(1.5, 13, 32, 1, true);
+    const geo = new THREE.ConeGeometry(2.8, 13, 32, 1, true);
     geo.translate(0, -6.5, 0); // pivot au sommet
-    const cone = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: couleur, transparent: true, opacity: 0.07, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+    const cone = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: couleur, transparent: true, opacity: 0.04, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
     cone.position.set(x, 13, z);
     cone.rotation.y = Math.atan2(x, z);
     cone.raycast = () => {};
@@ -167,7 +167,7 @@ export class Lumieres {
     this.faisceaux.forEach((f, i) => {
       f.visible = !calme && this.faisceauxVisibles;
       f.rotation.z = Math.sin(temps * (fete ? 1.4 : 0.45) + i * 1.7) * 0.42;
-      f.material.opacity = fete ? 0.15 : 0.07;
+      f.material.opacity = fete ? 0.1 : 0.04;
     });
     this.paillettes.forEach((p, i) => {
       p.visible = !calme;

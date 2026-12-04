@@ -1,18 +1,9 @@
-// Après 3 pertes d'affilée, le croupier surgit face au joueur, les mains sur ses
-// épaules, pour l'empêcher d'arrêter : il guette au loin dans le noir, puis fonce
-// jusqu'à remplir l'écran (façon jumpscare). Personnage de dessin animé, sans image
-// gore ; en mode « Réduire les effets », il apparaît sans mouvement ni son.
+// Le joueur quitte la table (ou la partie) juste après une défaite : le croupier
+// surgit, les mains sur ses épaules, et lui demande s'il est sûr. Il guette au loin
+// dans le noir puis fonce jusqu'à remplir l'écran (façon jumpscare). Personnage de
+// dessin animé, sans image gore ; en mode « Réduire les effets », ni mouvement ni son.
 import { $, etat } from '../etat.ts';
 import { bip, effet, surgissement } from '../sons.ts';
-
-export const PERTES_AVANT_RETENUE = 3;
-
-/** `?croupier` dans l'adresse le fait venir dès la première perte (démonstration au jury). */
-const force = new URLSearchParams(location.search).has('croupier');
-
-export function doitRetenir(pertesDAffilee: number): boolean {
-  return pertesDAffilee >= (force ? 1 : PERTES_AVANT_RETENUE);
-}
 
 const VISAGE = `<svg viewBox="0 0 200 230" class="visage" aria-hidden="true">
   <rect x="30" y="170" width="140" height="70" rx="30" fill="#111114"/>
@@ -48,8 +39,8 @@ export function retenir(actions: { rester: () => void; partir: () => void }): vo
   const ecran = $('#retenue');
   ecran.innerHTML = `<div class="main gauche">${MAIN}</div><div class="main droite">${MAIN}</div>
     <div class="croupier-proche">${VISAGE}</div>
-    <div class="replique"><p>« Hé, hé, hé… Trois de suite ?! Tu vas pas t'arrêter <em>maintenant</em>, la chance va tourner ! »</p>
-      <div class="actions"><button class="principal" data-choix="rester">Bon… une dernière</button><button data-choix="partir">Si, je m'en vais</button></div></div>`;
+    <div class="replique"><p>« Hé, hé, hé… Tu es <em>sûr</em> de vouloir partir sur une défaite ? »</p>
+      <div class="actions"><button class="principal" data-choix="rester">Bon… une dernière</button><button data-choix="partir">Oui, je pars</button></div></div>`;
   ecran.hidden = false;
   ecran.classList.toggle('calme', etat.calme);
   // Grondement sourd pendant qu'il guette, puis le coup de théâtre quand il fonce.
