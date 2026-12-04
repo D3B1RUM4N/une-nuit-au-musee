@@ -4,6 +4,7 @@ import type { Fin, NomJeu, ResultatCaisse, ResultatJeu, Souvenir } from '@musee/
 import { $, RARETE_COULEUR, RARETE_NOM, attendre, echapper, etat } from '../etat.ts';
 import type { MuseeScene } from '../scene/MuseeScene.ts';
 import { bip, effet, jingle } from '../sons.ts';
+import { gratterTicket } from './grattage.ts';
 
 const SYMB: Record<string, string> = { NEURONE: '🧠', CERISE: '🍒', ETOILE: '⭐', CLOCHE: '🔔', '7': '7️⃣' };
 const ROUGES = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]);
@@ -58,19 +59,17 @@ const roue: Animation = async (scene, r, zone) => {
   zone.innerHTML = d.segments[d.index] ? `🎡 La roue s'arrête sur <b>x${d.segments[d.index]}</b>` : "🎡 La roue s'arrête sur <b>✕</b>";
 };
 
-// Le ticket se gratte case par case.
+// Le joueur gratte lui-même le ticket ; le ticket 3D se découvre en même temps.
 const grattage: Animation = async (scene, r, zone) => {
   const d = r.details as { grille: string[] };
-  const cases = d.grille.map(() => '▒▒');
   const ticket = d.grille.map(() => '');
-  for (let i = 0; i < d.grille.length; i++) {
-    cases[i] = d.grille[i]!;
+  scene.majTicket(ticket);
+  zone.textContent = 'Gratte ton ticket !';
+  await gratterTicket(d.grille, (i) => {
     ticket[i] = d.grille[i]!;
     scene.majTicket(ticket);
-    zone.innerHTML = `<div class="grille-grattage">${cases.map((c) => `<span>${echapper(c)}</span>`).join('')}</div>`;
-    bip(900 - i * 40, 0.03, 'triangle');
-    await attendre(i === d.grille.length - 1 && r.presque ? 700 : 160);
-  }
+  });
+  zone.textContent = '';
 };
 
 /** Palier d'un gain : 1 petit, 2 beau, 3 gros, 4 jackpot. */
@@ -83,6 +82,28 @@ export function palierGain(r: ResultatJeu): number {
 
 const TITRES_GAIN = ['', 'Gagné !', 'Beau gain !', 'GROS GAIN !', 'JACKPOT !!!'];
 
+/** Le tirage en gros, repris sur l'écran de résultat (numéro, rouleaux, segment, ticket). */
+function tirageEnGros(r: ResultatJeu): string {
+  const d = r.details as { numero?: number; rouleaux?: string[]; index?: number; segments?: number[]; grille?: string[] };
+  if (r.jeu === 'roulette' && d.numero !== undefined) {
+    const c = d.numero === 0 ? 'vert' : ROUGES.has(d.numero) ? 'rouge' : 'noir';
+    return `<span class="numero ${c}">${d.numero}</span>`;
+  }
+  if (r.jeu === 'machine' && d.rouleaux) return d.rouleaux.map((s) => `<span>${SYMB[s] ?? '❔'}</span>`).join('');
+  if (r.jeu === 'roue' && d.segments && d.index !== undefined) return `🎡 ${d.segments[d.index] ? `x${d.segments[d.index]}` : '✕'}`;
+  if (r.jeu === 'grattage' && d.grille) return `<span class="mini-grille">${d.grille.map((c) => `<span>${echapper(c)}</span>`).join('')}</span>`;
+  return '';
+}
+
+/** Ligne sous le montant : souvenirs perdus ou récupérés pendant le coup. */
+function ligneSouvenirs(r: ResultatJeu): string {
+  if (r.perdus.length) return `<div class="souvenirs-perdus">${r.perdus.length} souvenir${r.perdus.length > 1 ? 's' : ''} perdu${r.perdus.length > 1 ? 's' : ''}</div>`;
+  if (r.recuperes.length) return `<div class="sous">${r.recuperes.length} souvenir${r.recuperes.length > 1 ? 's' : ''} sauvé${r.recuperes.length > 1 ? 's' : ''}</div>`;
+  return '';
+}
+
+let finGain: ReturnType<typeof setTimeout> | undefined;
+
 /** Plus le gain est gros, plus la fête est longue, bruyante et lumineuse. */
 function celebrer(scene: MuseeScene, r: ResultatJeu): void {
   const palier = palierGain(r);
@@ -90,12 +111,14 @@ function celebrer(scene: MuseeScene, r: ResultatJeu): void {
   for (let i = 0; i < palier; i++) setTimeout(() => { jingle(); effet('flash'); }, i * 450);
   scene.gerbe(scene.positionJeu(r.jeu), 0xe3c577, 80 * palier * palier);
   if (palier >= 3) effet('secousse');
-  if (palier < 2 || etat.calme) return;
+  // Le résultat s'affiche en grand à chaque gain, même petit (en mode calme aussi, sans animation).
+  clearTimeout(finGain);
+  $('#perte').hidden = true;
   const ecran = $('#gain');
   ecran.className = `palier-${palier}`;
-  ecran.innerHTML = `<div class="titre-gain">${TITRES_GAIN[palier]}</div><div class="montant">+<span>0</span></div><div class="sous">neurones · x${r.multiplicateur}</div>`;
+  ecran.innerHTML = `<div class="tirage-gros">${tirageEnGros(r)}</div><div class="titre-gain">${TITRES_GAIN[palier]}</div><div class="montant">+<span>0</span></div><div class="sous">neurones · x${r.multiplicateur}</div>${ligneSouvenirs(r)}`;
   // Pièces qui tombent : leur nombre grimpe avec le palier.
-  for (let i = 0; i < [0, 0, 25, 60, 140][palier]!; i++) {
+  if (!etat.calme) for (let i = 0; i < [0, 8, 25, 60, 140][palier]!; i++) {
     const piece = document.createElement('i');
     piece.className = 'piece';
     piece.style.left = `${Math.random() * 100}%`;
@@ -106,16 +129,16 @@ function celebrer(scene: MuseeScene, r: ResultatJeu): void {
   ecran.hidden = false;
   // Compteur qui monte, avec un tic de plus en plus aigu.
   const montant = ecran.querySelector('.montant span')!;
-  const duree = 700 * palier;
+  const duree = etat.calme ? 0 : 500 + 450 * palier;
   const t0 = performance.now();
   let dernier = 0;
   const compter = () => {
-    const t = Math.min(1, (performance.now() - t0) / duree);
+    const t = duree ? Math.min(1, (performance.now() - t0) / duree) : 1;
     const v = Math.round(r.gain * (1 - (1 - t) ** 3));
     montant.textContent = v.toLocaleString('fr-FR');
     if (v - dernier > r.gain / 25) { dernier = v; bip(500 + 700 * t, 0.025, 'triangle'); }
     if (t < 1) requestAnimationFrame(compter);
-    else setTimeout(() => { ecran.hidden = true; ecran.innerHTML = ''; }, 900 + 500 * palier);
+    else finGain = setTimeout(() => { ecran.hidden = true; ecran.innerHTML = ''; }, 900 + 400 * palier);
   };
   compter();
 }
@@ -132,27 +155,34 @@ const ANIMATIONS: Record<NomJeu, Animation> = { roulette, machine, roue, grattag
 
 export async function animerJeu(scene: MuseeScene, r: ResultatJeu, zone: HTMLElement): Promise<void> {
   await ANIMATIONS[r.jeu](scene, r, zone);
+  // Le résultat s'affiche en grand au centre de l'écran (celebrer / perdre) ; le panneau
+  // n'en garde qu'une phrase pour les lecteurs d'écran, pour ne pas l'afficher deux fois.
   const texte = r.gagne ? `Gagné : +${r.gain} neurones` : r.presque ? 'Perdu… à un cheveu !' : r.gain > 0 ? `Retour : ${r.gain} neurones` : `Perdu : −${r.total} neurones`;
-  const detail = r.perdus.length ? `<small>${r.perdus.length} souvenir(s) perdu(s)</small>` : '';
-  zone.innerHTML = `<div class="verdict ${r.gagne ? 'gagne' : 'perdu'}"><div class="tirage">${zone.innerHTML}</div><div>${texte}${detail}</div></div>`;
+  const detail = r.perdus.length ? `, ${r.perdus.length} souvenir(s) perdu(s)` : '';
+  zone.innerHTML = `<span class="lecteur">${texte}${detail}</span>`;
   if (r.gagne) celebrer(scene, r);
   else perdre(scene, r);
 }
 
 /** Défaite : son qui descend, lumières qui baissent, montant perdu qui s'effondre. */
+let finPerte: ReturnType<typeof setTimeout> | undefined;
 function perdre(scene: MuseeScene, r: ResultatJeu): void {
   effet('secousse');
   [392, 330, 262, 196].forEach((f, i) => setTimeout(() => bip(f, 0.16, 'sawtooth', 0.03), i * 170));
-  if (etat.calme) return;
   // Les lumières de la salle baissent un instant.
-  for (let i = 0; i <= 10; i++) setTimeout(() => scene.lumiere(1 - 0.55 * Math.sin((i / 10) * Math.PI)), i * 90);
+  if (!etat.calme) for (let i = 0; i <= 10; i++) setTimeout(() => scene.lumiere(1 - 0.55 * Math.sin((i / 10) * Math.PI)), i * 90);
+  clearTimeout(finPerte);
+  $('#gain').hidden = true;
   const ecran = $('#perte');
-  ecran.innerHTML = `<b>${r.presque ? 'Si près…' : `−${r.total}`}</b><button class="principal rejouer">↻ Rejouer</button>`;
+  // Un remboursement partiel reste une perte, mais on le présente comme un « retour ».
+  const titre = r.presque ? 'Si près…' : r.gain > 0 ? 'Retour' : 'Perdu';
+  const montant = r.gain > 0 ? `${r.net}` : `−${r.total}`;
+  ecran.innerHTML = `<div class="tirage-gros">${tirageEnGros(r)}</div><div class="titre-perte">${titre}</div><b>${montant.replace('-', '−')}</b>${ligneSouvenirs(r)}<button class="principal rejouer">↻ Rejouer</button>`;
   ecran.hidden = false;
-  const fin = setTimeout(() => { ecran.hidden = true; }, 2600);
+  finPerte = setTimeout(() => { ecran.hidden = true; }, 2600);
   // Rejouer tout de suite, sans chercher le bouton : la mise reste la même.
   ecran.querySelector('.rejouer')!.addEventListener('click', () => {
-    clearTimeout(fin);
+    clearTimeout(finPerte);
     ecran.hidden = true;
     document.querySelector<HTMLButtonElement>('#btn-miser')?.click();
   });

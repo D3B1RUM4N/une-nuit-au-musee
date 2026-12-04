@@ -29,6 +29,15 @@ describe('HTTP', () => {
     expect(f.json().bilan.resume.fin).toBe('abandon');
   });
 
+  it('/caisses/:type est un alias de /caisse/:type', async () => {
+    const { id } = (await app.inject({ url: '/nouvelle?format=json' })).json();
+    const t = await app.inject({ url: `/p/${id}/caisses/bronze?anim=0&ansi=0`, headers: curl });
+    expect(t.statusCode).toBe(200);
+    expect(t.body).toContain('CAISSE BRONZE');
+    const j = await app.inject({ url: `/p/${id}/caisses/bronze?format=json` });
+    expect(j.json().tirages).toBeDefined();
+  });
+
   it('le catalogue des caisses donne les vraies chances de chaque rareté', async () => {
     const { id } = (await app.inject({ url: '/nouvelle?format=json' })).json();
     const caisses = (await app.inject({ url: `/p/${id}/caisses?format=json` })).json() as { type: string; probas: Record<string, number> }[];
@@ -44,7 +53,7 @@ describe('HTTP', () => {
     const id = 'souvenir-2038-bug-an-2038';
     const j = (await app.inject({ url: `/souvenirs/${id}?format=json` })).json();
     expect(j.recit).toMatch(/2 147 483 647/);
-    const t = (await app.inject({ url: `/souvenirs/${id}`, headers: curl })).body;
+    const t = (await app.inject({ url: `/souvenirs/${id}?ansi=0`, headers: curl })).body;
     expect(t).toContain("CE QUI S'EST PASSÉ");
     expect(t.split('\n').every((l) => [...l].length <= 80)).toBe(true);
     expect((await app.inject({ url: '/souvenirs/inconnu?format=json' })).statusCode).toBe(404);
@@ -55,7 +64,7 @@ describe('HTTP', () => {
     const { id } = (await app.inject({ url: '/nouvelle?format=json' })).json();
     const r = await app.inject({ url: `/p/${id}/jouer/roulette?mise=50&couleur=bleu`, headers: curl });
     expect(r.statusCode).toBe(400);
-    expect(r.body).toMatch(/OUPS/);
+    expect(r.body.replace(/\x1b\[[0-9;]*m/g, '')).toMatch(/OUPS/);
   });
 
   it('404 curl : texte simple, sans animation, avec les en-têtes', async () => {
@@ -76,7 +85,7 @@ describe('HTTP', () => {
 
   it('casse-briques en un coup au terminal', async () => {
     const r = await app.inject({ url: '/casse-briques?angle=70&force=8', headers: curl });
-    expect(r.body).toMatch(/CASSE-MÉMOIRE/);
+    expect(r.body.replace(/\x1b\[[0-9;]*m/g, '')).toMatch(/CASSE-MÉMOIRE/);
     expect(r.body.split('\n').every((l) => largeur(l) <= 80)).toBe(true);
   });
 

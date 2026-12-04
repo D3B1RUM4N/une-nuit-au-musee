@@ -7,7 +7,21 @@
 > appellent `pnpm` directement, donc il faut un `pnpm` dans le PATH
 > (`corepack enable` ou petit script qui lance `corepack pnpm`).
 
-## Dernier relais : branche `amelioration-croupier` (PR vers `dev`)
+## Effets de jeu et du musée (branche `dev`, 4 déc. 2026)
+
+- Bandeau du bas : jeux dans l'ordre du hall (gauche → droite), icônes SVG intégrées.
+- Résultat d'un coup : plus dans le panneau de droite (seulement une phrase pour
+  les lecteurs d'écran, classe `.lecteur`), mais en grand au centre (`#gain` /
+  `#perte`) avec le tirage, pour tous les gains et pertes, mode calme compris.
+- Ticket à gratter pris en main (`ui/grattage.ts`) : couche argentée en canvas,
+  case dévoilée à 45 % grattée, case « tension » qui brille quand une ligne peut
+  se compléter, bouton « Tout gratter » (clavier). Le ticket 3D suit.
+- Musée : aura selon la rareté sur le mur 3D (`animerTableaux` : pulsation,
+  rayons pour épique/légendaire, paillettes pour légendaire) ; au clic, le
+  tableau bondit (`mettreEnAvant`) et la fiche entre en se retournant avec aura.
+- Non vérifié sur un vrai téléphone (grattage au doigt).
+
+## Relais précédent : branche `amelioration-croupier` (PR vers `dev`)
 
 - Croupier 3D en smoking (`apps/client/src/scene/Croupier.ts`) : il rejoint le
   jeu survolé dans le hall ou le jeu ouvert, et ne bouge plus une fois dans un
@@ -35,6 +49,22 @@
 - En-tête `x-accel-buffering: no` pour les proxys : après déploiement, vérifier
   l'animation avec un vrai curl sur le site déployé (ndi26) ; la config du proxy
   est gérée par un humain.
+- Aucun nouveau service externe.
+
+## Rendu curl : bordures Unicode, palette 256, caisse théâtrale (branche `dev`)
+
+- Cadres arrondis Unicode et palette 256 couleurs (`rendus/style.ts`, `cadre`) ;
+  `?ansi=0` redonne l'ancien cadre ASCII sans couleur. Cadre de caisse à la
+  couleur de la rareté, double cadre doré et étincelles `✦ ✧` pour un légendaire.
+- Ouverture de caisse théâtrale (`imagesCaisse`) : bordure qui pulse, flash blanc,
+  couleur de la rareté, puis cadre final (identique avec `?anim=0`).
+- Alias de route `/p/:id/caisses/:type` (boucle dans `routes/jeu.ts`).
+- Test : `pnpm test`, `pnpm build && pnpm start`, `partie-curl.sh`, puis
+  `curl -sL "http://localhost:3000/p/<id>/caisse/or"` dans un vrai terminal.
+- Limites : 256 couleurs et UTF-8 exigés (vieux terminaux, `LANG=C` ignorés par
+  choix). Personne ici n'a vu le rendu dans un vrai terminal : vérifier
+  l'ouverture de caisse, et après déploiement avec un vrai curl sur le site
+  (proxy : l'en-tête `x-accel-buffering: no` existe déjà).
 - Aucun nouveau service externe.
 
 ## Où on en est : migration TypeScript + Fastify TERMINÉE côté code (branche `dev`)
@@ -134,6 +164,8 @@ monorepo pnpm (apps/server, apps/client, packages/shared).
   2027-2046 accrochées à un fait vrai (champ `anecdote`, « Le vrai du faux »). 4 mèmes.
   Chaque souvenir a un récit « Ce qui s'est passé » (`recit`) : fiche du client
   (feuilletable ‹ › parmi les souvenirs possédés) et `GET /souvenirs/:id` (texte/JSON).
+- En-tête : icônes en pixel art (`apps/client/src/icones/`) à la place des libellés
+  « Neurones » et « Musée » ; le texte reste en `alt` pour les lecteurs d'écran.
 - Commits sans aucune mention de Claude.
 
 ## Services externes (registre RGPD)

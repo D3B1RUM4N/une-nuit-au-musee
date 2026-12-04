@@ -36,7 +36,8 @@ export async function routesJeu(app: FastifyInstance, c: Conteneur): Promise<voi
     return repondre(req, reply, liste, () => texte.caisses(liste, styleDe(req)));
   });
 
-  app.route({ method: [...deux], url: '/p/:id/caisse/:type', handler: async (req, reply) => {
+  // `caisses/:type` : alias, la forme plurielle du catalogue est une faute fréquente.
+  for (const url of ['/p/:id/caisse/:type', '/p/:id/caisses/:type']) app.route({ method: [...deux], url, handler: async (req, reply) => {
     const { id, type } = ParamsCaisse.parse(req.params);
     const { ia } = CorpsCaisse.parse(entree(req));
     const r = await c.ouvrirCaisse.executer(id, type, { iaDifferee: ia === 'async' });
@@ -80,7 +81,7 @@ export async function routesJeu(app: FastifyInstance, c: Conteneur): Promise<voi
     const { souvenir } = z.object({ souvenir: IdSouvenir }).parse(req.params);
     const s = souvenirs().find((x) => x.id === souvenir);
     if (!s) throw new ErreurJeu(`Souvenir inconnu : ${souvenir}.`, 'introuvable');
-    return repondre(req, reply, s, () => texte.souvenir(s));
+    return repondre(req, reply, s, () => texte.souvenir(s, styleDe(req)));
   });
 
   app.get('/casse-briques', (req, reply) => {
