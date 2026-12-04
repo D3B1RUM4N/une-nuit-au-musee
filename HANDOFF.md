@@ -24,6 +24,10 @@
   par palier de rareté, charge, explosion (onde, éclats, bandeau, reflet holo).
   Même langage sur la fiche du musée et le tableau 3D cliqué. Idée non faite :
   expliquer la « montée de couleur » dans les trucages de l'écran de vérité.
+- Machine à sous 3D refaite (`construireMachine`, `animerMachine`) : laque et
+  chrome, fronton MEGA JACKPOT, 3 symboles visibles par rouleau avec ligne de
+  paiement, symboles dessinés (`dessinerSymbole`, plus d'emoji), afficheur LED,
+  table des gains, guirlande d'ampoules (attente / tirage / gain via `machineFete`).
 
 ## Relais précédent : branche `amelioration-croupier` (PR vers `dev`)
 

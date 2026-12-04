@@ -29,6 +29,7 @@ const machine: Animation = async (scene, r, zone) => {
   zone.textContent = 'Les rouleaux tournent…';
   const cliquetis = setInterval(() => bip(350 + Math.random() * 120, 0.02), 90);
   await scene.tournerRouleaux(d.rouleaux, r.presque);
+  if (r.gagne) scene.machineFete(palierGain(r));
   clearInterval(cliquetis);
   bip(220, 0.08, 'sawtooth');
   zone.innerHTML = `<span style="font-size:2.2rem;letter-spacing:.6rem">${d.rouleaux.map((s) => SYMB[s] ?? '❔').join('')}</span>`;
