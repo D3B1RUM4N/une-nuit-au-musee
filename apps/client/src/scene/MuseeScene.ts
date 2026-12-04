@@ -54,7 +54,7 @@ const POSTE_CROUPIER: Poste = { pos: new THREE.Vector3(2.5, 0, 1.4), regard: new
 const RAYON_ALLEE = 3.6;
 const VITESSE_CROUPIER = 3;
 /** Place du croupier à chaque jeu : [vers l'arrière, vers la gauche vu du joueur (négatif : à droite), hauteur (0,22 = sur le socle)]. */
-const POSTES_CROUPIER: Record<NomJeu, [number, number, number]> = { roulette: [2.2, 0, 0], roue: [0, -1.6, 0.22], machine: [0.3, 1.1, 0.22], grattage: [0.3, 1.0, 0.22] };
+const POSTES_CROUPIER: Record<NomJeu, [number, number, number]> = { roulette: [2.2, 0, 0], roue: [0, -1.6, 0.22], machine: [0.3, 1.1, 0.22], grattage: [0.7, 1.45, 0.22] };
 /** Écart d'angle autour du centre pour aller de a à b, par le plus court chemin. */
 const angleEntre = (a: THREE.Vector3, b: THREE.Vector3) => ((Math.atan2(b.x, -b.z) - Math.atan2(a.x, -a.z) + 3 * Math.PI) % (Math.PI * 2)) - Math.PI;
 const adoucir = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
@@ -722,14 +722,37 @@ export class MuseeScene {
 
   private construireGrattage(): (cases: readonly string[]) => void {
     const g = this.station('grattage', 0x152238);
-    const pied = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.14, 1.2, 16), metal(0x8d6f34));
-    pied.position.y = 0.8;
+    // Comptoir de buraliste : meuble en bois, plateau doré, présentoir de tickets au fond.
+    const bois = mat(0x3a2216, 0.55);
+    const meuble = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.0, 0.9), bois);
+    meuble.position.y = 0.72;
+    const plateau = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.06, 1.0), metal());
+    plateau.position.y = 1.25;
+    const fond = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.1, 0.08), bois);
+    fond.position.set(0, 1.83, -0.4);
+    g.add(meuble, plateau, fond);
+    // Tickets neufs accrochés au présentoir, en carnets de couleurs.
+    const couleurs = ['#1c2c4a', '#9e1f2d', '#1f5e3a', '#6b3fa0', '#b5651d'];
+    couleurs.forEach((couleur, i) => {
+      const neuf = peinture(128, 192, (c) => {
+        c.fillStyle = '#f4eee0';
+        c.fillRect(0, 0, 128, 192);
+        c.fillStyle = couleur;
+        c.fillRect(8, 8, 112, 40);
+        c.fillStyle = '#a9adb3';
+        for (let k = 0; k < 6; k++) c.fillRect(14 + (k % 2) * 54, 62 + Math.floor(k / 2) * 40, 46, 32);
+      });
+      for (let k = 0; k < 3; k++) {
+        const feuille = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.45), new THREE.MeshStandardMaterial({ map: neuf, roughness: 0.95 }));
+        feuille.position.set(-0.84 + i * 0.42, 1.88 - k * 0.012, -0.35 + k * 0.012);
+        feuille.rotation.z = (k - 1) * 0.06;
+        g.add(feuille);
+      }
+    });
     const pupitre = new THREE.Group();
-    pupitre.position.set(0, 1.75, 0);
-    pupitre.rotation.x = -0.35;
-    const cadre = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.15, 0.08), mat(0x1c2c4a, 0.35));
-    const filet = new THREE.Mesh(new THREE.BoxGeometry(1.58, 1.23, 0.06), metal());
-    filet.position.z = -0.02;
+    pupitre.position.set(0, 1.38, 0.12);
+    pupitre.rotation.x = -Math.PI / 2 + 0.25;
+    pupitre.rotation.z = 0.05;
     const canevas = document.createElement('canvas');
     canevas.width = 512;
     canevas.height = 384;
@@ -767,11 +790,10 @@ export class MuseeScene {
       texture.needsUpdate = true;
     };
     dessiner([]);
-    const ecran = new THREE.Mesh(new THREE.PlaneGeometry(1.38, 1.03), new THREE.MeshBasicMaterial({ map: texture }));
-    ecran.position.z = 0.045;
-    pupitre.add(filet, cadre, ecran);
-    this.decor.ruban([[-0.8, -0.62, 0.06], [-0.8, 0.62, 0.06], [0.8, 0.62, 0.06], [0.8, -0.62, 0.06], [-0.8, -0.62, 0.06]], 0.018, pupitre);
-    g.add(pied, pupitre);
+    // Le ticket en cours : une feuille posée sur le comptoir, un peu relevée vers le joueur.
+    const feuille = new THREE.Mesh(new THREE.PlaneGeometry(0.96, 0.72), new THREE.MeshStandardMaterial({ map: texture, roughness: 0.9, emissive: 0xffffff, emissiveMap: texture, emissiveIntensity: 0.25 }));
+    pupitre.add(feuille);
+    g.add(pupitre);
     this.titre(g, 'Le Ticket à Gratter', 'Trois pareils sur une ligne', 3.0);
     this.stations.set('grattage', g);
     this.rendreCliquable(g, { type: 'jeu', jeu: 'grattage' });
@@ -957,7 +979,7 @@ export class MuseeScene {
       const dehors = station.clone().normalize();
       // Cible décalée à droite : le jeu reste visible à gauche du panneau latéral.
       const droite = new THREE.Vector3().crossVectors(dehors, new THREE.Vector3(0, 1, 0));
-      const reglages: Record<typeof jeu, [number, number, number, number]> = { roulette: [1.1, 3.1, 1.0, 1.0], roue: [2.5, 5.4, 0.4, 1.7], machine: [1.6, 4.4, 0.8, 1.4], grattage: [1.7, 3.8, 0.8, 1.2] };
+      const reglages: Record<typeof jeu, [number, number, number, number]> = { roulette: [1.1, 3.1, 1.0, 1.0], roue: [2.5, 5.4, 0.4, 1.7], machine: [1.6, 4.4, 0.8, 1.4], grattage: [1.4, 3.3, 1.4, 1.0] };
       const [hauteur, distance, dessus, decalage] = reglages[jeu];
       const pos = station.clone().addScaledVector(dehors, -distance * ECHELLE_JEUX).add(new THREE.Vector3(0, (hauteur + dessus) * ECHELLE_JEUX, 0));
       this.vues.set(jeu, { pos, cible: station.clone().add(new THREE.Vector3(0, hauteur * ECHELLE_JEUX, 0)).addScaledVector(droite, decalage * ECHELLE_JEUX) });
