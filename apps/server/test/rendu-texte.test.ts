@@ -56,6 +56,16 @@ describe('rendu texte ANSI', () => {
     expect(lignes.every((l) => largeur(l) <= 80)).toBe(true);
   });
 
+  it('nouvelle partie : lien pour la voir dans le navigateur', async () => {
+    const id = await nouvelle();
+    for (const u of ['/nouvelle', `/p/${id}`]) {
+      const t = await get(`${u}${u.includes('?') ? '&' : '?'}ansi=0&anim=0`);
+      expect(t).toContain('Vois ta partie dans le navigateur :');
+      expect(t).toMatch(/http:\/\/localhost:3000\/\?partie=[\w-]+/);
+      expect(t.split('\n').every((l) => largeur(l) <= 80)).toBe(true);
+    }
+  });
+
   it('une réplique de 300 caractères reste dans 80 colonnes', () => {
     const l = couper(`\x1b[3m${'mot '.repeat(75)}\x1b[0m`);
     expect(l.length).toBeGreaterThan(1);

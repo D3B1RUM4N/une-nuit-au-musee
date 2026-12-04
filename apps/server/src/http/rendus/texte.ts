@@ -73,6 +73,7 @@ function aide(base: string, id: string, st: Style): string[] {
     '  curl -sL "$P/jouer/roue?souvenirs=ID1,ID2"     miser des souvenirs',
     '  curl -sL "$P/detruire/ID"                     casser un souvenir (½ valeur)',
     '  curl -sL "$P/arreter"                          arrêter et partir',
+    '', 'Vois ta partie dans le navigateur :', `  ${base}/?partie=${id}`,
     ...(st.ansi ? ['  Vers un fichier ou un tuyau : ajoute ?ansi=0&anim=0 à l\'URL.'] : []),
   ];
 }
