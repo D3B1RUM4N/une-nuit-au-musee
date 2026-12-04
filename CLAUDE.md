@@ -54,7 +54,9 @@ l'existant (nouvelle classe + enregistrement dans le registre ou le conteneur).
 
 - `?format=json` ou `Accept: application/json` → JSON.
 - User-Agent `curl` ou `Accept: text/plain` → texte 80 colonnes.
-- Texte : `?ansi=0` coupe les couleurs, `?anim=0` coupe l'animation (images
+- Texte : par défaut (`ansi` actif), bordures Unicode arrondies, palette 256
+  couleurs et cadres à la couleur de la rareté (UTF-8 et 256 couleurs exigés).
+  `?ansi=0` redonne le cadre ASCII `+===` sans couleur ; `?anim=0` coupe l'animation (images
   redessinées sur place, budget 2 s par coup, `DUREE_ANIM_MS`). Attention : `couleur`
   est déjà la couleur de la roulette, d'où `ansi` et non `couleur`. Redirigé ou
   en tuyau, curl garde les codes : ajouter `?ansi=0&anim=0`.
@@ -68,7 +70,7 @@ l'existant (nouvelle classe + enregistrement dans le registre ou le conteneur).
 | `/nouvelle` | crée une partie, renvoie son id |
 | `/p/:id` | état : solde, musée, fin éventuelle |
 | `/p/:id/caisses` | catalogue des caisses |
-| `/p/:id/caisse/:type` | ouvre une caisse |
+| `/p/:id/caisse/:type` | ouvre une caisse (alias `/p/:id/caisses/:type`) |
 | `/p/:id/jouer/:jeu?mise=&souvenirs=a,b&...` | mini-jeu (roulette, machine, roue, grattage) |
 | `/p/:id/arreter` | abandon volontaire |
 | `/p/:id/fin` | bilan + écran de vérité |

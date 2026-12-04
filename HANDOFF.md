@@ -51,6 +51,22 @@
   est gérée par un humain.
 - Aucun nouveau service externe.
 
+## Rendu curl : bordures Unicode, palette 256, caisse théâtrale (branche `dev`)
+
+- Cadres arrondis Unicode et palette 256 couleurs (`rendus/style.ts`, `cadre`) ;
+  `?ansi=0` redonne l'ancien cadre ASCII sans couleur. Cadre de caisse à la
+  couleur de la rareté, double cadre doré et étincelles `✦ ✧` pour un légendaire.
+- Ouverture de caisse théâtrale (`imagesCaisse`) : bordure qui pulse, flash blanc,
+  couleur de la rareté, puis cadre final (identique avec `?anim=0`).
+- Alias de route `/p/:id/caisses/:type` (boucle dans `routes/jeu.ts`).
+- Test : `pnpm test`, `pnpm build && pnpm start`, `partie-curl.sh`, puis
+  `curl -sL "http://localhost:3000/p/<id>/caisse/or"` dans un vrai terminal.
+- Limites : 256 couleurs et UTF-8 exigés (vieux terminaux, `LANG=C` ignorés par
+  choix). Personne ici n'a vu le rendu dans un vrai terminal : vérifier
+  l'ouverture de caisse, et après déploiement avec un vrai curl sur le site
+  (proxy : l'en-tête `x-accel-buffering: no` existe déjà).
+- Aucun nouveau service externe.
+
 ## Où on en est : migration TypeScript + Fastify TERMINÉE côté code (branche `dev`)
 
 Workflow et `Dockerfile` adaptés à pnpm par Matthieu ; `dev` fusionnée dans `main`.

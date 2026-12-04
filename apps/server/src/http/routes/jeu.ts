@@ -34,7 +34,8 @@ export async function routesJeu(app: FastifyInstance, c: Conteneur): Promise<voi
     return repondre(req, reply, liste, () => texte.caisses(liste, styleDe(req)));
   });
 
-  app.route({ method: [...deux], url: '/p/:id/caisse/:type', handler: async (req, reply) => {
+  // `caisses/:type` : alias, la forme plurielle du catalogue est une faute fréquente.
+  for (const url of ['/p/:id/caisse/:type', '/p/:id/caisses/:type']) app.route({ method: [...deux], url, handler: async (req, reply) => {
     const { id, type } = ParamsCaisse.parse(req.params);
     const { ia } = CorpsCaisse.parse(entree(req));
     const r = await c.ouvrirCaisse.executer(id, type, { iaDifferee: ia === 'async' });
