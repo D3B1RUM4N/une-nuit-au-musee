@@ -2,6 +2,11 @@
 
 À réécrire par chaque Claude avant de passer la main (voir CLAUDE.md).
 
+> 4 déc. 2026 : push de test de la CI/CD (`pnpm test` 73 OK, partie curl OK).
+> `pnpm` absent du poste : `corepack pnpm` fonctionne, mais les scripts
+> appellent `pnpm` directement, donc il faut un `pnpm` dans le PATH
+> (`corepack enable` ou petit script qui lance `corepack pnpm`).
+
 ## Dernier relais : branche `amelioration-croupier` (PR vers `dev`)
 
 - Croupier 3D en smoking (`apps/client/src/scene/Croupier.ts`) : il rejoint le
@@ -61,11 +66,11 @@ monorepo pnpm (apps/server, apps/client, packages/shared).
   - `src/infrastructure` : dépôt mémoire, catalogue fichier validé par zod,
     ClientClaude (délai + plafond d'appels), CroupierHybride, AnalysteHybride.
   - `src/http` : `app.ts` (Fastify, erreurs, en-têtes, statiques, Umami),
-    `routes/jeu.ts`, `mcp.ts`, `negociation.ts`, `rendus/texte.ts` (curl 80 col.,
+    `routes/jeu.ts`, `mcp.ts` (outils dont `bilan_partie` : bilan + vérité d'une partie terminée), `negociation.ts`, `rendus/texte.ts` (curl 80 col.,
     aide avec une variable `P=` pour rester sous 80 colonnes).
   - Scripts TS : `pnpm valider-souvenirs`, `pnpm simuler` (mêmes résultats
     qu'avant : ~72 % victoires en ~41 actions, faillite ~58 %).
-  - 18 tests Vitest OK (`pnpm --filter @musee/server test`) : domaine, HTTP, MCP.
+  - 73 tests Vitest OK (`pnpm --filter @musee/server test`) : domaine, HTTP, MCP.
 - Ancien code JS supprimé (server/, test/, scripts/ à la racine).
 
 ### FAIT depuis : client Vite + TS (`apps/client`)
@@ -120,7 +125,10 @@ monorepo pnpm (apps/server, apps/client, packages/shared).
   3 changements par seconde, tout coupé ou figé par « Réduire les effets » (aussi
   sur l'accueil) et `prefers-reduced-motion`. À garder pour tout nouvel effet.
 - Croupier qui retient le joueur (`ui/retenue.ts` : quand on quitte une table
-  juste après une défaite) : **à faire valider par l'équipe** (jumpscare : ruée depuis le noir, flash, son).
+  juste après une défaite) : **à faire valider par l'équipe**. Le croupier 3D saute
+  depuis son poste sur le joueur, bras tendus, et la caméra tremble une demi-seconde
+  quand il l'attrape (`MuseeScene.sauterSurJoueur`) ; flash et son à l'arrivée. Mode calme : il est
+  déjà face au joueur, sans saut ni son.
 - Souvenirs réécrits : 7 faits réels de 2026 (`reel: true`, à revérifier : mes
   connaissances s'arrêtent vers mi-2026, ex. Artemis II en avril 2026) et 33 fictions
   2027-2046 accrochées à un fait vrai (champ `anecdote`, « Le vrai du faux »). 4 mèmes.
