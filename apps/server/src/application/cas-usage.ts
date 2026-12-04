@@ -3,17 +3,18 @@
 import type { EtatPartie, NomJeu, ResultatCaisse, ResultatFin, ResultatJeu, TypeCaisse, Verite } from '@musee/shared';
 import type { ConfigEconomie } from '../domain/config.ts';
 import { ErreurJeu } from '../domain/erreurs.ts';
+import { resumerHistorique } from '../domain/historique.ts';
 import type { RegistreMiniJeux } from '../domain/minijeux/registre.ts';
 import { Partie, type Evenement } from '../domain/Partie.ts';
 import { creerRng } from '../domain/rng.ts';
 import { calculerVerite } from '../domain/verite.ts';
 import type { Analyste, Catalogue, ContexteCroupier, Croupier, DepotParties } from './ports.ts';
 
-/** Dernier événement de chaque partie, pour la réplique IA différée du client 3D. */
+/** Dernier événement et dernière réplique de chaque partie : réplique IA différée du client 3D, et pas de répétition. */
 export class MemoireCroupier {
-  private readonly derniers = new Map<string, { evenements: Evenement[]; contexte: ContexteCroupier }>();
+  private readonly derniers = new Map<string, { evenements: Evenement[]; contexte: ContexteCroupier; replique: string | null }>();
   retenir(id: string, evenements: Evenement[], contexte: ContexteCroupier): void {
-    this.derniers.set(id, { evenements, contexte });
+    this.derniers.set(id, { evenements, contexte, replique: this.derniereReplique(id) });
     // Borne la mémoire : les parties abandonnées sans bilan ne s'accumulent pas.
     const plusAncien = this.derniers.keys().next().value;
     if (this.derniers.size > 5000 && plusAncien !== undefined) this.derniers.delete(plusAncien);
@@ -21,9 +22,26 @@ export class MemoireCroupier {
   lire(id: string) {
     return this.derniers.get(id) ?? null;
   }
+  derniereReplique(id: string): string | null {
+    return this.derniers.get(id)?.replique ?? null;
+  }
+  noterReplique(id: string, texte: string): void {
+    const d = this.derniers.get(id);
+    if (d) d.replique = texte;
+  }
   oublier(id: string): void {
     this.derniers.delete(id);
   }
+}
+
+/** Ce que le croupier sait de la partie, en quelques mots (chaque caractère envoyé à l'IA coûte). */
+function contexteCommun(partie: Partie, etat: EtatPartie, config: ConfigEconomie, memoire: MemoireCroupier): ContexteCroupier {
+  return {
+    ...resumerHistorique(partie.historique()),
+    solde: `${etat.neurones} (départ ${config.capitalInitial})`,
+    musee: `${etat.progression.obtenus}/${etat.progression.total}`,
+    precedente: memoire.derniereReplique(partie.id),
+  };
 }
 
 function trouver(depot: DepotParties, id: string): Partie {
@@ -60,6 +78,7 @@ export class OuvrirCaisse {
     private readonly depot: DepotParties,
     private readonly croupier: Croupier,
     private readonly memoire: MemoireCroupier,
+    private readonly config: ConfigEconomie,
   ) {}
   async executer(id: string, type: TypeCaisse, options: { iaDifferee?: boolean } = {}): Promise<ResultatCaisse> {
     const partie = trouver(this.depot, id);
@@ -67,11 +86,13 @@ export class OuvrirCaisse {
     await this.depot.enregistrer(partie);
     const etat = partie.etat();
     const contexte = {
-      souvenir: r.souvenir.titre, rarete: r.souvenir.rarete, neurones: etat.neurones,
+      coup: `caisse ${type}, ${r.doublon ? 'perte' : 'gain'}`, souvenir: r.souvenir.titre, rarete: r.souvenir.rarete,
+      ...contexteCommun(partie, etat, this.config, this.memoire),
       replique: r.doublon ? null : r.souvenir.replique_croupier,
     };
     this.memoire.retenir(id, r.evenements, contexte);
     const croupier = await this.croupier.replique(r.evenements, contexte, { ia: !options.iaDifferee });
+    this.memoire.noterReplique(id, croupier.texte);
     const { evenements: _e, ...resultat } = r;
     return { ...resultat, etat, croupier };
   }
@@ -82,6 +103,7 @@ export class Jouer {
     private readonly depot: DepotParties,
     private readonly croupier: Croupier,
     private readonly memoire: MemoireCroupier,
+    private readonly config: ConfigEconomie,
   ) {}
   async executer(
     id: string, jeu: NomJeu,
@@ -92,9 +114,13 @@ export class Jouer {
     const r = partie.jouer(jeu, entree.mise, entree.souvenirs, { couleur: entree.couleur });
     await this.depot.enregistrer(partie);
     const etat = partie.etat();
-    const contexte = { jeu, mise: r.total, gain: r.gain, neurones: etat.neurones, souvenirsRestants: etat.musee.length };
+    const contexte = {
+      coup: `${jeu}, ${r.gagne ? 'gain' : 'perte'}, mise ${r.total}, gain ${r.gain}`,
+      ...contexteCommun(partie, etat, this.config, this.memoire),
+    };
     this.memoire.retenir(id, r.evenements, contexte);
     const croupier = await this.croupier.replique(r.evenements, contexte, { ia: !options.iaDifferee });
+    this.memoire.noterReplique(id, croupier.texte);
     const { evenements: _e, ...resultat } = r;
     return { ...resultat, etat, croupier };
   }
@@ -104,7 +130,10 @@ export class RepliqueDifferee {
   constructor(private readonly croupier: Croupier, private readonly memoire: MemoireCroupier) {}
   async executer(id: string) {
     const d = this.memoire.lire(id);
-    return d ? this.croupier.replique(d.evenements, d.contexte) : null;
+    if (!d) return null;
+    const r = await this.croupier.replique(d.evenements, d.contexte);
+    this.memoire.noterReplique(id, r.texte);
+    return r;
   }
 }
 
