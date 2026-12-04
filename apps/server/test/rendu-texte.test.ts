@@ -18,7 +18,7 @@ describe('rendu texte ANSI', () => {
     for (const u of [`/p/${id}`, `/p/${id}/caisses`, `/p/${id}/caisse/or`, `/p/${id}/jouer/roue?mise=20`, '/verite', '/casse-briques?angle=70&force=8', `/p/${id}/jouer/roulette?mise=50&couleur=bleu`]) {
       expect(await get(`${u}${u.includes('?') ? '&' : '?'}ansi=0&anim=0`)).not.toContain('\x1b');
     }
-    expect(await get('/?ansi=0')).toBe(ref('accueil.txt'));
+    expect(await get('/?ansi=0&anim=0')).toBe(ref('accueil.txt'));
     expect(await get('/verite?ansi=0')).toBe(ref('verite.txt'));
     expect(await get('/casse-briques?angle=70&force=8&ansi=0')).toBe(ref('casse.txt'));
   });
@@ -37,7 +37,7 @@ describe('rendu texte ANSI', () => {
   });
 
   it('l’accueil rappelle aussi anim=0, sauf avec ansi=0', async () => {
-    const t = await get('/');
+    const t = await get('/?anim=0');
     expect(t).toContain('anim=0');
     expect(await get('/?ansi=0&anim=0')).not.toContain('anim=0');
     expect(await get('/nouvelle?ansi=0&anim=0')).not.toContain('anim=0');

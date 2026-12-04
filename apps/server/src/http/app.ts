@@ -1,15 +1,18 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import Fastify, { type FastifyInstance } from 'fastify';
+import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
 import fastifyCompress from '@fastify/compress';
 import fastifyStatic from '@fastify/static';
+import { JEUX, TYPES_CAISSE } from '@musee/shared';
 import { ZodError } from 'zod';
 import type { Conteneur } from '../application/conteneur.ts';
 import { ErreurJeu } from '../domain/erreurs.ts';
 import { routeMcp } from './mcp.ts';
-import { baseUrl, format, styleDe } from './negociation.ts';
+import { DUREE_ACCUEIL_MS, imagesAccueil, imagesNonTrouve } from './rendus/animation.ts';
+import { baseUrl, format, repondre, styleDe } from './negociation.ts';
 import * as texte from './rendus/texte.ts';
 import { routesJeu } from './routes/jeu.ts';
+import { suggerer } from './suggestion.ts';
 
 export interface OptionsApp {
   /** Dossier du client 3D compilé (apps/client/dist). */
@@ -19,6 +22,8 @@ export interface OptionsApp {
   umami?: { script?: string | undefined; site?: string | undefined };
   journal?: boolean;
 }
+
+const VALEURS = { ':type': [...TYPES_CAISSE], ':jeu': [...JEUX] };
 
 const ENTETES = {
   'x-content-type-options': 'nosniff',
@@ -59,6 +64,31 @@ export async function construireApp(c: Conteneur, o: OptionsApp): Promise<Fastif
   // Compression (Three.js pèse lourd sans elle).
   await app.register(fastifyCompress);
 
+  // Motifs de routes connus (hook posé avant les routes) pour suggérer une correction.
+  // Les routes de fichiers du client (fastify-static) sont exclues : collecte coupée pendant leur enregistrement.
+  const motifs: string[] = [];
+  let collecte = true;
+  app.addHook('onRoute', (r) => {
+    if (collecte && typeof r.url === 'string' && r.url !== '/mcp' && !r.url.includes('*') && !motifs.includes(r.url)) motifs.push(r.url);
+  });
+  // Adresse inconnue (404) ou valeur fautive dans une route connue (400) : message stylé et correction.
+  const repondreNonTrouve = (req: FastifyRequest, reply: FastifyReply, statut: number) => {
+    const [chemin = '', requete = ''] = req.url.split('?', 2);
+    const base = baseUrl(req);
+    let suggestion = suggerer(chemin, motifs, VALEURS);
+    // Requête reprise si elle est sûre et si l'URL entre guillemets tient seule sur une ligne du cadre (76 col.).
+    const avec = suggestion && requete ? `${suggestion}?${requete}` : suggestion;
+    if (suggestion && avec !== suggestion && /^[\w=&,.\-]+$/.test(requete) && 2 + base.length + avec!.length <= 76) suggestion = avec;
+    reply.code(statut);
+    return repondre(req, reply, {}, () => texte.nonTrouve(chemin, suggestion, base, styleDe(req)), () => imagesNonTrouve(chemin, suggestion, base, styleDe(req)));
+  };
+  app.setNotFoundHandler((req, reply) => {
+    if (format(req) !== 'text') {
+      return reply.code(404).send({ message: `Route ${req.method}:${req.url} not found`, error: 'Not Found', statusCode: 404 });
+    }
+    return repondreNonTrouve(req, reply, 404);
+  });
+
   // Erreurs : métier (400/404), validation zod (400), autres (500). Rendu JSON ou texte.
   app.setErrorHandler((err: Error, req, reply) => {
     let statut = 500;
@@ -73,6 +103,7 @@ export async function construireApp(c: Conteneur, o: OptionsApp): Promise<Fastif
       statut = err.statusCode;
       message = err.message;
     } else req.log.error(err);
+    if (format(req) === 'text' && err instanceof ZodError && suggerer(req.url.split('?')[0]!, motifs, VALEURS)) return repondreNonTrouve(req, reply, 400);
     if (format(req) === 'text') return reply.code(statut).type('text/plain; charset=utf-8').send(texte.erreur(message, styleDe(req)));
     return reply.code(statut).send({ erreur: message });
   });
@@ -90,6 +121,7 @@ export async function construireApp(c: Conteneur, o: OptionsApp): Promise<Fastif
     return readFileSync(chemin, 'utf8').replace('<!-- UMAMI -->', scriptUmami());
   };
 
+  collecte = false;
   if (existsSync(o.dossierClient)) {
     // Les pages HTML passent par les routes ci-dessous (injection Umami).
     await app.register(fastifyStatic, { root: o.dossierClient, index: false, wildcard: false, prefix: '/', globIgnore: ['**/*.html'] });
@@ -98,12 +130,15 @@ export async function construireApp(c: Conteneur, o: OptionsApp): Promise<Fastif
     await app.register(fastifyStatic, { root: o.dossierImages, prefix: '/images/', decorateReply: false });
   }
 
+  collecte = true;
+
   // Pages HTML pour le navigateur, aide texte pour curl.
   app.get('/', (req, reply) => {
     const html = format(req) === 'html' ? page('index.html') : null;
     if (html) return reply.type('text/html; charset=utf-8').send(html);
     if (format(req) === 'json') return reply.send({ jeu: 'Une nuit au musée', nouvelle: `${baseUrl(req)}/nouvelle` });
-    return reply.type('text/plain; charset=utf-8').send(texte.accueil(baseUrl(req), styleDe(req)));
+    if (format(req) !== 'text') return reply.type('text/plain; charset=utf-8').send(texte.accueil(baseUrl(req), styleDe(req)));
+    return repondre(req, reply, null, () => texte.accueil(baseUrl(req), styleDe(req)), () => imagesAccueil(baseUrl(req), styleDe(req)), DUREE_ACCUEIL_MS);
   });
   for (const nom of ['mentions-legales.html', 'casse-briques.html']) {
     app.get(`/${nom}`, (_req, reply) => {
