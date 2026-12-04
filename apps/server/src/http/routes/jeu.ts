@@ -61,22 +61,22 @@ export async function routesJeu(app: FastifyInstance, c: Conteneur): Promise<voi
   app.route({ method: [...deux], url: '/p/:id/arreter', handler: async (req, reply) => {
     const { id } = ParamsPartie.parse(req.params);
     const r = await c.terminerPartie.arreter(id);
-    return repondre(req, reply, r, () => texte.fin(r, styleDe(req)));
+    return repondre(req, reply, r, () => texte.fin(r, baseUrl(req), styleDe(req)));
   } });
 
   app.get('/p/:id/fin', async (req, reply) => {
     const { id } = ParamsPartie.parse(req.params);
     const r = await c.terminerPartie.bilan(id);
-    return repondre(req, reply, r, () => texte.fin(r, styleDe(req)));
+    return repondre(req, reply, r, () => texte.fin(r, baseUrl(req), styleDe(req)));
   });
 
   app.get('/verite', (req, reply) => {
     const v = c.consulterVerite.executer();
-    return repondre(req, reply, v, () => texte.verite(v, styleDe(req)));
+    return repondre(req, reply, v, () => texte.verite(v, baseUrl(req), styleDe(req)));
   });
 
   app.get('/souvenirs', (req, reply) =>
-    repondre(req, reply, souvenirs(), () => souvenirs().map((s) => `${s.id} : ${s.titre}`).join('\n') + `\n\nFiche complète : curl -sL "${baseUrl(req)}/souvenirs/<id>"\n`));
+    repondre(req, reply, souvenirs(), () => texte.catalogue(souvenirs(), baseUrl(req), styleDe(req))));
 
   app.get('/classement', (req, reply) => {
     const liste = c.consulterClassement.executer(10);
@@ -97,7 +97,7 @@ export async function routesJeu(app: FastifyInstance, c: Conteneur): Promise<voi
     const { souvenir } = z.object({ souvenir: IdSouvenir }).parse(req.params);
     const s = souvenirs().find((x) => x.id === souvenir);
     if (!s) throw new ErreurJeu(`Souvenir inconnu : ${souvenir}.`, 'introuvable');
-    return repondre(req, reply, s, () => texte.souvenir(s, styleDe(req)));
+    return repondre(req, reply, s, () => texte.souvenir(s, baseUrl(req), styleDe(req)));
   });
 
   app.get('/casse-briques', (req, reply) => {

@@ -40,6 +40,9 @@
 | - Les lumières, la pluie d'or et la musique saluent chaque gain, même petit, |
 | jamais les pertes : ta mémoire retient surtout les victoires.                |
 |                                                                              |
+| MUSÉE CONTRE CASINO : le musée garde la mémoire, le casino la vend.          |
+| Ensuite : curl -sL "http://localhost:3000/classement"                        |
+|                                                                              |
 | Besoin d'en parler ? Joueurs Info Service : 09 74 75 13 13, 7j/7 de 8h à 2h, |
 | anonyme et non surtaxé (joueurs-info-service.fr)                             |
 +------------------------------------------------------------------------------+

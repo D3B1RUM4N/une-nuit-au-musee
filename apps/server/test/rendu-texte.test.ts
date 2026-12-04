@@ -66,6 +66,16 @@ describe('rendu texte ANSI', () => {
     }
   });
 
+  it('parcours : chaque écran dit où aller ensuite, et la vérité oppose musée et casino', async () => {
+    const id = await nouvelle();
+    for (const u of ['/verite', '/classement', '/souvenirs', '/souvenirs/souvenir-2026-eclipse-12-aout', `/p/${id}/arreter`]) {
+      const t = await get(`${u}${u.includes('?') ? '&' : '?'}ansi=0&anim=0`);
+      expect(t, u).toMatch(/Ensuite : curl -sL "http:\/\/localhost:3000\//);
+      expect(t.split('\n').every((l) => largeur(l) <= 80), u).toBe(true);
+    }
+    expect(await get('/verite?ansi=0')).toContain('le musée garde la mémoire, le casino la vend');
+  });
+
   it('une réplique de 300 caractères reste dans 80 colonnes', () => {
     const l = couper(`\x1b[3m${'mot '.repeat(75)}\x1b[0m`);
     expect(l.length).toBeGreaterThan(1);

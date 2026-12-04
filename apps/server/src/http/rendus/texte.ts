@@ -163,14 +163,24 @@ export function tapisRoulette(base: string, st: Style): string {
   ], st);
 }
 
+/** Catalogue des souvenirs : titre puis id, pour tenir dans 80 colonnes. */
+export function catalogue(liste: readonly Souvenir[], base: string, st: Style): string {
+  return cadre(`LES ${liste.length} SOUVENIRS`, [
+    ...liste.flatMap((s) => [rarete(st, s.rarete, s.titre), `  ${s.id}`]), '',
+    `Fiche complète : curl -sL "${base}/souvenirs/<id>"`,
+    `Ensuite : curl -sL "${base}/nouvelle"`,
+  ], st);
+}
+
 /** Fiche complète d'un souvenir : cartel, ce qui s'est passé, le vrai du faux. */
-export function souvenir(s: Souvenir, st: Style): string {
+export function souvenir(s: Souvenir, base: string, st: Style): string {
   return cadre(`${s.titre.toUpperCase()}`, [
     ...s.ascii.split('\n'), '',
     rarete(st, s.rarete, `${s.annee} · ${s.categorie} · ${s.rarete} · ${s.valeur} neurones · ${s.reel ? 'FAIT RÉEL' : 'FICTION'}`), '',
     s.description,
     ...(s.recit ? ['', "CE QUI S'EST PASSÉ", s.recit] : []),
     ...(s.anecdote ? ['', s.reel ? 'LE SAVIEZ-VOUS ?' : 'LE VRAI DU FAUX', s.anecdote] : []),
+    '', `Ensuite : curl -sL "${base}/verite"`,
   ], st, { rarete: s.rarete });
 }
 
@@ -231,10 +241,11 @@ export function classement(liste: EntreeClassement[], base: string, st: Style): 
     'Les plus hauts soldes de neurones atteints en partie.', '', ...lignes, '',
     `Pour y figurer : curl -sL "${base}/nouvelle?nom=TonNom"`,
     'Rappel : un record atteint ne dit rien de ce qui reste à la fin.',
+    `Ensuite : curl -sL "${base}/verite"`,
   ], st);
 }
 
-export function verite(v: Verite, st: Style): string {
+export function verite(v: Verite, base: string, st: Style): string {
   const pct = (x: number) => `${Math.round(x * 1000) / 10} %`.padStart(7);
   return cadre('ÉCRAN DE VÉRITÉ', [
     'Ce que le casino ne te disait pas.', '',
@@ -247,11 +258,13 @@ export function verite(v: Verite, st: Style): string {
     ...Object.entries(v.retourAuJoueur).map(([j, r]) => `  ${j.padEnd(10)} ${r} neurones`),
     'Plus tu joues longtemps, plus tu es sûr de perdre : la maison gagne toujours.',
     '', 'LES TRUCAGES DE LA MISE EN SCÈNE', ...v.trucages.flatMap((t) => [`- ${t}`]),
+    '', 'MUSÉE CONTRE CASINO : le musée garde la mémoire, le casino la vend.',
+    `Ensuite : curl -sL "${base}/classement"`,
     '', `Besoin d'en parler ? ${v.aide}`,
   ], st);
 }
 
-export function fin(r: ResultatFin, st: Style): string {
+export function fin(r: ResultatFin, base: string, st: Style): string {
   const b = r.bilan.resume;
   const titre = { victoire: 'VICTOIRE : MUSÉE COMPLET', defaite: 'GAME OVER : TOUT EST PERDU', abandon: 'TU AS ARRÊTÉ' }[b.fin ?? 'abandon'];
   return cadre(titre, [
@@ -259,7 +272,7 @@ export function fin(r: ResultatFin, st: Style): string {
     `Souvenirs : ${b.souvenirs}/${b.totalSouvenirs}   Neurones restants : ${b.soldeFinal}`,
     `Souvenirs misés : ${b.souvenirsMises}   perdus : ${b.souvenirsPerdus}   Acharnement : ${b.acharnement}`,
     '', "BILAN DE L'ANALYSTE", r.bilan.analyse.texte,
-  ], st) + verite(r.verite, st);
+  ], st) + verite(r.verite, base, st);
 }
 
 export function casse(t: TirCasse, catalogue: readonly Souvenir[], base: string, st: Style): string {
