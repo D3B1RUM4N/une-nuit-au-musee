@@ -26,7 +26,7 @@ button.principal { background: linear-gradient(#e3c577, #b58d38); border-color: 
 button.principal:hover { background: linear-gradient(#efd48c, #c49b43); }
 button:disabled { opacity: .55; cursor: wait; }
 
-#bulle { position: fixed; bottom: 5.2rem; left: 50%; transform: translateX(-50%); max-width: min(90vw, 640px);
+#bulle { position: fixed; bottom: 6.2rem; left: 50%; transform: translateX(-50%); max-width: min(90vw, 640px);
   padding: .8rem 1.2rem; background: #14100ef2; border: 1px solid #c9a24b99; border-left: 3px solid var(--or); border-radius: 6px;
   box-shadow: 0 12px 30px #000a; z-index: 6; }
 #bulle::before { content: "LE CROUPIER — "; color: var(--or); font-weight: 700; font-size: .8em; letter-spacing: .12em; }
@@ -290,7 +290,10 @@ a.retour { display: inline-block; padding: .4rem .9rem; border-radius: 6px; font
 /* Raccourcis : accès au clavier et au lecteur d'écran, en plus du clic 3D. */
 #raccourcis { position: fixed; left: 50%; bottom: 1rem; transform: translateX(-50%); display: flex; gap: .25rem; z-index: 5;
   padding: .35rem; background: #0e0b0aee; border: 1px solid #c9a24b66; border-radius: 14px; box-shadow: 0 10px 30px #000c, 0 0 18px #ffc45722; }
-#raccourcis button { font-size: .9rem; padding: .5rem .95rem; white-space: nowrap; background: transparent; border: 1px solid transparent; border-radius: 10px; }
+#raccourcis button { font-size: .85rem; padding: .35rem .8rem; white-space: nowrap; background: transparent; border: 1px solid transparent; border-radius: 10px;
+  display: flex; flex-direction: column; align-items: center; gap: .15rem; }
+#raccourcis svg { width: 1.45rem; height: 1.45rem; fill: none; stroke: #c9a24b; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+#raccourcis svg [fill="currentColor"] { fill: #c9a24b; stroke: none; }
 #raccourcis button:hover, #raccourcis button:focus-visible { background: #c9a24b22; border-color: #c9a24b88; }
 
 /* Petits écrans : en-tête sur deux lignes, raccourcis en barre défilante en bas. */
@@ -300,8 +303,9 @@ a.retour { display: inline-block; padding: .4rem .9rem; border-radius: 6px; font
   #hud .titre { flex-basis: 100%; }
   #hud .discret { margin-left: 0; font-size: .75rem; padding: .3rem .55rem; }
   #raccourcis { left: 0; right: 0; bottom: 0; transform: none; overflow-x: auto; padding: .5rem; border-radius: 0; border-width: 1px 0 0; }
-  #raccourcis button { flex: none; padding: .5rem .7rem; }
-  #bulle { bottom: 4.2rem; width: 92vw; font-size: .9rem; }
+  #raccourcis button { flex: none; padding: .3rem .6rem; font-size: .75rem; }
+  #raccourcis svg { width: 1.25rem; height: 1.25rem; }
+  #bulle { bottom: 5rem; width: 92vw; font-size: .9rem; }
   .ecran { padding: 1.2rem; }
   table { display: block; overflow-x: auto; }
 }
