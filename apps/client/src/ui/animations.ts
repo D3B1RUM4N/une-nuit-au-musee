@@ -192,9 +192,14 @@ function perdre(scene: MuseeScene, r: ResultatJeu): void {
 
 const CARTE_GAGNANTE = 40;
 
-function carte(s: Souvenir, classe = ''): string {
-  return `<div class="carte r-bord-${s.rarete} ${classe}">
-    ${s.image ? `<img src="/${echapper(s.image)}" alt="" loading="eager">` : ''}
+/** Carte d'un souvenir. Avec `objet`, un épique ou un légendaire montre son objet 3D à la place de l'image. */
+function carte(s: Souvenir, classe = '', objet = false): string {
+  const enRelief = objet && (s.rarete === 'epique' || s.rarete === 'legendaire');
+  const visuel = enRelief
+    ? `<div class="objet-3d" data-objet="${s.id}">${s.image ? `<img src="/${echapper(s.image)}" alt="">` : ''}</div>`
+    : s.image ? `<img src="/${echapper(s.image)}" alt="" loading="eager">` : '';
+  return `<div class="carte r-bord-${s.rarete} ${enRelief ? 'carte-objet' : ''} ${classe}">
+    ${visuel}
     <b>${echapper(s.titre)}</b><small>${RARETE_NOM[s.rarete]}</small></div>`;
 }
 
@@ -243,7 +248,7 @@ async function bandeDefilante(r: ResultatCaisse): Promise<void> {
   const drop = document.createElement('div');
   ecran.querySelector<HTMLElement>('.fenetre')!.replaceWith(drop);
   const legende = meilleur.doublon ? `Doublon : +${meilleur.remboursement} neurones` : `Nouveau souvenir ${RARETE_NOM[r.souvenir.rarete].toLowerCase()} !`;
-  await revelerCarte(drop, r.souvenir, carte(r.souvenir, meilleur.doublon ? 'doublon' : ''), meilleur.doublon, legende);
+  await revelerCarte(drop, r.souvenir, carte(r.souvenir, meilleur.doublon ? 'doublon' : '', true), meilleur.doublon, legende);
   if (!meilleur.doublon) jingle();
   await attendre(etat.calme ? 200 : 900 + 250 * ['commun', 'rare', 'epique', 'legendaire'].indexOf(r.souvenir.rarete));
   // Les autres souvenirs de la caisse se retournent un par un.

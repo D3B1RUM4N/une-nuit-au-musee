@@ -1,8 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="512" height="500" viewBox="0 0 512 500">
-<defs><radialGradient id="f" cx="50%" cy="45%" r="75%"><stop offset="0" stop-color="#1c3150"/><stop offset="1" stop-color="#090f1a"/></radialGradient>
-<radialGradient id="h"><stop offset="0" stop-color="#d9a932" stop-opacity=".2"/><stop offset="1" stop-color="#d9a932" stop-opacity="0"/></radialGradient></defs>
-<rect width="512" height="500" fill="url(#f)"/><circle cx="256" cy="245" r="240" fill="url(#h)"/>
-<circle cx="256" cy="240" r="105" fill="#c4455a33"/><circle cx="256" cy="240" r="68" fill="#c4455a"/><circle cx="256" cy="240" r="40" fill="#d6a73a"/><circle cx="256" cy="240" r="18" fill="#f4eee0"/><ellipse cx="256" cy="240" rx="180" ry="62" transform="rotate(0 256 240)" fill="none" stroke="#e6cd8c" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="256" cy="240" rx="180" ry="62" transform="rotate(60 256 240)" fill="none" stroke="#e6cd8c" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="256" cy="240" rx="180" ry="62" transform="rotate(-60 256 240)" fill="none" stroke="#e6cd8c" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><circle cx="436" cy="240" r="15" fill="#f4eee0"/><circle cx="166" cy="84" r="15" fill="#f4eee0"/><circle cx="166" cy="396" r="15" fill="#f4eee0"/>
-<rect x="8" y="8" width="496" height="484" rx="6" fill="none" stroke="#d9a932" stroke-width="8"/>
-<rect x="24" y="24" width="464" height="452" rx="3" fill="none" stroke="#c9a24b" stroke-width="2" opacity=".7"/>
-</svg>
