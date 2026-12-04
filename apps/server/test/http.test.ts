@@ -166,7 +166,7 @@ describe('404', () => {
   });
 
   it('curl : sans suggestion, rappel de la racine', async () => {
-    const r = await app.inject({ url: '/zzzz?ansi=0', headers: curl });
+    const r = await app.inject({ url: '/zzzz?ansi=0&anim=0', headers: curl });
     expect(r.statusCode).toBe(404);
     expect(r.body).not.toContain('Tu voulais dire');
     expect(r.body).toContain('curl -sL "http://localhost:80/"');
@@ -180,11 +180,11 @@ describe('404', () => {
 
   it('chemin hostile : rien de l entrée ne passe brut', async () => {
     for (const url of ['/%1B%5B2J', '/a%0D%1B%5B2Jb', '/\x1b[2J']) {
-      const r = await app.inject({ url, headers: curl });
+      const r = await app.inject({ url: `${url}?anim=0`, headers: curl });
       expect(r.statusCode).toBe(404);
       expect(r.body).not.toContain('\x1b[2J');
       expect(r.body).not.toContain('\r');
-      const b = await app.inject({ url: `${url}?ansi=0`, headers: curl });
+      const b = await app.inject({ url: `${url}?ansi=0&anim=0`, headers: curl });
       expect(b.body).not.toContain('\x1b');
     }
   });
@@ -216,15 +216,15 @@ describe('400 avec suggestion (faute dans une valeur)', () => {
   });
 
   it('caisses/bronz : 400 et suggestion', async () => {
-    const r = await t('/p/f7882b/caisses/bronz?ansi=0');
+    const r = await t('/p/f7882b/caisses/bronz?ansi=0&anim=0');
     expect(r.statusCode).toBe(400);
     expect(r.body).toMatch(/\/p\/f7882b\/caisses?\/bronze/);
   });
 
   it('jouer/rouletter : la query est conservée', async () => {
-    const r = await t('/p/f7882b/jouer/rouletter?mise=50&couleur=rouge&ansi=0');
+    const r = await t('/p/f7882b/jouer/rouletter?mise=50&couleur=rouge&anim=0');
     expect(r.statusCode).toBe(400);
-    expect(r.body).toContain('/p/f7882b/jouer/roulette?mise=50&couleur=rouge&ansi=0');
+    expect(r.body).toContain('/p/f7882b/jouer/roulette?mise=50&couleur=rouge&anim=0');
   });
 
   it('chemin valide, mauvaise query : erreur simple', async () => {
@@ -242,7 +242,7 @@ describe('400 avec suggestion (faute dans une valeur)', () => {
 
   it('requête trop longue : retirée de la suggestion, 80 colonnes', async () => {
     const q = 'x=' + 'a'.repeat(120);
-    const r = await t(`/p/f7882b/caisse/bronz?${q}&ansi=0`);
+    const r = await t(`/p/f7882b/caisse/bronz?${q}&ansi=0&anim=0`);
     expect(r.body).toContain('/p/f7882b/caisse/bronze"');
     expect(r.body).not.toContain('aaaa');
     expect(r.body).not.toContain('\x1b');
@@ -254,7 +254,7 @@ describe('400 avec suggestion (faute dans une valeur)', () => {
     mkdirSync(join(dossier, 'assets'));
     writeFileSync(join(dossier, 'assets', 'app-abc.js'), 'x');
     const a = await construireApp(creerConteneur({ env: {} }), { dossierClient: dossier, dossierImages: '/inexistant' });
-    const r = await a.inject({ url: '/assets/app-abd.js?ansi=0', headers: curl });
+    const r = await a.inject({ url: '/assets/app-abd.js?ansi=0&anim=0', headers: curl });
     expect(r.statusCode).toBe(404);
     expect(r.body).not.toContain('Tu voulais dire');
     await a.close();

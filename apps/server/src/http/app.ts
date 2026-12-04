@@ -8,7 +8,7 @@ import { ZodError } from 'zod';
 import type { Conteneur } from '../application/conteneur.ts';
 import { ErreurJeu } from '../domain/erreurs.ts';
 import { routeMcp } from './mcp.ts';
-import { DUREE_ACCUEIL_MS, imagesAccueil } from './rendus/animation.ts';
+import { DUREE_ACCUEIL_MS, imagesAccueil, imagesNonTrouve } from './rendus/animation.ts';
 import { baseUrl, format, repondre, styleDe } from './negociation.ts';
 import * as texte from './rendus/texte.ts';
 import { routesJeu } from './routes/jeu.ts';
@@ -80,7 +80,7 @@ export async function construireApp(c: Conteneur, o: OptionsApp): Promise<Fastif
     const avec = suggestion && requete ? `${suggestion}?${requete}` : suggestion;
     if (suggestion && avec !== suggestion && /^[\w=&,.\-]+$/.test(requete) && 2 + base.length + avec!.length <= 76) suggestion = avec;
     reply.code(statut);
-    return repondre(req, reply, {}, () => texte.nonTrouve(chemin, suggestion, base, styleDe(req)));
+    return repondre(req, reply, {}, () => texte.nonTrouve(chemin, suggestion, base, styleDe(req)), () => imagesNonTrouve(chemin, suggestion, base, styleDe(req)));
   };
   app.setNotFoundHandler((req, reply) => {
     if (format(req) !== 'text') {

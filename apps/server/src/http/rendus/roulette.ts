@@ -11,7 +11,7 @@ const RY = 4;
 
 /**
  * Ovale 2:1 de 9 lignes de 40 colonnes exactement (les cellules sont plus hautes que larges).
- * `bille` = index de l'alvéole en évidence. `opt.sortie` (bille hors de l'ovale) n'est pas encore géré : ignoré.
+ * `bille` = index de l'alvéole en évidence. `opt.sortie` : la bille est dessinée hors de l'ovale (coin haut droit), aucune alvéole en évidence.
  */
 export function roue(st: Style, bille: number, opt: { centre?: string[]; sortie?: boolean } = {}): string[] {
   const grille = Array.from({ length: HAUTEUR }, () => Array<string>(LARGEUR).fill(' '));
@@ -21,10 +21,11 @@ export function roue(st: Style, bille: number, opt: { centre?: string[]; sortie?
     const a = (2 * Math.PI * i) / ALVEOLES.length - Math.PI / 2;
     const l = Math.round(RY + RY * Math.sin(a));
     const c = Math.round(LARGEUR / 2 - 2 + RX * Math.cos(a));
-    const actif = i === bille % ALVEOLES.length;
+    const actif = !opt.sortie && i === bille % ALVEOLES.length;
     const n = String(numero).padStart(2);
     pose(l, c, actif ? `[${n}]` : ` ${n} `, actif ? 231 : COULEURS(i));
   });
+  if (opt.sortie) pose(0, LARGEUR - 3, st.ansi ? '●' : 'o', 231);
   const centre = opt.centre ?? [];
   centre.forEach((t, k) => pose(Math.floor((HAUTEUR - centre.length) / 2) + k, Math.floor((LARGEUR - t.length) / 2), t));
   return grille.map((r) => r.join(''));

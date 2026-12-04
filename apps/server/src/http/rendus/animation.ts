@@ -82,3 +82,18 @@ export function imagesAccueil(base: string, st: Style): string[] {
   const fin = Array.from({ length: IMAGES_FIN }, () => image(0, ['BIENVENUE']));
   return [...tour, ...fin, texte.accueil(base, st)];
 }
+
+const IMAGES_ROULE = 6;
+const IMAGES_SAUT = 3;
+
+/** Images du 404 : la bille ralentit, saute hors de l'ovale, le cadre vire au rouge ; la dernière est le rendu final. */
+export function imagesNonTrouve(chemin: string, suggestion: string | null, base: string, st: Style): string[] {
+  const image = (bille: number, sortie: boolean, couleur?: number) =>
+    texte.cadre('OUPS', roue(st, bille, { sortie }).map((l) => ' '.repeat(18) + l), st, { couleur });
+  const roule = Array.from({ length: IMAGES_ROULE }, (_, i) => {
+    const t = (i + 1) / IMAGES_ROULE;
+    return image(Math.round(20 * (1 - (1 - t) ** 2)), false);
+  });
+  const saut = Array.from({ length: IMAGES_SAUT }, (_, i) => image(0, true, i === 0 ? undefined : 196));
+  return [...roule, ...saut, texte.nonTrouve(chemin, suggestion, base, st)];
+}
