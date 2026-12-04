@@ -826,8 +826,8 @@ export class MuseeScene {
     const d = this.decor;
     for (const y of [1.65, 10.35]) d.anneau(0, y, 0, RAYON_SALLE - 0.35, 0.035);
     for (const x of [-7, 7]) for (const [rayon, y] of [[1.1, 13.4], [0.75, 13.85], [0.4, 14.25]] as const) d.anneau(x, y, -2, rayon);
-    for (const [angle, couleur] of [[-50, 0xffd070], [-15, 0xff6a7a], [15, 0x7ab8ff], [50, 0xffd070]] as const) {
-      const p = surCercle(angle, 4);
+    for (const [angle, couleur] of [[-80, 0xffd070], [-50, 0xff6a7a], [50, 0x7ab8ff], [80, 0xffd070]] as const) {
+      const p = surCercle(angle, 10);
       d.faisceau(p.x, p.z, couleur);
     }
     d.semerPaillettes(300);
