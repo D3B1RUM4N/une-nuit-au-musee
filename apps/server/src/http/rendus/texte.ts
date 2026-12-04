@@ -24,7 +24,14 @@ function cadre(titre: string, corps: string[]): string {
   const t = ` ${titre} `;
   const g = Math.floor((L - t.length) / 2);
   const out = [`+${'='.repeat(g)}${t}${'='.repeat(L - g - t.length)}+`];
-  for (const l of corps.flatMap((c) => couper(c, L - 2))) out.push(`| ${l}${' '.repeat(Math.max(0, L - 2 - largeur(l)))} |`);
+  // Une couleur ouverte sur une ligne coupée est refermée, puis rouverte à la ligne suivante.
+  let ouvert = '';
+  for (let l of corps.flatMap((c) => couper(c, L - 2))) {
+    l = ouvert + l;
+    ouvert = [...l.matchAll(/\x1b\[[0-9;]*m/g)].map((m) => m[0]).at(-1)?.replace(/^\x1b\[0m$/, '') ?? '';
+    if (ouvert) l += '\x1b[0m';
+    out.push(`| ${l}${' '.repeat(Math.max(0, L - 2 - largeur(l)))} |`);
+  }
   out.push(`+${'-'.repeat(L)}+`);
   return out.join('\n') + '\n';
 }
@@ -35,8 +42,8 @@ const barre = (n: number, total: number, long = 40) => {
 };
 const croupier = (r: Replique | null, st: Style) =>
   r ? ['', ...couper(`CROUPIER > « ${r.texte} »`, L - 2).map((l) => peindre(st, 'italique', l))] : [];
-const suite = (e: { fin?: unknown }, base: string, id: string) =>
-  e.fin ? `PARTIE TERMINÉE : curl -sL "${base}/p/${id}/fin"` : `Suite : curl -sL "${base}/p/${id}"`;
+const suite = (e: { id: string; fin?: unknown }, base: string) =>
+  e.fin ? `PARTIE TERMINÉE : curl -sL "${base}/p/${e.id}/fin"` : `Suite : curl -sL "${base}/p/${e.id}"`;
 
 function aide(base: string, id: string): string[] {
   return [
@@ -102,7 +109,7 @@ export function caisse(r: ResultatCaisse, base: string, st: Style): string {
     ...(r.tirages.some((t) => t.garanti) ? ['(garantie anti-doublons activée)'] : []),
     ...croupier(r.croupier, st), '',
     `Neurones : ${e.neurones}   Musée : ${barre(e.progression.obtenus, e.progression.total, 20)}`,
-    suite(e, base, e.id),
+    suite(e, base),
   ]);
 }
 
@@ -126,7 +133,7 @@ export function jeu(r: ResultatJeu, base: string, st: Style): string {
     ...(r.perdus.length ? [peindre(st, 'rouge', `Souvenirs PERDUS : ${r.perdus.join(', ')}`)] : []),
     ...croupier(r.croupier, st), '',
     `Neurones : ${e.neurones}   Musée : ${barre(e.progression.obtenus, e.progression.total, 20)}`,
-    suite(e, base, e.id),
+    suite(e, base),
   ]);
 }
 
