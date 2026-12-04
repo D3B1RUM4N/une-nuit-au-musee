@@ -18,7 +18,7 @@ export type ActionScene =
   | { type: 'classement' };
 
 /** Points de vue de la caméra. */
-export type Lieu = 'hall' | 'caisses' | 'musee' | NomJeu;
+export type Lieu = 'hall' | 'caisses' | 'musee' | 'classement' | NomJeu;
 
 interface Tableau { objet?: THREE.Group; lueur: THREE.Sprite; aura: THREE.Sprite; groupe: THREE.Group; cadre: THREE.Mesh<THREE.BoxGeometry, THREE.MeshStandardMaterial>; toile: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>; s: Souvenir; obtenu: boolean }
 interface Gerbe { points: THREE.Points<THREE.BufferGeometry, THREE.PointsMaterial>; vit: THREE.Vector3[]; vie: number; gravite: number }
@@ -51,6 +51,8 @@ const surCercle = (angle: number, rayon: number, y = 0) => {
   const a = THREE.MathUtils.degToRad(angle);
   return new THREE.Vector3(Math.sin(a) * rayon, y, -Math.cos(a) * rayon);
 };
+/** Point vers lequel la stèle du Hall of Fame est tournée (près de la caméra du hall). */
+const REGARD_STELE = new THREE.Vector3(1, 0, 14);
 /** Poste du croupier près du comptoir, tourné vers l'entrée du hall. */
 const POSTE_CROUPIER: Poste = { pos: new THREE.Vector3(2.5, 0, 1.4), regard: new THREE.Vector3(0, 0, 12) };
 /** Allée entre le comptoir et les socles des jeux, où marche le croupier. */
@@ -1208,7 +1210,7 @@ export class MuseeScene {
   private construireHallOfFame(): (liste: readonly EntreeClassement[], monNom: string | null) => void {
     const g = this.station('classement', 0x2a1018);
     // Près de l'entrée : tournée vers la caméra du hall plutôt que vers le centre, pour être lue de face.
-    g.lookAt(1, 0, 14);
+    g.lookAt(REGARD_STELE);
     const stele = new THREE.Mesh(new THREE.BoxGeometry(1.9, 2.5, 0.22), mat(0x120b0c, 0.25));
     stele.position.set(0, 1.5, -0.05);
     const cadre = new THREE.Mesh(new THREE.BoxGeometry(2.02, 2.62, 0.16), metal());
@@ -1568,6 +1570,11 @@ export class MuseeScene {
     this.vues.set('hall', { pos: new THREE.Vector3(0, 8.5, 14), cible: new THREE.Vector3(0, 2.6, -3) });
     this.vues.set('caisses', { pos: new THREE.Vector3(-1.2, 4.2, 6.2), cible: new THREE.Vector3(1.3, 1.6, 0) });
     this.vues.set('musee', { pos: new THREE.Vector3(0, 6.2, 3.8), cible: new THREE.Vector3(1.6, 5.9, -14) });
+    // Hall of Fame : face à la stèle, cadrée plein écran (tableau au centre, coupe en haut).
+    const stele = surCercle(ANGLES.classement, RAYON_JEUX);
+    const devant = REGARD_STELE.clone().sub(stele).setY(0).normalize();
+    const centre = stele.clone().setY(1.72 * ECHELLE_JEUX);
+    this.vues.set('classement', { pos: centre.clone().addScaledVector(devant, 4.1 * ECHELLE_JEUX), cible: centre });
     for (const jeu of ['roulette', 'roue', 'machine', 'grattage'] as const) {
       const station = surCercle(ANGLES[jeu], RAYON_JEUX);
       const dehors = station.clone().normalize();
@@ -1696,6 +1703,8 @@ export class MuseeScene {
       this.parallaxe = (e.clientX / innerWidth - 0.5) * 0.8;
     });
     this.canvas.addEventListener('click', (e) => {
+      // Devant le Hall of Fame, un clic n'importe où ramène au hall.
+      if (this.lieu === 'classement') return void this.allerA('hall');
       const a = this.viser(e);
       if (a) this.surAction(a);
     });

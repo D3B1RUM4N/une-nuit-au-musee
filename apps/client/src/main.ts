@@ -1,6 +1,6 @@
 // Client 3D point and click. Toute la logique est sur le serveur : ce fichier
 // branche la scène, l'API et l'interface.
-import type { EntreeClassement, NomJeu, Replique, TypeCaisse } from '@musee/shared';
+import type { NomJeu, Replique, TypeCaisse } from '@musee/shared';
 import { api } from './api.ts';
 import { $, echapper, etat } from './etat.ts';
 import { mesurer } from './mesure.ts';
@@ -51,7 +51,7 @@ function surAction(a: ActionScene): void {
       void scene.allerA('musee');
       return ui.panneauSouvenir(a.id);
     case 'arcade': return casseMemoire();
-    case 'classement': return void voirClassement();
+    case 'classement': return voirClassement();
     case 'croupier': return ui.dire(etat.partie.faillite ? "Plus de neurones ? Tes souvenirs valent de l'or..." : 'Une petite partie ? La chance tourne ce soir.');
   }
 }
@@ -83,15 +83,14 @@ function rafraichir(): void {
 
 /** Recharge le Hall of Fame (stèle du hall) ; un échec laisse l'ancien affichage. */
 function majClassement(): Promise<void> {
-  return api.classement().then((l) => { classement = l; scene.majClassement(l, etat.partie?.nom ?? null); }).catch(() => {});
+  return api.classement().then((l) => scene.majClassement(l, etat.partie?.nom ?? null)).catch(() => {});
 }
-let classement: EntreeClassement[] = [];
 
-async function voirClassement(): Promise<void> {
-  void scene.allerA('hall');
-  await majClassement();
-  const p = etat.partie;
-  ui.panneauClassement(classement, p ? { nom: p.nom, record: p.record } : null);
+/** Hall of Fame : la caméra s'avance jusqu'à la stèle, plein écran ; un clic ou Échap ramène au hall. */
+function voirClassement(): void {
+  ui.fermerPanneau();
+  void majClassement();
+  void scene.allerA('classement');
 }
 
 function appliquer(rep: { etat: NonNullable<typeof etat.partie>; croupier: Replique }): void {
@@ -219,7 +218,7 @@ document.querySelectorAll<HTMLButtonElement>('[data-aller]').forEach((b) => b.ad
   const partie = etat.partie;
   const lieu = b.dataset.aller;
   const aller = (): void => {
-    if (lieu === 'hall') ui.fermerPanneau();
+    if (lieu === 'hall') { ui.fermerPanneau(); if (scene.lieu === 'classement') void scene.allerA('hall'); }
     else if (lieu === 'caisses') { jeuOuvert = null; void comptoir(); }
     else if (lieu === 'musee') {
       jeuOuvert = null;
@@ -227,7 +226,7 @@ document.querySelectorAll<HTMLButtonElement>('[data-aller]').forEach((b) => b.ad
       ui.panneauMusee(partie.musee, etat.catalogue, casseMemoire);
     }
     else if (lieu === 'arcade') casseMemoire();
-    else if (lieu === 'classement') { jeuOuvert = null; void voirClassement(); }
+    else if (lieu === 'classement') { jeuOuvert = null; voirClassement(); }
     else jouer(lieu as NomJeu);
   };
   // Quitter une table pour un autre lieu, comme avec « Fermer » : sur une défaite,
@@ -238,7 +237,11 @@ document.querySelectorAll<HTMLButtonElement>('[data-aller]').forEach((b) => b.ad
     quitterTable(aller, jeu);
   } else aller();
 }));
-addEventListener('keydown', (e) => { if (e.key === 'Escape') ui.fermerPanneau(); });
+addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  ui.fermerPanneau();
+  if (scene?.lieu === 'classement') void scene.allerA('hall');
+});
 
 $('#url-curl').textContent = location.origin;
 function reglerCalme(calme: boolean): void {
