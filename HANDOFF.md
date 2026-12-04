@@ -7,7 +7,21 @@
 > appellent `pnpm` directement, donc il faut un `pnpm` dans le PATH
 > (`corepack enable` ou petit script qui lance `corepack pnpm`).
 
-## Dernier relais : branche `amelioration-croupier` (PR vers `dev`)
+## Effets de jeu et du musée (branche `dev`, 4 déc. 2026)
+
+- Bandeau du bas : jeux dans l'ordre du hall (gauche → droite), icônes SVG intégrées.
+- Résultat d'un coup : plus dans le panneau de droite (seulement une phrase pour
+  les lecteurs d'écran, classe `.lecteur`), mais en grand au centre (`#gain` /
+  `#perte`) avec le tirage, pour tous les gains et pertes, mode calme compris.
+- Ticket à gratter pris en main (`ui/grattage.ts`) : couche argentée en canvas,
+  case dévoilée à 45 % grattée, case « tension » qui brille quand une ligne peut
+  se compléter, bouton « Tout gratter » (clavier). Le ticket 3D suit.
+- Musée : aura selon la rareté sur le mur 3D (`animerTableaux` : pulsation,
+  rayons pour épique/légendaire, paillettes pour légendaire) ; au clic, le
+  tableau bondit (`mettreEnAvant`) et la fiche entre en se retournant avec aura.
+- Non vérifié sur un vrai téléphone (grattage au doigt).
+
+## Relais précédent : branche `amelioration-croupier` (PR vers `dev`)
 
 - Croupier 3D en smoking (`apps/client/src/scene/Croupier.ts`) : il rejoint le
   jeu survolé dans le hall ou le jeu ouvert, et ne bouge plus une fois dans un
@@ -132,6 +146,8 @@ monorepo pnpm (apps/server, apps/client, packages/shared).
 - Souvenirs réécrits : 7 faits réels de 2026 (`reel: true`, à revérifier : mes
   connaissances s'arrêtent vers mi-2026, ex. Artemis II en avril 2026) et 33 fictions
   2027-2046 accrochées à un fait vrai (champ `anecdote`, « Le vrai du faux »). 4 mèmes.
+- En-tête : icônes en pixel art (`apps/client/src/icones/`) à la place des libellés
+  « Neurones » et « Musée » ; le texte reste en `alt` pour les lecteurs d'écran.
 - Commits sans aucune mention de Claude.
 
 ## Services externes (registre RGPD)
