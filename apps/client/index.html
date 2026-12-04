@@ -19,14 +19,15 @@
   </header>
 
   <nav id="raccourcis" aria-label="Lieux du musée">
-    <button data-aller="hall">Hall</button>
-<button data-aller="caisses">Caisses</button>
-    <button data-aller="roulette">Roulette</button>
-    <button data-aller="machine">Machine</button>
-    <button data-aller="roue">Roue</button>
-    <button data-aller="grattage">Grattage</button>
-    <button data-aller="musee">Mon musée</button>
-    <button data-aller="arcade">Arcade</button>
+    <!-- Jeux dans l'ordre où ils sont disposés dans le hall, de gauche à droite (ANGLES de MuseeScene.ts). -->
+    <button data-aller="hall"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9 12 4l9 5M5 9v9M9.5 9v9M14.5 9v9M19 9v9M3 20h18"/></svg>Hall</button>
+    <button data-aller="caisses"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4v9H3zM3 11h18M10.5 10h3v3h-3z"/></svg>Caisses</button>
+    <button data-aller="roulette"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><path d="M12 3.5v4M12 16.5v4M3.5 12h4M16.5 12h4"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg>Roulette</button>
+    <button data-aller="roue"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 5v16M4 13h16M6.3 7.3l11.4 11.4M17.7 7.3 6.3 18.7"/><path d="M10 1.5h4L12 4.5z" fill="currentColor"/></svg>Roue</button>
+    <button data-aller="machine"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="4" width="14" height="17" rx="2"/><path d="M5.5 8h9v6h-9zM8.5 8v6M11.5 8v6M6 18h8M17 11h2.5V6"/><circle cx="19.5" cy="4.5" r="1.5"/></svg>Machine</button>
+    <button data-aller="grattage"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2.5 6h19v4a2 2 0 0 0 0 4v4h-19v-4a2 2 0 0 0 0-4z"/><path d="M7 10.5h3v3H7zM14 10.5h3v3h-3z" fill="currentColor"/></svg>Grattage</button>
+    <button data-aller="arcade"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2.5" y="8" width="19" height="10" rx="4"/><path d="M7.5 11v4M5.5 13h4"/><circle cx="15.5" cy="12" r="1" fill="currentColor"/><circle cx="18" cy="14.5" r="1" fill="currentColor"/></svg>Arcade</button>
+    <button data-aller="musee"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="1"/><rect x="6" y="7" width="12" height="10"/><path d="m6 15 4-4 3 3 2-2 3 3"/></svg>Mon musée</button>
   </nav>
 
   <div id="bulle" role="status" aria-live="polite" hidden></div>
