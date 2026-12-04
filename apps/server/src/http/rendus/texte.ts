@@ -79,11 +79,17 @@ function aide(base: string, id: string, st: Style): string[] {
 
 export function accueil(base: string, st: Style): string {
   return cadre('UNE NUIT AU MUSÉE · 2046', [
-    "En 2046, les souvenirs de l'humanité (2026-2046) se sont effacés. Reconstitue le musée en ouvrant des caisses... et en jouant au casino du croupier holographique.",
-    '', "Jeu sérieux sur les mécanismes d'addiction aux jeux d'argent. Aucun argent réel.", '',
-    `Commencer :      curl -sL "${base}/nouvelle"`,
-    `La vérité :      curl -sL "${base}/verite"`,
-    `Casse-mémoire :  curl -sL "${base}/casse-briques?angle=70&force=8"`,
+    "2046 : l'humanité a perdu ses souvenirs (2026-2046). Reconstitue le musée.",
+    'Ouvre des caisses et joue au casino du croupier IA pour le remplir.',
+    "Jeu sérieux sur l'addiction aux jeux d'argent. Aucun argent réel.",
+    '', `SITE="${base}"`,
+    'curl -sL "$SITE/nouvelle"                créer une partie (donne <id>)',
+    'curl -sL "$SITE/p/<id>/caisses"          les caisses, puis /caisse/bronze',
+    'curl -sL "$SITE/p/<id>/jouer/roulette?mise=50&pari=rouge"',
+    'curl -sL "$SITE/verite"                  la vérité sur les probabilités',
+    'curl -sL "$SITE/classement"              le Hall of Fame',
+    'curl -sL "$SITE/souvenirs"               le catalogue des souvenirs',
+    'curl -sL "$SITE/casse-briques?angle=70&force=8" le casse-briques',
     ...(st.ansi ? ['', 'Vers un fichier ou un tuyau : ajoute ?ansi=0&anim=0 à l\'URL.'] : []),
   ], st);
 }

@@ -44,6 +44,18 @@ describe('rendu texte ANSI', () => {
     expect(t.split('\n').every((l) => largeur(l) <= 80)).toBe(true);
   });
 
+  it('accueil : titre, pitch de 3 lignes, commandes, sans HTML, 80 colonnes', async () => {
+    const t = await get('/?ansi=0&anim=0');
+    const lignes = t.split('\n');
+    expect(lignes[0]).toContain('UNE NUIT AU MUSÉE');
+    const corps = lignes.slice(1).map((l) => l.replace(/^\| ?| *\|$/g, ''));
+    const fin = corps.findIndex((l) => l === '');
+    expect(corps.slice(0, fin).filter(Boolean)).toHaveLength(3);
+    for (const c of ['/nouvelle', '/verite', '/classement', '/souvenirs', '/casse-briques', '/p/<id>/caisses', '/p/<id>/jouer/roulette']) expect(t).toContain(c);
+    expect(t).not.toContain('<html');
+    expect(lignes.every((l) => largeur(l) <= 80)).toBe(true);
+  });
+
   it('une réplique de 300 caractères reste dans 80 colonnes', () => {
     const l = couper(`\x1b[3m${'mot '.repeat(75)}\x1b[0m`);
     expect(l.length).toBeGreaterThan(1);
