@@ -61,11 +61,11 @@ monorepo pnpm (apps/server, apps/client, packages/shared).
   - `src/infrastructure` : dépôt mémoire, catalogue fichier validé par zod,
     ClientClaude (délai + plafond d'appels), CroupierHybride, AnalysteHybride.
   - `src/http` : `app.ts` (Fastify, erreurs, en-têtes, statiques, Umami),
-    `routes/jeu.ts`, `mcp.ts`, `negociation.ts`, `rendus/texte.ts` (curl 80 col.,
+    `routes/jeu.ts`, `mcp.ts` (outils dont `bilan_partie` : bilan + vérité d'une partie terminée), `negociation.ts`, `rendus/texte.ts` (curl 80 col.,
     aide avec une variable `P=` pour rester sous 80 colonnes).
   - Scripts TS : `pnpm valider-souvenirs`, `pnpm simuler` (mêmes résultats
     qu'avant : ~72 % victoires en ~41 actions, faillite ~58 %).
-  - 18 tests Vitest OK (`pnpm --filter @musee/server test`) : domaine, HTTP, MCP.
+  - 73 tests Vitest OK (`pnpm --filter @musee/server test`) : domaine, HTTP, MCP.
 - Ancien code JS supprimé (server/, test/, scripts/ à la racine).
 
 ### FAIT depuis : client Vite + TS (`apps/client`)
