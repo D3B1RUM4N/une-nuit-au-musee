@@ -18,7 +18,7 @@ const roulette: Animation = async (scene, r, zone) => {
   await scene.lancerBille(d.numero);
   clearInterval(cliquetis);
   const c = d.numero === 0 ? '#1c7a4c' : ROUGES.has(d.numero) ? '#9e1f2d' : '#16110f';
-  zone.innerHTML = `<span style="display:inline-block;min-width:3.5rem;padding:.3rem;border-radius:50%;background:${c}">${d.numero}</span> ${echapper(d.tombe.toUpperCase())}`;
+  zone.innerHTML = `<span class="numero" style="background:${c}">${d.numero}</span> ${echapper(d.tombe[0]!.toUpperCase() + d.tombe.slice(1))}`;
 };
 
 // Les rouleaux 3D s'arrêtent un par un ; le dernier traîne (presque-gagné).
@@ -132,13 +132,28 @@ const ANIMATIONS: Record<NomJeu, Animation> = { roulette, machine, roue, grattag
 
 export async function animerJeu(scene: MuseeScene, r: ResultatJeu, zone: HTMLElement): Promise<void> {
   await ANIMATIONS[r.jeu](scene, r, zone);
-  const verdict = r.gagne ? `GAGNÉ : +${r.gain}` : r.presque ? 'PERDU... à un cheveu !' : r.gain > 0 ? `Retour : ${r.gain}` : 'PERDU';
-  zone.innerHTML += `<br>${verdict}${r.perdus.length ? `<br><span class="erreur">${r.perdus.length} souvenir(s) perdu(s)</span>` : ''}`;
+  const texte = r.gagne ? `Gagné : +${r.gain} neurones` : r.presque ? 'Perdu… à un cheveu !' : r.gain > 0 ? `Retour : ${r.gain} neurones` : `Perdu : −${r.total} neurones`;
+  const detail = r.perdus.length ? `<small>${r.perdus.length} souvenir(s) perdu(s)</small>` : '';
+  zone.innerHTML = `<div class="verdict ${r.gagne ? 'gagne' : 'perdu'}"><div class="tirage">${zone.innerHTML}</div><div>${texte}${detail}</div></div>`;
   if (r.gagne) celebrer(scene, r);
-  else effet('secousse');
+  else perdre(scene, r);
+}
+
+/** Défaite : son qui descend, lumières qui baissent, montant perdu qui s'effondre. */
+function perdre(scene: MuseeScene, r: ResultatJeu): void {
+  effet('secousse');
+  [392, 330, 262, 196].forEach((f, i) => setTimeout(() => bip(f, 0.16, 'sawtooth', 0.03), i * 170));
+  if (etat.calme) return;
+  // Les lumières de la salle baissent un instant.
+  for (let i = 0; i <= 10; i++) setTimeout(() => scene.lumiere(1 - 0.55 * Math.sin((i / 10) * Math.PI)), i * 90);
+  const ecran = $('#perte');
+  ecran.innerHTML = `<b>${r.presque ? 'Si près…' : `−${r.total}`}</b>`;
+  ecran.hidden = false;
+  setTimeout(() => { ecran.hidden = true; }, 1700);
 }
 
 const CARTE_GAGNANTE = 40;
+const couleurRarete = (r: Souvenir['rarete']) => `#${RARETE_COULEUR[r].toString(16).padStart(6, '0')}`;
 
 function carte(s: Souvenir, classe = ''): string {
   return `<div class="carte r-bord-${s.rarete} ${classe}">
@@ -185,7 +200,20 @@ async function bandeDefilante(r: ResultatCaisse): Promise<void> {
     image();
   });
   ecran.querySelector('.gagnante')?.classList.add('revelee');
-  if (r.souvenir.rarete !== 'commun' && !r.doublon) effet('flash');
+  await attendre(etat.calme ? 0 : 600);
+  // Le souvenir mis en avant se retourne en grand au centre.
+  const meilleur = r.tirages.find((t) => t.souvenir.id === r.souvenir.id) ?? r.tirages[0]!;
+  ecran.querySelector<HTMLElement>('.fenetre')!.outerHTML = `<div class="revelation"><div class="face">
+      <div class="dos">?</div>${carte(r.souvenir, meilleur.doublon ? 'doublon' : '')}
+      <div class="eclat" style="background:radial-gradient(circle, ${couleurRarete(r.souvenir.rarete)}cc, transparent 65%)"></div></div>
+    <p class="legende">${meilleur.doublon ? `Doublon : +${meilleur.remboursement} neurones` : `Nouveau souvenir ${RARETE_NOM[r.souvenir.rarete].toLowerCase()} !`}</p></div>`;
+  bip(440, 0.1, 'triangle');
+  setTimeout(() => {
+    if (r.doublon) return;
+    jingle();
+    if (r.souvenir.rarete !== 'commun') effet('flash');
+  }, etat.calme ? 0 : 650);
+  await attendre(etat.calme ? 200 : 1700);
   // Les autres souvenirs de la caisse se retournent un par un.
   const zone = ecran.querySelector<HTMLElement>('.tirages')!;
   if (r.tirages.length > 1) {
@@ -206,7 +234,6 @@ export async function animerCaisse(scene: MuseeScene, r: ResultatCaisse, zone: H
     ${t.doublon ? `<small>doublon détruit : +${t.remboursement}</small>` : '<small>nouveau !</small>'}`).join('<br>');
   if (r.doublon) return;
   const s = r.souvenir;
-  jingle();
   scene.gerbe(scene.positionComptoir.clone(), RARETE_COULEUR[s.rarete], s.rarete === 'legendaire' ? 300 : s.rarete === 'commun' ? 60 : 150);
   const tableau = scene.positionTableau(s.id);
   if (tableau) scene.gerbe(tableau, RARETE_COULEUR[s.rarete], 80);

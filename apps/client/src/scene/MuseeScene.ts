@@ -39,7 +39,7 @@ const RAYON_JEUX = 7.6;
 /** Les jeux sont agrandis d'un tiers : bien visibles depuis le hall. */
 const ECHELLE_JEUX = 1.3;
 /** Angle de chaque lieu autour du centre (0 = fond de la salle, positif = à droite). */
-const ANGLES: Record<NomJeu | 'arcade', number> = { roulette: -64, roue: -23, machine: 23, grattage: 64, arcade: 108 };
+const ANGLES: Record<NomJeu | 'arcade', number> = { roulette: -64, roue: -23, machine: 23, grattage: 64, arcade: 110 };
 
 const OR = 0xc9a24b;
 const IVOIRE = 0xf4eee0;
@@ -348,6 +348,8 @@ export class MuseeScene {
   private titre(g: THREE.Group, texte: string, sousTitre: string, hauteur: number): void {
     const e = etiquette(texte, 0.6, sousTitre);
     e.position.set(0, hauteur, 0);
+    // L'enseigne déborde sur les jeux voisins : elle ne doit pas capter les clics.
+    e.raycast = () => {};
     this.enseignes.push(e);
     g.add(e);
   }
