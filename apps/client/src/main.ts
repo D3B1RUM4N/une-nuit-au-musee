@@ -14,12 +14,13 @@ import { retenir } from './ui/retenue.ts';
 let jeuOuvert: NomJeu | null = null;
 let surUneDefaite = false;
 
-/** Le joueur quitte la table : sur une défaite, le croupier surgit et lui demande s'il est sûr. */
+/** Le joueur quitte la table : sur une défaite, le croupier lui saute dessus et lui demande s'il est sûr. */
 function quitterTable(partir: () => void, jeu = jeuOuvert): void {
   const p = etat.partie;
   if (!surUneDefaite || !jeu || !p || p.fin || p.faillite) return partir();
   surUneDefaite = false;
-  retenir({ rester: () => jouer(jeu), partir });
+  scene.sauterSurJoueur();
+  retenir({ rester: () => { scene.rappelerCroupier(); jouer(jeu); }, partir: () => { scene.rappelerCroupier(); partir(); } });
 }
 
 // La 3D (Three.js, le plus lourd) se charge en arrière-plan : l'accueil s'affiche tout de suite.
