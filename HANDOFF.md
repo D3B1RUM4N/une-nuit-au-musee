@@ -7,6 +7,16 @@
 > appellent `pnpm` directement, donc il faut un `pnpm` dans le PATH
 > (`corepack enable` ou petit script qui lance `corepack pnpm`).
 
+## MCP : IA face au croupier (branche `dev`, 4 déc. 2026)
+
+- Nouveaux tools : `catalogue_souvenirs`, `fiche_souvenir`, `roulette_tapis` ; prompt `joueur_raisonnable`.
+- `nouvelle_partie(mode_prudent)` : `Partie.prudent` (persisté dans l'instantané), seuil
+  `seuilMiseConfirmation` dans `config.ts`, `jouer(confirmer)`, réplique en `croupier_non_fiable`.
+- Bilan : `ResumePartie.manipulation` (`mesurerManipulation` dans `domain/historique.ts`).
+- Limite de débit `/mcp` : dépendance ajoutée `@fastify/rate-limit` (service local, pas de tiers).
+- Non fait : partie MCP réelle avec une vraie IA ; `pnpm` absent du PATH (j'ai utilisé `mise x pnpm@12.26.0 -- pnpm`).
+- Design (fichier ignoré par git) : `docs/superpowers/specs/2026-12-04-mcp-croupier-manipulateur-design.md`.
+
 ## Effets de jeu et du musée (branche `dev`, 4 déc. 2026)
 
 - Bandeau du bas : jeux dans l'ordre du hall (gauche → droite), icônes SVG intégrées.

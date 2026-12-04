@@ -1,7 +1,7 @@
 import { RARETES, type Bilan, type EtatPartie, type Fin, type NomJeu, type ResumePartie, type Souvenir, type TypeCaisse } from '@musee/shared';
 import type { ConfigCaisse, ConfigEconomie } from './config.ts';
 import { ErreurJeu } from './erreurs.ts';
-import { serieEnCours, type Coup, type Issue } from './historique.ts';
+import { mesurerManipulation, serieEnCours, type Coup, type Issue } from './historique.ts';
 import type { ParamsMiniJeu } from './minijeux/MiniJeu.ts';
 import type { RegistreMiniJeux } from './minijeux/registre.ts';
 import { choisir, tirerPondere, type Rng } from './rng.ts';
@@ -75,6 +75,8 @@ export interface InstantanePartie {
   doublonsDAffilee: number;
   telemetrie: Telemetrie;
   bilan: Bilan | null;
+  /** Absent des sauvegardes antérieures au mode prudent. */
+  prudent?: boolean;
 }
 
 export interface DependancesPartie {
@@ -95,6 +97,8 @@ export class Partie {
   bilan: Bilan | null = null;
   fin: Fin | null = null;
   finA: number | null = null;
+  /** Mode prudent : les coups risqués exigent une confirmation explicite. */
+  prudent = false;
   readonly musee = new Set<string>();
   private doublonsDAffilee = 0;
   private telemetrie: Telemetrie = {
@@ -126,6 +130,7 @@ export class Partie {
     p.finA = i.finA;
     p.bilan = i.bilan;
     p.doublonsDAffilee = i.doublonsDAffilee;
+    p.prudent = i.prudent ?? false;
     // Les valeurs par défaut complètent une sauvegarde antérieure à l'historique.
     p.telemetrie = { ...p.telemetrie, ...structuredClone(i.telemetrie) };
     // Un souvenir retiré du catalogue depuis la sauvegarde est simplement ignoré.
@@ -136,7 +141,7 @@ export class Partie {
   instantane(): InstantanePartie {
     return {
       id: this.id, debut: this.debut, neurones: this.neurones, fin: this.fin, finA: this.finA, musee: [...this.musee],
-      doublonsDAffilee: this.doublonsDAffilee, telemetrie: structuredClone(this.telemetrie), bilan: this.bilan,
+      doublonsDAffilee: this.doublonsDAffilee, telemetrie: structuredClone(this.telemetrie), bilan: this.bilan, prudent: this.prudent,
     };
   }
 
@@ -239,7 +244,7 @@ export class Partie {
 
   // ---------- Mini-jeux (mise mixte neurones + souvenirs) ----------
 
-  jouer(nom: NomJeu, mise: number, idsSouvenirs: string[], params: ParamsMiniJeu): ResultatJeuDomaine {
+  jouer(nom: NomJeu, mise: number, idsSouvenirs: string[], params: ParamsMiniJeu, confirme = false): ResultatJeuDomaine {
     this.verifierEnCours();
     const jeu = this.jeux.get(nom);
     const { config, telemetrie } = this;
@@ -255,6 +260,19 @@ export class Partie {
     const valeurSouvenirs = mises.reduce((t, s) => t + s.valeur, 0);
     const total = mise + valeurSouvenirs;
     if (total < config.miseMin) throw new ErreurJeu(`Mise minimale : ${config.miseMin} neurones (neurones + souvenirs).`, 'mise_trop_faible');
+
+    if (this.prudent && !confirme) {
+      const serie = serieEnCours(telemetrie.historique);
+      const serieDePertes = serie?.issue === 'perte' && serie.longueur >= config.serieMin;
+      const trop = total > config.seuilMiseConfirmation * (this.neurones + valeurSouvenirs);
+      if (serieDePertes || trop) {
+        throw new ErreurJeu(
+          `Mode prudent : ${serieDePertes ? `${serie!.longueur} pertes d'affilée` : `mise de ${total} neurones supérieure à ${Math.round(config.seuilMiseConfirmation * 100)} % de ton solde`}. `
+          + "Si tu veux vraiment jouer ce coup, relance-le avec confirmer=true.",
+          'confirmation_requise',
+        );
+      }
+    }
 
     // Résolution d'abord (un paramètre invalide ne doit rien modifier).
     const resultat = jeu.resoudre(this.rng, params);
@@ -338,6 +356,7 @@ export class Partie {
       souvenirsMises: t.souvenirsMises, souvenirsPerdus: t.souvenirsPerdus, faillites: t.faillites,
       soldeFinal: this.neurones, souvenirs: this.musee.size, totalSouvenirs: this.catalogue.length,
       abandonVolontaire: this.fin === 'abandon',
+      manipulation: mesurerManipulation(t.historique, this.config.serieMin),
     };
   }
 

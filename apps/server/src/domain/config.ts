@@ -23,6 +23,8 @@ export interface ConfigEconomie {
   serieMin: number;
   /** Longueurs de série où le croupier fait appel à l'IA ; répliques écrites entre deux paliers. */
   paliersSerieIA: readonly number[];
+  /** Mode prudent : part du solde au-delà de laquelle une mise exige une confirmation. */
+  seuilMiseConfirmation: number;
   caisses: Record<TypeCaisse, ConfigCaisse>;
 }
 
@@ -37,6 +39,7 @@ export const CONFIG: ConfigEconomie = {
   dureePartieMaxMs: 2 * 60 * 60 * 1000,
   serieMin: 3,
   paliersSerieIA: [3, 6],
+  seuilMiseConfirmation: 0.25,
   caisses: {
     bronze: { nom: 'Caisse Bronze', prix: 40, quantite: 1, poids: { commun: 78, rare: 18, epique: 4, legendaire: 0 } },
     argent: { nom: 'Caisse Argent', prix: 100, quantite: 2, poids: { commun: 45, rare: 40, epique: 13, legendaire: 2 } },

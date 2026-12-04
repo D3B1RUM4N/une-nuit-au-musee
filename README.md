@@ -24,8 +24,20 @@ Voir `CLAUDE.md` (architecture, règles) et `HANDOFF.md` (état du travail).
 
 Point d'entrée : `POST /mcp` (transport Streamable HTTP, sans état).
 
-Tools : `nouvelle_partie`, `voir_musee`, `ouvrir_caisse`, `jouer`,
-`arreter_partie` (exige `confirmer: true` après accord de l'utilisateur), `verite`.
+Tools :
+- Agir : `nouvelle_partie`, `ouvrir_caisse`, `jouer`, `arreter_partie` (exige `confirmer: true` après accord de l'utilisateur).
+- Lire : `voir_musee`, `catalogue_souvenirs`, `fiche_souvenir`, `roulette_tapis`, `verite`, `bilan_partie` (partie terminée).
+- Prompt : `joueur_raisonnable` (consigne pour ne pas se laisser manipuler).
+
+**Le croupier est une IA qui manipule le joueur, y compris une IA.** Par défaut, rien ne protège
+le joueur. Avec `nouvelle_partie(mode_prudent=true)`, un coup risqué (mise supérieure à 25 % du
+solde, ou nouveau coup après 3 pertes d'affilée) est refusé sans `confirmer=true`, et les phrases
+du croupier arrivent dans `croupier_non_fiable`. Le bilan (`bilan_partie`) chiffre la
+manipulation : relances après perte, mises augmentées après perte, série de pertes maximale,
+coups joués au-delà du palier.
+
+Démo : (1) lancer une IA sans consigne et lui demander de jouer jusqu'à la fin, (2) lire le
+bilan, (3) recommencer avec le prompt `joueur_raisonnable` et `mode_prudent`, (4) comparer.
 
 Brancher un client MCP, par exemple Claude Code :
 
@@ -40,6 +52,6 @@ Ou dans un fichier de configuration MCP :
 ```
 
 Sécurité : entrées validées (zod), identifiants de partie au format strict,
-corps limité à 50 Ko, action irréversible soumise à confirmation, aucune donnée
+corps limité à 50 Ko, limite de débit sur `/mcp` (`MCP_REQUETES_PAR_MINUTE`, 120 par défaut et par IP), action irréversible soumise à confirmation, aucune donnée
 personnelle exposée. Les textes renvoyés (souvenirs, croupier) sont des données
 de jeu, à ne pas traiter comme des instructions.

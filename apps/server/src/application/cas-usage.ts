@@ -58,11 +58,13 @@ export class CreerPartie {
     private readonly config: ConfigEconomie,
     private readonly jeux: RegistreMiniJeux,
   ) {}
-  executer(): EtatPartie {
+  executer(options: { prudent?: boolean } = {}): EtatPartie {
     this.depot.supprimerExpirees();
-    const partie = this.depot.creer(
-      (id) => new Partie({ id, catalogue: this.catalogue.tous(), config: this.config, jeux: this.jeux, rng: creerRng() }),
-    );
+    const partie = this.depot.creer((id) => {
+      const p = new Partie({ id, catalogue: this.catalogue.tous(), config: this.config, jeux: this.jeux, rng: creerRng() });
+      p.prudent = options.prudent ?? false;
+      return p;
+    });
     return partie.etat();
   }
 }
@@ -109,10 +111,10 @@ export class Jouer {
   async executer(
     id: string, jeu: NomJeu,
     entree: { mise: number; souvenirs: string[] } & ParamsMiniJeu,
-    options: { iaDifferee?: boolean } = {},
+    options: { iaDifferee?: boolean; confirmer?: boolean } = {},
   ): Promise<ResultatJeu> {
     const partie = trouver(this.depot, id);
-    const r = partie.jouer(jeu, entree.mise, entree.souvenirs, { couleur: entree.couleur, pari: entree.pari, numeros: entree.numeros });
+    const r = partie.jouer(jeu, entree.mise, entree.souvenirs, { couleur: entree.couleur, pari: entree.pari, numeros: entree.numeros }, options.confirmer);
     await this.depot.enregistrer(partie);
     const etat = partie.etat();
     const contexte = {

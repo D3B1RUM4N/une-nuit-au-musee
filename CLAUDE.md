@@ -85,7 +85,7 @@ l'existant (nouvelle classe + enregistrement dans le registre ou le conteneur).
 | `/souvenirs` | catalogue des souvenirs |
 | `/souvenirs/:id` | fiche complète d'un souvenir (récit, le vrai du faux) |
 | `/casse-briques?angle=&force=` | casse-briques (page canvas au navigateur, tir en un coup au terminal) |
-| `/mcp` | serveur MCP (POST, Streamable HTTP sans état) |
+| `/mcp` | serveur MCP (POST, Streamable HTTP sans état ; limite de débit ; `nouvelle_partie(mode_prudent)` ajoute des garde-fous, voir README) |
 
 ## Règles de jeu (résumé)
 
