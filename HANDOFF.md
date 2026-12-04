@@ -137,7 +137,7 @@ monorepo pnpm (apps/server, apps/client, packages/shared).
     `routes/jeu.ts`, `mcp.ts` (outils dont `bilan_partie` : bilan + vérité d'une partie terminée), `negociation.ts`, `rendus/texte.ts` (curl 80 col.,
     aide avec une variable `P=` pour rester sous 80 colonnes).
   - Scripts TS : `pnpm valider-souvenirs`, `pnpm simuler` (mêmes résultats
-    qu'avant : ~72 % victoires en ~41 actions, faillite ~58 %).
+    qu'avant : ~61 % victoires en ~59 actions, faillite ~78 %).
   - 73 tests Vitest OK (`pnpm --filter @musee/server test`) : domaine, HTTP, MCP.
 - Ancien code JS supprimé (server/, test/, scripts/ à la racine).
 
@@ -161,9 +161,6 @@ monorepo pnpm (apps/server, apps/client, packages/shared).
 
 - 40 souvenirs et illustrations SVG : FAIT (`pnpm illustrer`). Pour les remplacer :
   `docs/images-souvenirs.md`.
-- Économie à trancher avec les vrais souvenirs : simulation 84 % de victoires,
-  57 % de parties avec faillite (capital 2200) ; 80 % / 69 % à 2000 ; 75 % / 81 %
-  à 1800.
 - Compléter les [À COMPLÉTER] de `apps/client/mentions-legales.html` et
   `docs/rgpd-brouillon.md`, clé API sur le serveur.
 - Événements de jeu envoyés à Umami (`apps/client/src/mesure.ts`) : à relire
@@ -174,8 +171,11 @@ monorepo pnpm (apps/server, apps/client, packages/shared).
 
 ## Décisions prises
 
-- Économie : caisses Argent x3 / Or x6, remboursement des doublons plafonné,
-  capital 2200 (voir `apps/server/src/domain/config.ts`).
+- Économie : capital 2000, Bronze 40 (1 souvenir), Argent 100 (2), Or 240 (6),
+  remboursement des doublons plafonné. Simulation (`pnpm simuler`) : joueur type
+  ~61 % de victoires en ~59 actions, faillite 78 % (acceptée) ; Bronze seul ~1 %,
+  Argent et Or seuls 0 %. Bronze (40/souvenir) coûte désormais moins cher par
+  souvenir qu'Argent (50). (voir `apps/server/src/domain/config.ts`).
 - Parties en mémoire, recopiées dans Postgres si `DATABASE_URL` est défini
   (`DepotPartiesPostgres`, table `musee_parties`, une seule instance serveur) ;
   repli en mémoire si la base est injoignable (message dans les logs).
