@@ -4,7 +4,8 @@
 import * as THREE from 'three';
 import type { NomJeu, Souvenir } from '@musee/shared';
 import { RARETE_COULEUR, etat } from '../etat.ts';
-import { construireCroupier } from './Croupier.ts';
+import { IMPACT_RETENUE } from '../ui/retenue.ts';
+import { construireCroupier, tendreBras } from './Croupier.ts';
 import { Lumieres } from './Lumieres.ts';
 
 export type ActionScene =
@@ -57,6 +58,15 @@ const VITESSE_CROUPIER = 3;
 const POSTES_CROUPIER: Record<NomJeu, [number, number, number]> = { roulette: [2.2, 0, 0], roue: [0, -1.6, 0.22], machine: [0.3, 1.1, 0.22], grattage: [0.7, 1.45, 0.22] };
 /** Écart d'angle autour du centre pour aller de a à b, par le plus court chemin. */
 const angleEntre = (a: THREE.Vector3, b: THREE.Vector3) => ((Math.atan2(b.x, -b.z) - Math.atan2(a.x, -a.z) + 3 * Math.PI) % (Math.PI * 2)) - Math.PI;
+/** Saut sur le joueur : il s'accroupit, bondit, finit trop près puis recule d'un pas (distances à la caméra). */
+const ELAN_SAUT = 200;
+const TROP_PRES = 1.1;
+const FACE_A_FACE = 1.6;
+/** Hauteur de ses yeux (modèle de 1,8 m agrandi 1,5 fois), plus un peu : ils passent sous la bulle de la réplique. */
+const YEUX_CROUPIER = 2.9;
+/** Durée du tremblement de la caméra quand il attrape le joueur (ms). */
+const TREMBLEMENT = 500;
+
 const adoucir = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 
 const metal = (couleur = OR) => new THREE.MeshStandardMaterial({ color: couleur, metalness: 0.6, roughness: 0.28, emissive: couleur, emissiveIntensity: 0.12 });
@@ -196,6 +206,8 @@ export class MuseeScene {
   private parallaxe = 0;
   private marche: Marche | null = null;
   private destinationCroupier = POSTE_CROUPIER;
+  /** Saut du croupier sur le joueur en cours (retenue) : point de départ et début. */
+  private saut: { de: THREE.Vector3; t0: number } | null = null;
   /** Poste du croupier à chaque jeu, rempli avec les vues (l'arcade n'a pas de vue : il se tient à côté). */
   private readonly postesCroupier = {
     arcade: { pos: surCercle(ANGLES.arcade - 12, RAYON_JEUX - 3), regard: POSTE_CROUPIER.regard },
@@ -448,6 +460,50 @@ export class MuseeScene {
     const ecart = Math.abs(angleEntre(de, vers.pos));
     const longueur = Math.abs(Math.hypot(de.x, de.z) - RAYON_ALLEE) + ecart * RAYON_ALLEE + Math.abs(RAYON_ALLEE - Math.hypot(vers.pos.x, vers.pos.z));
     this.marche = { de, vers, t0: performance.now(), duree: Math.min(3000, Math.max(600, (longueur / VITESSE_CROUPIER) * 1000)) };
+  }
+
+  /** Le croupier saute sur le joueur, bras tendus, et reste face à lui (sans élan en mode calme). */
+  sauterSurJoueur(): void {
+    this.marche = null;
+    this.saut = { de: this.croupier.position.clone(), t0: performance.now() };
+  }
+
+  /** Après la retenue, le croupier retourne à son poste. */
+  rappelerCroupier(): void {
+    const c = this.croupier;
+    this.saut = null;
+    tendreBras(c, 0);
+    c.scale.set(1, 1, 1);
+    c.position.copy(this.destinationCroupier.pos);
+    c.lookAt(this.destinationCroupier.regard.clone().setY(c.position.y));
+  }
+
+  /**
+   * Accroupi pendant l'élan, puis bond en arc jusque sous le nez du joueur à `IMPACT_RETENUE`, puis recul d'un pas.
+   * Quand il attrape le joueur par les épaules, la caméra tremble légèrement une demi-seconde (pas en mode calme).
+   */
+  private animerSaut(): void {
+    const c = this.croupier;
+    const ms = etat.calme ? Infinity : performance.now() - this.saut!.t0;
+    const elan = THREE.MathUtils.clamp(ms / ELAN_SAUT, 0, 1);
+    const vol = THREE.MathUtils.clamp((ms - ELAN_SAUT) / (IMPACT_RETENUE - ELAN_SAUT), 0, 1);
+    const recul = adoucir(THREE.MathUtils.clamp((ms - IMPACT_RETENUE) / 300, 0, 1));
+    const devant = this.camera.getWorldDirection(new THREE.Vector3()).setY(0).normalize();
+    const arrivee = this.camera.position.clone()
+      .addScaledVector(devant, THREE.MathUtils.lerp(TROP_PRES, FACE_A_FACE, recul))
+      .setY(this.camera.position.y - YEUX_CROUPIER);
+    c.position.lerpVectors(this.saut!.de, arrivee, vol * vol).y += Math.sin(vol * Math.PI) * 0.8;
+    c.scale.set(1, 1 - Math.sin(elan * Math.PI) * 0.15 * (1 - vol), 1);
+    c.lookAt(this.camera.position.x, c.position.y, this.camera.position.z);
+    // Penché vers le joueur pendant le bond, puis il se redresse un peu en reculant.
+    c.rotateX(vol * (0.35 - recul * 0.2));
+    tendreBras(c, Math.max(vol, elan * 0.3));
+    // La caméra est replacée à chaque image : ce tremblement ne s'accumule pas.
+    if (ms >= IMPACT_RETENUE && ms < IMPACT_RETENUE + TREMBLEMENT) {
+      this.camera.translateX(Math.sin(ms * 0.09) * 0.012);
+      this.camera.translateY(Math.sin(ms * 0.13) * 0.012);
+      this.camera.rotateZ(Math.sin(ms * 0.11) * 0.006);
+    }
   }
 
   /**
@@ -1024,7 +1080,7 @@ export class MuseeScene {
   private image(): void {
     this.horloge.update();
     const t = this.horloge.getElapsed();
-    if (!etat.calme) this.animerCroupier(this.horloge.getDelta());
+    if (!etat.calme && !this.saut) this.animerCroupier(this.horloge.getDelta());
     if (this.trajet) {
       const { de, vers, t0, duree, fin } = this.trajet;
       const u = Math.min(1, (performance.now() - t0) / duree);
@@ -1045,10 +1101,11 @@ export class MuseeScene {
     this.camera.lookAt(this.vue.cible);
     if (!etat.calme) {
       this.caisse.rotation.y = Math.sin(t * 0.7) * 0.35;
-      this.croupier.scale.y = 1 + Math.sin(t * 2) * 0.008;
+      if (!this.saut) this.croupier.scale.y = 1 + Math.sin(t * 2) * 0.008;
       this.hologramme.rotation.y = t * 0.5;
       this.hologramme.children.forEach((c, i) => { if (c instanceof THREE.Mesh) c.rotation.z = t * (0.3 + i * 0.25); });
     }
+    if (this.saut) this.animerSaut();
     const musee = this.lieu === 'musee' && !this.trajet;
     this.decor.faisceauxVisibles = this.lieu === 'hall';
     for (const e of this.enseignes) e.visible = this.lieu === 'hall' || Boolean(this.trajet);

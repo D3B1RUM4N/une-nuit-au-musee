@@ -25,6 +25,7 @@ function jambesEtBras(g: THREE.Group): void {
     g.add(piece(new THREE.BoxGeometry(0.13, 0.08, 0.26), SATIN, cote * 0.11, 0.04, 0.05));
 
     const bras = new THREE.Group();
+    bras.name = 'bras';
     bras.position.set(cote * 0.31, 1.5, 0);
     bras.rotation.z = cote * 0.12;
     bras.add(piece(new THREE.CylinderGeometry(0.075, 0.07, 0.56, 16), SMOKING, 0, -0.28, 0));
@@ -97,4 +98,9 @@ export function construireCroupier(): THREE.Group {
   tete(corps);
   corps.scale.setScalar(TAILLE);
   return new THREE.Group().add(corps);
+}
+
+/** Lève les bras devant lui, de 0 (le long du corps) à 1 (tendus vers le joueur, un peu au-dessus de l'horizontale). */
+export function tendreBras(croupier: THREE.Object3D, part: number): void {
+  croupier.traverse((o) => { if (o.name === 'bras') o.rotation.x = -part * 1.75; });
 }

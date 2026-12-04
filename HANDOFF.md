@@ -120,7 +120,10 @@ monorepo pnpm (apps/server, apps/client, packages/shared).
   3 changements par seconde, tout coupé ou figé par « Réduire les effets » (aussi
   sur l'accueil) et `prefers-reduced-motion`. À garder pour tout nouvel effet.
 - Croupier qui retient le joueur (`ui/retenue.ts` : quand on quitte une table
-  juste après une défaite) : **à faire valider par l'équipe** (jumpscare : ruée depuis le noir, flash, son).
+  juste après une défaite) : **à faire valider par l'équipe**. Le croupier 3D saute
+  depuis son poste sur le joueur, bras tendus, et la caméra tremble une demi-seconde
+  quand il l'attrape (`MuseeScene.sauterSurJoueur`) ; flash et son à l'arrivée. Mode calme : il est
+  déjà face au joueur, sans saut ni son.
 - Commits sans aucune mention de Claude.
 
 ## Services externes (registre RGPD)
