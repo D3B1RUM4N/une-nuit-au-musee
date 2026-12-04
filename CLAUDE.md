@@ -60,7 +60,7 @@ l'existant (nouvelle classe + enregistrement dans le registre ou le conteneur).
   redessinées sur place, budget 2 s par coup, `DUREE_ANIM_MS`). Attention : `couleur`
   est déjà la couleur de la roulette, d'où `ansi` et non `couleur`. Redirigé ou
   en tuyau, curl garde les codes : ajouter `?ansi=0&anim=0`.
-- `curl /` joue une roulette de bienvenue de 5 s (bille qui ralentit sur le 0),
+- `curl /` joue une roulette de bienvenue de 3 s (bille qui ralentit sur le 0),
   puis l'accueil ; en script, `?anim=0` (`?ansi=0&anim=0` = `test/ref/accueil.txt`).
 - Route inconnue au terminal : 404 stylé « Adresse inconnue » (2 s animé) avec
   `Tu voulais dire : curl -sL "…" ?`. La même suggestion accompagne le 400 d'une
@@ -74,6 +74,7 @@ l'existant (nouvelle classe + enregistrement dans le registre ou le conteneur).
 | `/` | accueil (client 3D ou aide texte) |
 | `/nouvelle?nom=` | crée une partie, renvoie son id (`nom` facultatif : pseudonyme du Hall of Fame) |
 | `/p/:id` | état : solde, musée, fin éventuelle |
+| `/?partie=:id` | navigateur : ouvre le client 3D sur la partie jouée au terminal (lien affiché par curl) |
 | `/p/:id/caisses` | catalogue des caisses |
 | `/p/:id/caisse/:type` | ouvre une caisse (alias `/p/:id/caisses/:type`) |
 | `/p/:id/jouer/:jeu?mise=&souvenirs=a,b&...` | mini-jeu (roulette, machine, roue, grattage) |

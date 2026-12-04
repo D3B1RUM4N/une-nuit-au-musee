@@ -7,6 +7,15 @@
 > appellent `pnpm` directement, donc il faut un `pnpm` dans le PATH
 > (`corepack enable` ou petit script qui lance `corepack pnpm`).
 
+## Défi « curl-moi ça » (branche `dev`, 4 déc. 2026)
+
+- Accueil : animation 3 s (`DUREE_ACCUEIL_MS`), pitch 3 lignes, commandes citées (`"$SITE/..."`).
+- `/?partie=<id>` : le client reprend la partie jouée au curl ; lien affiché dans `aide()`.
+- « Ensuite : » sur verite, classement, souvenirs, fiches ; `/souvenirs` en cadre 80 col. (`texte.catalogue`).
+- Risque connu : dans une copie sans curseur (jury), les images de l'animation s'empilent avant l'accueil ; repli `?anim=0`.
+- À faire : `curl -sL --max-time 10` sur le site déployé depuis un autre réseau (après fusion `dev` → `main`).
+- Design : `docs/superpowers/specs/2026-12-04-curl-moi-ca-design.md`.
+
 ## MCP : IA face au croupier (branche `dev`, 4 déc. 2026)
 
 - Nouveaux tools : `catalogue_souvenirs`, `fiche_souvenir`, `roulette_tapis` ; prompt `joueur_raisonnable`.
