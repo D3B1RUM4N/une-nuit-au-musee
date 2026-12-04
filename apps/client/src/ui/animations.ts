@@ -14,13 +14,13 @@ type Animation = (scene: MuseeScene, r: ResultatJeu, zone: HTMLElement) => Promi
 
 // La vraie bille tourne dans le cylindre 3D et tombe sur le numéro tiré par le serveur.
 const roulette: Animation = async (scene, r, zone) => {
-  const d = r.details as { numero: number; tombe: string };
+  const d = r.details as { numero: number; tombe: string; libelle?: string };
   zone.textContent = 'Rien ne va plus…';
   const cliquetis = setInterval(() => bip(500 + Math.random() * 200, 0.015), 140);
   await scene.lancerBille(d.numero);
   clearInterval(cliquetis);
   const c = d.numero === 0 ? '#1c7a4c' : ROUGES.has(d.numero) ? '#9e1f2d' : '#16110f';
-  zone.innerHTML = `<span class="numero" style="background:${c}">${d.numero}</span> ${echapper(d.tombe[0]!.toUpperCase() + d.tombe.slice(1))}`;
+  zone.innerHTML = `<span class="numero" style="background:${c}">${d.numero}</span> ${echapper(d.tombe[0]!.toUpperCase() + d.tombe.slice(1))}${d.libelle ? ` <small class="pari-joue">· ton pari : ${echapper(d.libelle)}</small>` : ''}`;
 };
 
 // Les rouleaux 3D s'arrêtent un par un ; le dernier traîne (presque-gagné).

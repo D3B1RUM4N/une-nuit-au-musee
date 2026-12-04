@@ -1,8 +1,9 @@
 // Interface 2D : HUD, bulle du croupier et panneaux. Ne calcule rien :
 // elle affiche ce que le serveur renvoie.
-import type { EtatPartie, InfoCaisse, NomJeu, ResultatFin, Souvenir, TypeCaisse } from '@musee/shared';
+import type { EtatPartie, InfoCaisse, NomJeu, ResultatFin, Souvenir, TypeCaisse, TypePari } from '@musee/shared';
 import { $, RARETE_NOM, echapper, etat } from '../etat.ts';
 import { coffre } from './coffres.ts';
+import { brancherTapis, htmlTapis, multiplicateurRoulette, pariRoulette } from './tapis.ts';
 import { lancerEclats } from './revelation.ts';
 import { bip } from '../sons.ts';
 
@@ -122,14 +123,16 @@ export function majCaisses(): void {
 export interface Pari {
   mise: number;
   souvenirs: string[];
-  couleur?: 'rouge' | 'noir' | undefined;
+  /** Roulette : pari du casino et numéros joués. */
+  pari?: TypePari | undefined;
+  numeros?: number[] | undefined;
 }
 
 function lirePari(): Pari {
   return {
     mise: Number($<HTMLInputElement>('#mise').value || 0),
     souvenirs: [...document.querySelectorAll<HTMLInputElement>('.souvenirs input:checked')].map((i) => i.value),
-    couleur: document.querySelector<HTMLInputElement>('input[name=couleur]:checked')?.value as Pari['couleur'],
+    ...(document.querySelector('.tapis-roulette') ? pariRoulette() ?? {} : {}),
   };
 }
 
@@ -146,15 +149,21 @@ export function panneauJeu(jeu: NomJeu, miser: (pari: Pari) => void): void {
         <p><span id="mise-niveau">Prudent</span> · gain possible jusqu'à <b id="mise-gain">0</b> neurones</p>
         <small>min ${p.miseMin}, max ${p.miseMax} · plus tu mises, plus le gain peut être gros</small></div>
     </div>
-    ${jeu === 'roulette' ? `<label>Couleur</label><div class="couleurs">
-      <label><input type="radio" name="couleur" value="rouge" checked> Rouge</label>
-      <label><input type="radio" name="couleur" value="noir"> Noir</label></div>` : ''}
+    ${jeu === 'roulette' ? `<label>Ton pari</label>${htmlTapis()}` : ''}
     ${possedes.length ? `<label>Ajouter des souvenirs à la mise</label><div class="souvenirs">${possedes.map((s) =>
       `<label><input type="checkbox" value="${s.id}"> <span class="r-${s.rarete}">${echapper(s.titre)}</span><span class="valeur">${s.valeur}</span></label>`).join('')}</div>` : ''}
     <p id="res-jeu" class="resultat" aria-live="polite"></p>
     <div class="actions"><button class="principal" id="btn-miser">Jouer</button><button data-fermer>Fermer</button></div>`, true);
-  $('#btn-miser').addEventListener('click', () => miser(lirePari()));
+  $('#btn-miser').addEventListener('click', () => {
+    // Un cheval à moitié choisi n'est pas un pari : on le signale au lieu de jouer.
+    if (jeu === 'roulette' && !pariRoulette()) return void $('#pari-resume').classList.add('alerte');
+    miser(lirePari());
+  });
   brancherMise(jeu);
+  if (jeu === 'roulette') brancherTapis(() => {
+    $('#pari-resume').classList.remove('alerte');
+    $('#mise').dispatchEvent(new Event('input'));
+  });
 }
 
 /** Multiplicateur maximal de chaque jeu (identique aux réglages du serveur). */
@@ -178,7 +187,7 @@ function brancherMise(jeu: NomJeu): void {
       .reduce((t, i) => t + (etat.catalogue.find((s) => s.id === i.value)?.valeur ?? 0), 0);
     const total = Number(champ.value || 0) + souvenirs;
     const niveau = niveauMise(total, p.miseMax);
-    $('#mise-gain').textContent = (total * GAIN_MAX[jeu]).toLocaleString('fr-FR');
+    $('#mise-gain').textContent = Math.round(total * (jeu === 'roulette' ? multiplicateurRoulette() : GAIN_MAX[jeu])).toLocaleString('fr-FR');
     $('#mise-niveau').textContent = NIVEAUX[niveau]! + (souvenirs ? ` (+${souvenirs} en souvenirs)` : '');
     $<HTMLElement>('.jauge span').style.width = `${Math.min(100, (total / p.miseMax) * 100)}%`;
     panneau.dataset.niveau = String(niveau);

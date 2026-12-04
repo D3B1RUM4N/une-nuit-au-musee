@@ -174,6 +174,9 @@ monorepo pnpm (apps/server, apps/client, packages/shared).
   (feuilletable ‹ › parmi les souvenirs possédés) et `GET /souvenirs/:id` (texte/JSON).
 - En-tête : icônes en pixel art (`apps/client/src/icones/`) à la place des libellés
   « Neurones » et « Musée » ; le texte reste en `alt` pour les lecteurs d'écran.
+- Roulette : tous les paris du casino (`packages/shared/src/roulette.ts`, tapis
+  `apps/client/src/ui/tapis.ts`, `GET /roulette`). Pas de « la partage » ni « en
+  prison » sur le zéro (règles françaises) : le zéro fait perdre les chances simples.
 - Commits sans aucune mention de Claude.
 
 ## Services externes (registre RGPD)

@@ -4,6 +4,7 @@ import type { EtatPartie, NomJeu, ResultatCaisse, ResultatFin, ResultatJeu, Type
 import type { ConfigEconomie } from '../domain/config.ts';
 import { ErreurJeu } from '../domain/erreurs.ts';
 import { resumerHistorique } from '../domain/historique.ts';
+import type { ParamsMiniJeu } from '../domain/minijeux/MiniJeu.ts';
 import type { RegistreMiniJeux } from '../domain/minijeux/registre.ts';
 import { Partie, type Evenement } from '../domain/Partie.ts';
 import { creerRng } from '../domain/rng.ts';
@@ -107,11 +108,11 @@ export class Jouer {
   ) {}
   async executer(
     id: string, jeu: NomJeu,
-    entree: { mise: number; souvenirs: string[]; couleur?: 'rouge' | 'noir' | undefined },
+    entree: { mise: number; souvenirs: string[] } & ParamsMiniJeu,
     options: { iaDifferee?: boolean } = {},
   ): Promise<ResultatJeu> {
     const partie = trouver(this.depot, id);
-    const r = partie.jouer(jeu, entree.mise, entree.souvenirs, { couleur: entree.couleur });
+    const r = partie.jouer(jeu, entree.mise, entree.souvenirs, { couleur: entree.couleur, pari: entree.pari, numeros: entree.numeros });
     await this.depot.enregistrer(partie);
     const etat = partie.etat();
     const contexte = {

@@ -292,6 +292,31 @@ body.calme .drop-bandeau, body.calme .drop .legende { opacity: 1; transform: non
 .feuilleter { align-items: center; justify-content: space-between; }
 .feuilleter span { color: var(--doux); font-size: .85rem; }
 
+/* Tapis de roulette : 0, trois rangées de 12, colonnes, douzaines, chances simples. */
+.tapis-roulette { margin: .3rem 0 .6rem; }
+.modes { display: flex; gap: .25rem; flex-wrap: wrap; margin-bottom: .4rem; }
+.mode { flex: 1; padding: .3rem .2rem; font-size: .78rem; border: 1px solid #c9a24b55; border-radius: 6px; background: #1a1411; color: var(--texte); cursor: pointer; line-height: 1.1; }
+.mode small { display: block; font-size: .65rem; color: var(--doux); }
+.mode[aria-pressed=true] { background: var(--or); color: #1a1008; border-color: var(--or-clair); }
+.mode[aria-pressed=true] small { color: #3a2610; }
+.grille-tapis { display: grid; grid-template-columns: 1.3fr repeat(12, 1fr) 1.3fr; grid-auto-rows: minmax(26px, auto); gap: 2px; padding: 5px; background: #0e4a2c; border: 2px solid #c9a24b88; border-radius: 8px; }
+.grille-tapis .case { position: relative; padding: 0; min-width: 0; border: 1px solid #ffffff40; border-radius: 3px; color: #fff; font: 700 .72rem/1 system-ui, sans-serif; background: #0f5a35; cursor: pointer; }
+.grille-tapis .case:hover, .grille-tapis .case:focus-visible { outline: 2px solid var(--or-clair); outline-offset: -1px; z-index: 1; }
+.grille-tapis .c-rouge { background: #a3192b; } .grille-tapis .c-noir { background: #16110f; } .grille-tapis .c-vert { background: #157a46; }
+.grille-tapis .zero { grid-row: span 3; border-radius: 14px 3px 3px 14px; font-size: .9rem; }
+.grille-tapis .dz { grid-column: span 4; } .grille-tapis .dz:first-of-type { grid-column: 2 / span 4; }
+.grille-tapis .simple { grid-column: span 2; } .grille-tapis .simple.ext[data-pari=manque] { grid-column: 2 / span 2; }
+.grille-tapis .ext { font-weight: 600; font-size: .68rem; }
+.grille-tapis .case.couvert { box-shadow: inset 0 0 0 2px var(--or-clair), 0 0 10px #ffc457aa; }
+.grille-tapis .case.couvert::after { content: ""; position: absolute; top: 50%; left: 50%; width: 13px; height: 13px; margin: -6.5px; border-radius: 50%; background: radial-gradient(circle, #fff 0 25%, #c4455a 26% 60%, #fff 61% 70%, #c4455a 71%); box-shadow: 0 1px 3px #000a; pointer-events: none; }
+.grille-tapis .ext.couvert::after { top: 3px; left: auto; right: 3px; margin: 0; width: 10px; height: 10px; }
+.grille-tapis .case.attente { box-shadow: inset 0 0 0 2px #7fd3ff; animation: clignote 1s ease-in-out infinite; }
+@keyframes clignote { 50% { box-shadow: inset 0 0 0 2px transparent; } }
+body.calme .grille-tapis .case.attente { animation: none; }
+.pari-resume { margin: .4rem 0 0; font-size: .85rem; min-height: 1.2em; }
+.pari-resume.alerte { color: #ff9a9a; }
+.pari-joue { color: var(--doux); font-size: .8em; }
+
 /* Comptoir : trois coffrets, du plus modeste au plus précieux. */
 .coffres { display: flex; flex-direction: column; gap: .55rem; }
 .coffret { display: grid; grid-template-columns: 86px 1fr auto; align-items: center; gap: .6rem; padding: .5rem .7rem; text-align: left;
