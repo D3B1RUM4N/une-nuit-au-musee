@@ -7,6 +7,7 @@ import { RARETE_COULEUR, etat } from '../etat.ts';
 import { IMPACT_RETENUE } from '../ui/retenue.ts';
 import { construireCroupier, tendreBras } from './Croupier.ts';
 import { Lumieres } from './Lumieres.ts';
+import { aUnObjet3D, objet3D } from './Objets3D.ts';
 
 export type ActionScene =
   | { type: 'jeu'; jeu: NomJeu }
@@ -18,7 +19,7 @@ export type ActionScene =
 /** Points de vue de la caméra. */
 export type Lieu = 'hall' | 'caisses' | 'musee' | NomJeu;
 
-interface Tableau { lueur: THREE.Sprite; aura: THREE.Sprite; groupe: THREE.Group; cadre: THREE.Mesh<THREE.BoxGeometry, THREE.MeshStandardMaterial>; toile: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>; s: Souvenir; obtenu: boolean }
+interface Tableau { objet?: THREE.Group; lueur: THREE.Sprite; aura: THREE.Sprite; groupe: THREE.Group; cadre: THREE.Mesh<THREE.BoxGeometry, THREE.MeshStandardMaterial>; toile: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>; s: Souvenir; obtenu: boolean }
 interface Gerbe { points: THREE.Points<THREE.BufferGeometry, THREE.PointsMaterial>; vit: THREE.Vector3[]; vie: number; gravite: number }
 interface Vue { pos: THREE.Vector3; cible: THREE.Vector3 }
 interface Trajet { de: Vue; vers: Vue; t0: number; duree: number; fin: () => void }
@@ -1253,6 +1254,11 @@ export class MuseeScene {
         const p = new THREE.Vector3((Math.random() - 0.5) * 1.8, (Math.random() - 0.5) * 2.1, 0.3);
         this.gerbe(tab.groupe.localToWorld(p), 0xfff1c0, 5, 0.08);
       }
+      if (tab.objet && !etat.calme) {
+        const modele = tab.objet.userData.modele as THREE.Group;
+        modele.rotation.y = t * 0.6 + phase;
+        (modele.userData.anime as ((t: number) => void) | undefined)?.(t + phase);
+      }
       // Bond du tableau cliqué : grossit vite, retombe avec un petit rebond.
       let echelle = 1;
       if (this.enAvant?.id === tab.s.id) {
@@ -1295,8 +1301,23 @@ export class MuseeScene {
       aura.visible = false;
       aura.raycast = () => {};
       groupe.add(aura, lueur, cadre, toile);
+      // Épiques et légendaires : une fois obtenus, leur objet 3D tourne sur un socle, dans la niche du cadre.
+      let objet: THREE.Group | undefined;
+      const modele = objet3D(s.id);
+      if (modele) {
+        objet = new THREE.Group();
+        const socle = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.42, 0.1, 32), metal());
+        socle.position.y = -0.66;
+        modele.scale.multiplyScalar(1.05);
+        modele.position.y = -0.61;
+        objet.add(socle, modele);
+        objet.position.z = 0.34;
+        objet.visible = false;
+        objet.userData.modele = modele;
+        groupe.add(objet);
+      }
       this.scene.add(groupe);
-      this.tableaux.set(s.id, { lueur, aura, groupe, cadre, toile, s, obtenu: false });
+      this.tableaux.set(s.id, { objet, lueur, aura, groupe, cadre, toile, s, obtenu: false });
       this.rendreCliquable(groupe, { type: 'souvenir', id: s.id });
     });
   }
@@ -1314,6 +1335,7 @@ export class MuseeScene {
       t.cadre.material.emissive.setHex(obtenu && t.s.rarete !== 'commun' ? couleur : 0x000000);
       t.cadre.material.emissiveIntensity = t.s.rarete === 'legendaire' ? 0.7 : 0.3;
       t.lueur.visible = obtenu;
+      if (t.objet) t.objet.visible = obtenu;
       t.aura.visible = obtenu && AURA[t.s.rarete].rayons > 0;
       t.lueur.material.opacity = { commun: 0.25, rare: 0.45, epique: 0.6, legendaire: 0.85 }[t.s.rarete];
     }
@@ -1347,6 +1369,31 @@ export class MuseeScene {
       if (!obtenu) {
         g.font = `bold 140px ${SERIF}`;
         g.fillText('?', 128, 200);
+      } else if (aUnObjet3D(s.id)) {
+        // Niche éclairée : l'objet 3D tourne devant, le titre est en haut.
+        const fond = g.createRadialGradient(128, 190, 10, 128, 190, 200);
+        fond.addColorStop(0, '#4a3828');
+        fond.addColorStop(1, '#0c0806');
+        g.fillStyle = fond;
+        g.fillRect(0, 0, 256, 320);
+        const faisceau = g.createLinearGradient(0, 60, 0, 320);
+        faisceau.addColorStop(0, '#fff3d044');
+        faisceau.addColorStop(1, '#fff3d000');
+        g.fillStyle = faisceau;
+        g.beginPath();
+        g.moveTo(98, 60);
+        g.lineTo(158, 60);
+        g.lineTo(236, 320);
+        g.lineTo(20, 320);
+        g.fill();
+        g.fillStyle = '#14100ee6';
+        g.fillRect(0, 0, 256, 60);
+        g.fillStyle = '#ecd9a0';
+        g.font = 'bold 20px system-ui';
+        g.fillText(s.titre.slice(0, 22), 128, 28);
+        g.font = '16px system-ui';
+        g.fillStyle = '#aaa';
+        g.fillText(String(s.annee), 128, 50);
       } else if (img) {
         const ratio = Math.max(256 / img.width, 250 / img.height);
         g.drawImage(img, (256 - img.width * ratio) / 2, (250 - img.height * ratio) / 2, img.width * ratio, img.height * ratio);
