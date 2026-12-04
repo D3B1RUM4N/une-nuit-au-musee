@@ -211,5 +211,5 @@ export function nonTrouve(chemin: string, suggestion: string | null, base: strin
   const aide = suggestion
     ? [`Tu voulais dire : curl -sL "${base}${suggestion}" ?`]
     : [`Retour à l'accueil : curl -sL "${base}/"`];
-  return cadre('OUPS', [peindre(st, 'rouge', `Introuvable : ${nettoyer(chemin)}`), '', ...aide], st);
+  return cadre('OUPS', [peindre(st, 'rouge', `Adresse inconnue : ${nettoyer(chemin)}`), '', ...aide], st);
 }

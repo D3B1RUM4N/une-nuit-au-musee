@@ -202,3 +202,62 @@ describe('404', () => {
     expect(nettoyer('/ok')).toBe('/ok');
   });
 });
+
+describe('400 avec suggestion (faute dans une valeur)', () => {
+  const t = (url: string, h: Record<string, string> = curl) => app.inject({ url, headers: h });
+
+  it('caisse/bronz : 400 et suggestion', async () => {
+    const r = await t('/p/f7882b/caisse/bronz?ansi=0&anim=0');
+    expect(r.statusCode).toBe(400);
+    expect(r.headers['referrer-policy']).toBe('no-referrer');
+    expect(r.body).toContain('/p/f7882b/caisse/bronze');
+    expect(r.body).not.toContain('\x1b');
+    expect(r.body.split('\n').every((l) => largeur(l) <= 80)).toBe(true);
+  });
+
+  it('caisses/bronz : 400 et suggestion', async () => {
+    const r = await t('/p/f7882b/caisses/bronz?ansi=0');
+    expect(r.statusCode).toBe(400);
+    expect(r.body).toMatch(/\/p\/f7882b\/caisses?\/bronze/);
+  });
+
+  it('jouer/rouletter : la query est conservée', async () => {
+    const r = await t('/p/f7882b/jouer/rouletter?mise=50&couleur=rouge&ansi=0');
+    expect(r.statusCode).toBe(400);
+    expect(r.body).toContain('/p/f7882b/jouer/roulette?mise=50&couleur=rouge&ansi=0');
+  });
+
+  it('chemin valide, mauvaise query : erreur simple', async () => {
+    const { id } = (await app.inject({ url: '/nouvelle?format=json' })).json();
+    const r = await t(`/p/${id}/jouer/roulette?mise=50&couleur=bleu&ansi=0`);
+    expect(r.statusCode).toBe(400);
+    expect(r.body).not.toContain('Tu voulais dire');
+  });
+
+  it('JSON inchangé', async () => {
+    const r = await t('/p/f7882b/caisse/bronz', { accept: 'application/json' });
+    expect(r.statusCode).toBe(400);
+    expect(Object.keys(r.json())).toEqual(['erreur']);
+  });
+
+  it('requête trop longue : retirée de la suggestion, 80 colonnes', async () => {
+    const q = 'x=' + 'a'.repeat(120);
+    const r = await t(`/p/f7882b/caisse/bronz?${q}&ansi=0`);
+    expect(r.body).toContain('/p/f7882b/caisse/bronze"');
+    expect(r.body).not.toContain('aaaa');
+    expect(r.body).not.toContain('\x1b');
+    expect(r.body.split('\n').every((l) => largeur(l) <= 80)).toBe(true);
+  });
+
+  it('les fichiers du client ne sont pas des suggestions', async () => {
+    const dossier = mkdtempSync(join(tmpdir(), 'musee-'));
+    mkdirSync(join(dossier, 'assets'));
+    writeFileSync(join(dossier, 'assets', 'app-abc.js'), 'x');
+    const a = await construireApp(creerConteneur({ env: {} }), { dossierClient: dossier, dossierImages: '/inexistant' });
+    const r = await a.inject({ url: '/assets/app-abd.js?ansi=0', headers: curl });
+    expect(r.statusCode).toBe(404);
+    expect(r.body).not.toContain('Tu voulais dire');
+    await a.close();
+    rmSync(dossier, { recursive: true });
+  });
+});
