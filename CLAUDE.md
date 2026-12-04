@@ -60,6 +60,11 @@ l'existant (nouvelle classe + enregistrement dans le registre ou le conteneur).
   redessinées sur place, budget 2 s par coup, `DUREE_ANIM_MS`). Attention : `couleur`
   est déjà la couleur de la roulette, d'où `ansi` et non `couleur`. Redirigé ou
   en tuyau, curl garde les codes : ajouter `?ansi=0&anim=0`.
+- `curl /` joue une roulette de bienvenue de 5 s (bille qui ralentit sur le 0),
+  puis l'accueil ; en script, `?anim=0` (`?ansi=0&anim=0` = `test/ref/accueil.txt`).
+- Route inconnue au terminal : 404 stylé « Adresse inconnue » (2 s animé) avec
+  `Tu voulais dire : curl -sL "…" ?`. La même suggestion accompagne le 400 d'une
+  valeur fautive (`/p/<id>/caisse/bronz`). Statuts inchangés ; JSON inchangé.
 - Sinon (navigateur) → `/` sert le client 3D.
 
 ### Routes (GET ou POST, paramètres en query ou corps JSON)

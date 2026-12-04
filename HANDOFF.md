@@ -21,6 +21,25 @@
 - Vocabulaire du domaine dans `GLOSSARY.md` (coup, série, gain ≠ victoire).
 - Aucun nouveau service externe.
 
+## Rendu curl : accueil animé et 404 stylé (branche `dev`)
+
+- `curl /` : roulette de bienvenue de 5 s (roue ovale de 16 cases, bille qui
+  ralentit sur le 0, BIENVENUE au centre), dernière image = accueil inchangé.
+- Route inconnue au terminal : 404 « Adresse inconnue » animé 2 s (la bille sort
+  de la roue, bordure rouge) et `Tu voulais dire : curl -sL "…" ?`
+  (`http/suggestion.ts`, routes collectées par un hook `onRoute`, routes de
+  fichiers statiques exclues). Même suggestion pour le 400 d'une valeur fautive
+  (`/p/<id>/caisse/bronz`). Statuts 404/400 conservés ; clients JSON inchangés.
+- Test : `pnpm test`, `pnpm build && pnpm start`, `apps/server/scripts/partie-curl.sh`,
+  puis `curl -sL localhost:3000/`, `curl -sL localhost:3000/p/f7882b/caiss/bronze`.
+- Limites : jamais vu dans un vrai terminal (octets vérifiés seulement) ; 256
+  couleurs et UTF-8 exigés ; suggestions seulement pour des chemins de même
+  profondeur et segments de 60 caractères au plus ; query écartée de la
+  suggestion si elle sort de `[\w=&,.\-]` ou dépasse une ligne ; l'accueil dure 5 s,
+  donc les scripts doivent utiliser `?anim=0` ; une requête HEAD déclenche aussi
+  le minuteur d'animation.
+- Aucun nouveau service externe.
+
 ## Rendu curl : couleurs et animations (branche `dev`)
 
 - Terminal curl en couleurs ANSI (`rendus/style.ts`) et animé : caisses et
