@@ -19,9 +19,9 @@
 
 ## 2. Économie et ressources
 
-- **Monnaie (Neurones) :** capital initial attribué au démarrage de la partie (fixé par simulation : 2200).
+- **Monnaie (Neurones) :** capital initial attribué au démarrage de la partie (fixé par simulation : 2000).
 - **Collectibles (Souvenirs) :** effigies d'exploits futurs de l'humanité ou de mèmes d'internet, datées entre 2026 et 2046, définies par un titre, un visuel/texte, un niveau de rareté et une valeur fixe en neurones.
-- **Gestion des doublons :** tout souvenir obtenu en double est automatiquement détruit et converti en neurones à hauteur de 50 % de sa valeur, plafonné à 50 % du prix payé pour ce souvenir (sinon racheter des caisses pleines de doublons rapporterait des neurones). Caisses : Bronze 1 souvenir (35), Argent 3 souvenirs (100), Or 6 souvenirs (240).
+- **Gestion des doublons :** tout souvenir obtenu en double est automatiquement détruit et converti en neurones à hauteur de 50 % de sa valeur, plafonné à 50 % du prix payé pour ce souvenir (sinon racheter des caisses pleines de doublons rapporterait des neurones). Caisses : Bronze 1 souvenir (40), Argent 2 souvenirs (100), Or 6 souvenirs (240).
 - **[V4] Mises :** mise minimale et mise maximale définies pour chaque mini-jeu. [À DÉCIDER : autoriser le « tout miser » ou non]
 - **[V5] Mises :** une mise minimale (10) et une maximale (1000) communes aux 4 jeux. Pas de bouton « tout miser » : on peut miser tout son solde s'il est sous 1000.
 - **[V4] Équilibrage :** la victoire doit être atteignable en 10 à 15 minutes, mais le joueur doit passer au moins une fois par la mise d'un souvenir (F4). Pistes :
@@ -287,6 +287,6 @@ Site en ligne : https://ndi26.cnampagnon.fr. Chaque fusion dans `main` est dépl
 
 ### Décisions encore ouvertes
 
-- **Capital de départ.** Aujourd'hui 2200, soit ~84 % de victoires et ~57 % de parties passées par la faillite, d'après les simulations. 2000 est conseillé (80 % / 69 %) pour que la mise de souvenirs (F4) soit plus souvent vécue.
+- **Capital de départ.** 2000 neurones, Bronze 40, Argent 100 pour 2 souvenirs : le joueur type gagne dans ~61 % des parties (en ~59 actions), 78 % passent par la faillite (acceptée) ; Bronze seul ~1 %, Argent seul 0 %, Or seul 0 % (`pnpm simuler`).
 - **Offres limitées (F2) et comparaison « sans casino » (F7)** : à faire, ou à retirer du périmètre.
 - **Clé API Claude** à poser sur le serveur (`ANTHROPIC_API_KEY`). En ligne, le croupier ne répond pour l'instant qu'avec ses répliques écrites.
