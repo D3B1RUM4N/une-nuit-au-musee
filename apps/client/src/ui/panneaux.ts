@@ -59,12 +59,21 @@ export function panneauSouvenir(id: string): void {
     ouvrirPanneau(`<h2>Emplacement vide</h2><p>Ce souvenir n'a pas encore été retrouvé. Ouvre des caisses au comptoir.</p>${boutonFermer}`, true);
     return;
   }
-  ouvrirPanneau(`<h2>${echapper(s.titre)}</h2><p class="r-${s.rarete}">${RARETE_NOM[s.rarete]} — ${s.valeur} neurones — ${s.annee}</p>
-    ${s.image ? `<img src="/${echapper(s.image)}" alt="" style="display:block;margin:auto;max-width:100%;max-height:30vh">` : ''}
+  ouvrirPanneau(`<div class="fiche-carte fiche-${s.rarete}">
+      ${s.image ? `<img src="/${echapper(s.image)}" alt="">` : ''}
+      <h2>${echapper(s.titre)}</h2><p class="r-${s.rarete}">${RARETE_NOM[s.rarete]} — ${s.valeur} neurones — ${s.annee}</p>
+    </div>
     <p><span class="badge-${s.reel ? 'reel' : 'fiction'}">${s.reel ? 'Fait réel' : 'Fiction'}</span> ${echapper(s.description)}</p>
     ${s.anecdote ? `<aside class="anecdote"><b>${s.reel ? 'Le saviez-vous ?' : 'Le vrai du faux'}</b>${echapper(s.anecdote)}</aside>` : ''}${boutonFermer}`, true);
   const image = document.querySelector<HTMLImageElement>('#panneau img');
   image?.addEventListener('error', () => image.remove());
+  auSouvenir(id);
+}
+
+let auSouvenir = (_id: string): void => {};
+/** Appelé quand la fiche d'un souvenir obtenu s'ouvre (la scène fait bondir son tableau). */
+export function siSouvenirMontre(action: (id: string) => void): void {
+  auSouvenir = action;
 }
 
 export function panneauCaisses(caisses: InfoCaisse[], ouvrir: (type: TypeCaisse) => void): void {
@@ -207,7 +216,7 @@ export function panneauMusee(musee: readonly string[], catalogue: readonly Souve
     <p class="progression-musee"><b>${possedes.length}</b> / ${catalogue.length} souvenirs · valeur ${valeur} neurones</p>
     <div class="jauge"><span style="width:${(possedes.length / catalogue.length) * 100}%"></span></div>
     <p class="petit">Clique un tableau sur le mur pour le voir de près.</p>
-    ${possedes.length ? `<ul class="liste-musee">${possedes.map((s) => `<li><button data-souvenir="${s.id}" class="discret"><span class="r-${s.rarete}">●</span> ${echapper(s.titre)}</button></li>`).join('')}</ul>` : "<p>Aucun souvenir pour l'instant : le mur attend.</p>"}
+    ${possedes.length ? `<ul class="liste-musee">${possedes.map((s) => `<li><button data-souvenir="${s.id}" class="discret item-${s.rarete}"><span class="r-${s.rarete}">●</span> ${echapper(s.titre)}</button></li>`).join('')}</ul>` : "<p>Aucun souvenir pour l'instant : le mur attend.</p>"}
     ${boutonFermer}`, true);
   $('#panneau').classList.add('etroit');
   surClic('[data-souvenir]', (b) => panneauSouvenir(b.dataset.souvenir!));

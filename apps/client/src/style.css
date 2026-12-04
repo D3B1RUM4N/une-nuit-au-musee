@@ -50,8 +50,6 @@ button:disabled { opacity: .55; cursor: wait; }
 #panneau th { color: var(--or); font-weight: 600; }
 .erreur { color: #ee8377; }
 .r-commun { color: var(--commun); } .r-rare { color: var(--rare); } .r-epique { color: var(--epique); } .r-legendaire { color: var(--legendaire); }
-.grille-grattage { display: grid; grid-template-columns: repeat(3, 4rem); gap: .35rem; justify-content: center; }
-.grille-grattage span { background: var(--feutre); border: 1px solid var(--or); border-radius: 4px; padding: .45rem; text-align: center; }
 
 .ecran { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
   text-align: center; padding: 2rem; background: radial-gradient(ellipse at 50% 35%, #5c1424, #240810 55%, #0c0a09); z-index: 20; }
@@ -141,12 +139,25 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 .numero { display: inline-grid; place-content: center; width: 2.6rem; height: 2.6rem; border-radius: 50%; font-weight: 800; color: #fff; border: 2px solid #f4eee0aa; flex: none; }
 @keyframes perte { 0% { transform: translateX(0); } 20% { transform: translateX(-8px); } 40% { transform: translateX(7px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(2px); } }
 /* Défaite : voile sombre et montant perdu qui s'effondre. */
-#perte { position: fixed; inset: 0; z-index: 40; pointer-events: none; display: flex; align-items: center; justify-content: center;
+#perte { position: fixed; inset: 0; z-index: 40; pointer-events: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .3rem;
   background: radial-gradient(circle, transparent 30%, #3a0a10aa); animation: voile 2.6s ease-out forwards; }
 #perte[hidden] { display: none; }
 #perte b { font-size: clamp(2rem, 7vw, 4.5rem); font-weight: 800; color: #e35a5a; text-shadow: 0 0 20px #9e1f2d; animation: effondre 1.6s cubic-bezier(.5, 0, .9, .4) forwards; }
 @keyframes voile { 0% { opacity: 0; } 8% { opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes effondre { 0% { transform: scale(1.3); opacity: 0; } 15% { transform: scale(1); opacity: 1; } 55% { transform: translateY(0) rotate(0); opacity: 1; } 100% { transform: translateY(40vh) rotate(14deg); opacity: 0; } }
+#perte .titre-perte { font-family: var(--titres); font-size: clamp(1.6rem, 5vw, 3rem); color: #e3b0b0; letter-spacing: .08em; text-transform: uppercase; animation: entree .4s cubic-bezier(.2, 1.6, .4, 1); }
+/* Le tirage en grand au-dessus du verdict (numéro, rouleaux, segment, ticket). */
+.tirage-gros { display: flex; gap: .4rem; align-items: center; justify-content: center; font-size: clamp(2.4rem, 7vw, 4.5rem); line-height: 1; margin-bottom: .4rem;
+  filter: drop-shadow(0 0 14px #000); animation: entree .35s cubic-bezier(.2, 1.6, .4, 1); }
+.tirage-gros:empty { display: none; }
+.tirage-gros .numero { width: 1.5em; height: 1.5em; font-size: .8em; }
+.numero.rouge { background: #9e1f2d; } .numero.noir { background: #16110f; } .numero.vert { background: #1c7a4c; }
+.tirage-gros .mini-grille { display: grid; grid-template-columns: repeat(3, auto); gap: .3rem; font-size: .5em; }
+.tirage-gros .mini-grille span { background: var(--feutre); border: 1px solid var(--or); border-radius: 6px; padding: .3rem .5rem; }
+.souvenirs-perdus { color: #ff8a8a; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; text-shadow: 0 0 12px #9e1f2d; }
+#gain .souvenirs-perdus, #perte .souvenirs-perdus { font-size: clamp(1rem, 2.5vw, 1.4rem); }
+/* Texte lu par les lecteurs d'écran seulement (le résultat visible est en grand au centre). */
+.lecteur { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 #perte .rejouer { position: absolute; bottom: 22vh; pointer-events: auto; font-size: 1.15rem; padding: .7rem 1.6rem; animation: entree .4s .5s both; }
 
 /* Le croupier saute sur le joueur dans la scène 3D (voir MuseeScene.sauterSurJoueur) :
@@ -179,6 +190,32 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 @keyframes retournement { 0% { transform: rotateY(0) scale(.6); } 60% { transform: rotateY(200deg) scale(1.08); } 100% { transform: rotateY(180deg) scale(1); } }
 @keyframes eclat-carte { 0% { opacity: .9; transform: scale(.5); } 100% { opacity: 0; transform: scale(1.6); } }
 .revelation .legende { margin-top: .8rem; font: 700 1.4rem var(--titres); color: var(--or-clair); text-align: center; animation: entree .5s .8s both; }
+
+/* Fiche d'un souvenir : la carte arrive en se retournant, avec un reflet et l'aura de sa rareté. */
+.fiche-carte { --aura: var(--commun); position: relative; margin: -.2rem 0 .6rem; padding: .7rem .7rem .3rem; border-radius: 12px; text-align: center;
+  border: 2px solid var(--aura); background: linear-gradient(170deg, #1d1714, #0d0a09); overflow: hidden;
+  box-shadow: 0 0 14px color-mix(in srgb, var(--aura) 40%, transparent);
+  transform-origin: 50% 60%; animation: fiche-entree .6s cubic-bezier(.2, 1.4, .4, 1) both; }
+.fiche-carte img { display: block; margin: auto; max-width: 100%; max-height: 28vh; border-radius: 6px; }
+.fiche-carte h2 { border-bottom: none; margin: .5rem 0 .2rem; padding: 0; }
+.fiche-carte p { margin: 0 0 .3rem; font-weight: 700; }
+/* Reflet qui balaie la carte une fois, à son arrivée. */
+.fiche-carte::after { content: ""; position: absolute; inset: -20%; pointer-events: none;
+  background: linear-gradient(110deg, transparent 40%, #ffffff55 50%, transparent 60%); transform: translateX(-120%);
+  animation: fiche-reflet 1s .45s ease-out both; }
+@keyframes fiche-entree { 0% { transform: perspective(700px) rotateY(-95deg) scale(.6); opacity: 0; } 60% { opacity: 1; } 100% { transform: none; } }
+@keyframes fiche-reflet { to { transform: translateX(120%); } }
+.fiche-rare { --aura: var(--rare); animation: fiche-entree .6s cubic-bezier(.2, 1.4, .4, 1) both, aura-pulse 2.4s .6s ease-in-out infinite; }
+.fiche-epique { --aura: var(--epique); animation: fiche-entree .7s cubic-bezier(.2, 1.4, .4, 1) both, aura-pulse 1.8s .7s ease-in-out infinite; }
+/* Légendaire : liseré qui tourne autour de la carte et aura plus forte. */
+.fiche-legendaire { --aura: var(--legendaire); border-color: transparent;
+  background: linear-gradient(170deg, #1d1714, #0d0a09) padding-box, conic-gradient(from var(--angle, 0deg), var(--legendaire), #fff7d6, var(--legendaire), #b58d38, var(--legendaire)) border-box;
+  animation: fiche-entree .8s cubic-bezier(.2, 1.4, .4, 1) both, aura-pulse 1.4s .8s ease-in-out infinite, tour 3s linear infinite; }
+@keyframes aura-pulse { 50% { box-shadow: 0 0 34px color-mix(in srgb, var(--aura) 75%, transparent), 0 0 70px color-mix(in srgb, var(--aura) 30%, transparent); } }
+.fiche-epique, .fiche-legendaire { box-shadow: 0 0 24px color-mix(in srgb, var(--aura) 55%, transparent); }
+/* Liste « Mon musée » : les grandes raretés brillent aussi. */
+.liste-musee .item-epique span, .liste-musee .item-legendaire span { text-shadow: 0 0 8px currentColor; }
+.liste-musee .item-legendaire { color: var(--or-clair); font-weight: 700; }
 
 /* Fiche d'un souvenir : réel ou fiction, et le fait vrai qui l'inspire. */
 .badge-reel, .badge-fiction { display: inline-block; padding: .05rem .45rem; margin-right: .3rem; border-radius: 999px; font-size: .7rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; vertical-align: .1em; }
@@ -250,6 +287,9 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
   filter: drop-shadow(0 0 20px #ffc457aa); animation: entree .5s cubic-bezier(.2, 1.6, .4, 1), reflet 2s linear infinite; }
 #gain .montant { font-size: clamp(2.2rem, 8vw, 5rem); font-weight: 800; color: #fff4cf; text-shadow: 0 0 25px #ffc457, 0 4px 0 #6b5530; animation: entree .6s .1s both cubic-bezier(.2, 1.6, .4, 1); }
 #gain .sous { color: var(--or-clair); letter-spacing: .1em; text-transform: uppercase; }
+#gain.palier-1 .titre-gain { font-size: clamp(1.8rem, 5vw, 3.2rem); }
+#gain.palier-1 .montant { font-size: clamp(1.8rem, 6vw, 3.6rem); }
+#gain.palier-1, #gain.palier-2 { background: radial-gradient(circle, #ffc45714, transparent 55%); }
 #gain.palier-3 { background: radial-gradient(circle, #ffc45722, transparent 60%); }
 #gain.palier-4 { background: radial-gradient(circle, #ffc45740, transparent 65%); }
 #gain.palier-4 .titre-gain { font-size: clamp(2.8rem, 10vw, 7rem); animation: entree .5s cubic-bezier(.2, 1.6, .4, 1), reflet 1s linear infinite, battement .5s .5s ease-in-out infinite; }
@@ -296,6 +336,34 @@ a.retour { display: inline-block; padding: .4rem .9rem; border-radius: 6px; font
 
 /* Panneau de jeu sur le côté, pour voir la table pendant l'animation. */
 #panneau.lateral { left: auto; right: 1.2rem; transform: translateY(-50%); width: min(94vw, 400px); }
+
+/* Ticket à gratter pris en main (ui/grattage.ts). */
+#ticket { position: fixed; inset: 0; z-index: 45; display: grid; place-items: center; background: radial-gradient(circle, #0c0a0966, #0c0a09cc); }
+#ticket[hidden] { display: none; }
+.carte-ticket { width: min(92vw, 420px); padding: 1rem 1.1rem 1.2rem; border-radius: 14px; text-align: center;
+  background: linear-gradient(160deg, #6b1424, #3a0a14 60%, #24060c); border: 3px solid var(--or);
+  box-shadow: 0 20px 60px #000, 0 0 40px #ffc45744, inset 0 0 0 2px #00000055; animation: entree .4s cubic-bezier(.2, 1.6, .4, 1); }
+.entete-ticket b { display: block; font: 800 clamp(1.6rem, 6vw, 2.2rem) var(--titres); letter-spacing: .1em; color: transparent;
+  background: linear-gradient(100deg, #b58d38 20%, #fff7d6 45%, #e3c577 55%, #b58d38 80%) 0 0 / 250% 100%; -webkit-background-clip: text; background-clip: text; animation: reflet 2.5s linear infinite; }
+.entete-ticket span { font-size: .8rem; color: var(--or-clair); letter-spacing: .06em; text-transform: uppercase; }
+.zone-grattage { position: relative; margin: .8rem auto .6rem; aspect-ratio: 1; width: 100%; border-radius: 10px; overflow: hidden; touch-action: none; user-select: none; }
+.zone-grattage .cases { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 6px; background: #f7efd8; }
+.zone-grattage .case { display: grid; place-content: center; border-radius: 6px; background: #fffaf0; border: 2px dashed #c9a24b88;
+  font: 800 clamp(1.6rem, 7vw, 2.4rem) var(--titres); color: #7a5a1a; transition: transform .2s, box-shadow .2s; }
+.zone-grattage .case.v-x3 { color: #1c5a9e; } .zone-grattage .case.v-x5 { color: #1c7a4c; }
+.zone-grattage .case.v-x20 { color: #b0122a; text-shadow: 0 0 10px #ffc457; }
+.zone-grattage .case.vue { animation: case-vue .35s cubic-bezier(.2, 1.6, .4, 1); }
+.zone-grattage .case.tension { box-shadow: 0 0 0 3px #ffc457, 0 0 22px #ffc457; animation: halo .6s ease-in-out infinite; }
+.zone-grattage .case.gagnante { background: #ffe9a8; border: 2px solid #c9a24b; transform: scale(1.06); box-shadow: 0 0 24px #ffc457; }
+@keyframes case-vue { from { transform: scale(1.35); } }
+.zone-grattage canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: none; }
+.piece-grattoir { position: absolute; left: -18px; top: -18px; width: 36px; height: 36px; border-radius: 50%; pointer-events: none; opacity: 0;
+  background: radial-gradient(circle at 35% 35%, #fff4cf, #e3c577 40%, #9b7a2e); box-shadow: 0 3px 8px #000a; transition: opacity .15s; }
+.piece-grattoir.visible { opacity: 1; }
+.piece-grattoir.appuyee { box-shadow: 0 1px 3px #000c; filter: brightness(.9); }
+.carte-ticket .consigne { margin: .2rem 0 .6rem; color: var(--or-clair); font-size: .9rem; }
+.tout-gratter { font-size: .85rem; padding: .4rem 1rem; }
+@media (hover: none) { .piece-grattoir { display: none; } }
 
 /* Raccourcis : accès au clavier et au lecteur d'écran, en plus du clic 3D. */
 #raccourcis { position: fixed; left: 50%; bottom: 1rem; transform: translateX(-50%); display: flex; gap: .25rem; z-index: 5;

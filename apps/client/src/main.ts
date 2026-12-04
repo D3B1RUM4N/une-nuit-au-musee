@@ -32,6 +32,7 @@ const chargementScene = import('./scene/MuseeScene.ts').then(({ MuseeScene }) =>
     jeuOuvert = null;
     quitterTable(() => void scene.allerA('hall'), jeu);
   });
+  ui.siSouvenirMontre((id) => scene.mettreEnAvant(id));
 });
 // L'échec est traité au clic sur « Entrer ».
 chargementScene.catch(() => {});

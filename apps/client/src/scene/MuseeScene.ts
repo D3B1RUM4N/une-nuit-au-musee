@@ -18,8 +18,8 @@ export type ActionScene =
 /** Points de vue de la caméra. */
 export type Lieu = 'hall' | 'caisses' | 'musee' | NomJeu;
 
-interface Tableau { lueur: THREE.Sprite; groupe: THREE.Group; cadre: THREE.Mesh<THREE.BoxGeometry, THREE.MeshStandardMaterial>; toile: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>; s: Souvenir; obtenu: boolean }
-interface Gerbe { points: THREE.Points<THREE.BufferGeometry, THREE.PointsMaterial>; vit: THREE.Vector3[]; vie: number }
+interface Tableau { lueur: THREE.Sprite; aura: THREE.Sprite; groupe: THREE.Group; cadre: THREE.Mesh<THREE.BoxGeometry, THREE.MeshStandardMaterial>; toile: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>; s: Souvenir; obtenu: boolean }
+interface Gerbe { points: THREE.Points<THREE.BufferGeometry, THREE.PointsMaterial>; vit: THREE.Vector3[]; vie: number; gravite: number }
 interface Vue { pos: THREE.Vector3; cible: THREE.Vector3 }
 interface Trajet { de: Vue; vers: Vue; t0: number; duree: number; fin: () => void }
 interface Poste { pos: THREE.Vector3; regard: THREE.Vector3 }
@@ -167,6 +167,41 @@ function halo(): THREE.CanvasTexture {
   });
 }
 
+/** Couronne de rayons derrière les tableaux épiques et légendaires (elle tourne lentement). */
+function rayons(): THREE.CanvasTexture {
+  return peinture(256, 256, (g) => {
+    g.translate(128, 128);
+    for (let i = 0; i < 16; i++) {
+      g.rotate((Math.PI * 2) / 16);
+      const d = g.createLinearGradient(0, 0, 0, -128);
+      d.addColorStop(0, '#ffffffaa');
+      d.addColorStop(1, '#ffffff00');
+      g.fillStyle = d;
+      g.beginPath();
+      g.moveTo(-5, 0);
+      g.lineTo(-14, -128);
+      g.lineTo(14, -128);
+      g.lineTo(5, 0);
+      g.fill();
+    }
+    const c = g.createRadialGradient(0, 0, 0, 0, 0, 128);
+    c.addColorStop(0, '#00000000');
+    c.addColorStop(0.3, '#00000000');
+    c.addColorStop(1, '#000000ff');
+    g.globalCompositeOperation = 'destination-out';
+    g.fillStyle = c;
+    g.fillRect(-128, -128, 256, 256);
+  });
+}
+
+/** Intensité de l'aura selon la rareté : pulsation, rayons, paillettes. */
+const AURA = {
+  commun: { pulse: 0, rayons: 0, paillettes: 0 },
+  rare: { pulse: 0.25, rayons: 0, paillettes: 0 },
+  epique: { pulse: 0.4, rayons: 0.45, paillettes: 0 },
+  legendaire: { pulse: 0.6, rayons: 0.9, paillettes: 1 },
+} as const;
+
 /** Animation sur une durée, raccourcie en mode calme. */
 function animer(duree: number, image: (t: number) => void): Promise<void> {
   const total = etat.calme ? Math.min(duree, 150) : duree;
@@ -201,6 +236,10 @@ export class MuseeScene {
   private readonly enseignes: THREE.Sprite[] = [];
   private readonly groupesJeux: THREE.Group[] = [];
   private readonly halo = halo();
+  private readonly rayons = rayons();
+  /** Tableau mis en avant après un clic : identifiant et instant du clic. */
+  private enAvant: { id: string; t0: number } | null = null;
+  private prochainesPaillettes = 0;
   private vue: Vue;
   private trajet: Trajet | null = null;
   private parallaxe = 0;
@@ -899,6 +938,51 @@ export class MuseeScene {
 
   // ---------- Tableaux du musée : mur courbe au fond ----------
 
+  /** Clic sur un tableau : il bondit, s'illumine et lâche une gerbe de sa couleur. */
+  mettreEnAvant(id: string): void {
+    const t = this.tableaux.get(id);
+    if (!t?.obtenu) return;
+    this.enAvant = { id, t0: performance.now() };
+    const force = { commun: 1, rare: 1.5, epique: 2.2, legendaire: 3 }[t.s.rarete];
+    this.gerbe(t.groupe.localToWorld(new THREE.Vector3(0, 0, 0.4)), RARETE_COULEUR[t.s.rarete], Math.round(40 * force), 0.5);
+  }
+
+  /** Aura des tableaux obtenus : pulsation selon la rareté, rayons qui tournent, paillettes des légendaires. */
+  private animerTableaux(t: number): void {
+    const maintenant = performance.now();
+    const paillettes = !etat.calme && t > this.prochainesPaillettes;
+    if (paillettes) this.prochainesPaillettes = t + 0.7;
+    for (const tab of this.tableaux.values()) {
+      if (!tab.obtenu) continue;
+      const a = AURA[tab.s.rarete];
+      const base = { commun: 0.25, rare: 0.45, epique: 0.6, legendaire: 0.85 }[tab.s.rarete];
+      // Phase propre à chaque tableau, pour que le mur scintille au lieu de clignoter en bloc.
+      const phase = tab.groupe.position.x * 1.7 + tab.groupe.position.y;
+      const onde = etat.calme ? 0 : Math.sin(t * (1.6 + a.pulse * 2) + phase);
+      tab.lueur.material.opacity = base * (1 + a.pulse * 0.5 * onde);
+      const taille = 3.4 * (1 + a.pulse * 0.12 * onde);
+      tab.lueur.scale.set(taille, taille, 1);
+      if (tab.s.rarete !== 'commun') tab.cadre.material.emissiveIntensity = (tab.s.rarete === 'legendaire' ? 0.7 : 0.3) * (1 + a.pulse * onde);
+      if (tab.aura.visible && !etat.calme) {
+        tab.aura.material.rotation = t * (tab.s.rarete === 'legendaire' ? 0.35 : 0.2) + phase;
+        tab.aura.material.opacity = a.rayons * (0.75 + 0.25 * onde);
+      }
+      if (paillettes && a.paillettes && Math.random() < 0.6) {
+        const p = new THREE.Vector3((Math.random() - 0.5) * 1.8, (Math.random() - 0.5) * 2.1, 0.3);
+        this.gerbe(tab.groupe.localToWorld(p), 0xfff1c0, 5, 0.08);
+      }
+      // Bond du tableau cliqué : grossit vite, retombe avec un petit rebond.
+      let echelle = 1;
+      if (this.enAvant?.id === tab.s.id) {
+        const u = (maintenant - this.enAvant.t0) / (etat.calme ? 1 : 700);
+        if (u >= 1) this.enAvant = null;
+        else echelle = 1 + 0.28 * Math.sin(u * Math.PI) * (1 - u * 0.5);
+        tab.lueur.material.opacity = Math.min(1, tab.lueur.material.opacity + 0.6 * Math.sin(Math.min(1, u) * Math.PI));
+      }
+      tab.groupe.scale.setScalar(echelle);
+    }
+  }
+
   creerTableaux(catalogue: readonly Souvenir[]): void {
     catalogue.forEach((s, i) => {
       const groupe = new THREE.Group();
@@ -913,9 +997,15 @@ export class MuseeScene {
       lueur.position.z = -0.15;
       lueur.visible = false;
       lueur.raycast = () => {};
-      groupe.add(lueur, cadre, toile);
+      // Aura des grandes raretés : couronne de rayons qui tourne derrière le cadre.
+      const aura = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.rayons, color: RARETE_COULEUR[s.rarete], transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: AURA[s.rarete].rayons }));
+      aura.scale.set(s.rarete === 'legendaire' ? 4.6 : 3.8, s.rarete === 'legendaire' ? 4.6 : 3.8, 1);
+      aura.position.z = -0.2;
+      aura.visible = false;
+      aura.raycast = () => {};
+      groupe.add(aura, lueur, cadre, toile);
       this.scene.add(groupe);
-      this.tableaux.set(s.id, { lueur, groupe, cadre, toile, s, obtenu: false });
+      this.tableaux.set(s.id, { lueur, aura, groupe, cadre, toile, s, obtenu: false });
       this.rendreCliquable(groupe, { type: 'souvenir', id: s.id });
     });
   }
@@ -933,6 +1023,7 @@ export class MuseeScene {
       t.cadre.material.emissive.setHex(obtenu && t.s.rarete !== 'commun' ? couleur : 0x000000);
       t.cadre.material.emissiveIntensity = t.s.rarete === 'legendaire' ? 0.7 : 0.3;
       t.lueur.visible = obtenu;
+      t.aura.visible = obtenu && AURA[t.s.rarete].rayons > 0;
       t.lueur.material.opacity = { commun: 0.25, rare: 0.45, epique: 0.6, legendaire: 0.85 }[t.s.rarete];
     }
   }
@@ -1005,19 +1096,20 @@ export class MuseeScene {
   }
 
   /** Gerbe de particules à une position donnée. */
-  gerbe(position: THREE.Vector3, couleur = 0xe3c577, nombre = 120): void {
+  gerbe(position: THREE.Vector3, couleur = 0xe3c577, nombre = 120, vitesse = 1): void {
     if (etat.calme) return;
     const pos = new Float32Array(nombre * 3);
     const vit: THREE.Vector3[] = [];
     for (let i = 0; i < nombre; i++) {
       pos.set([position.x, position.y, position.z], i * 3);
-      vit.push(new THREE.Vector3((Math.random() - 0.5) * 0.25, Math.random() * 0.25, (Math.random() - 0.5) * 0.25));
+      vit.push(new THREE.Vector3((Math.random() - 0.5) * 0.25 * vitesse, Math.random() * 0.25 * vitesse, (Math.random() - 0.5) * 0.25 * vitesse));
     }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     const points = new THREE.Points(geo, new THREE.PointsMaterial({ color: couleur, size: 0.12, transparent: true, opacity: 1 }));
     this.scene.add(points);
-    this.gerbes.push({ points, vit, vie: 70 });
+    // Gravité proportionnelle au carré de la vitesse : les paillettes lentes flottent.
+    this.gerbes.push({ points, vit, vie: 70, gravite: 0.006 * vitesse * vitesse });
   }
 
   gerbesSurTousLesTableaux(): void {
@@ -1118,6 +1210,7 @@ export class MuseeScene {
       this.camera.updateProjectionMatrix();
     }
     this.decor.animer(t, etat.calme);
+    this.animerTableaux(t);
     this.majGerbes();
     this.renderer.render(this.scene, this.camera);
   }
@@ -1126,7 +1219,7 @@ export class MuseeScene {
     for (const g of this.gerbes) {
       const pos = g.points.geometry.attributes.position as THREE.BufferAttribute;
       g.vit.forEach((v, i) => {
-        v.y -= 0.006;
+        v.y -= g.gravite;
         pos.setXYZ(i, pos.getX(i) + v.x, pos.getY(i) + v.y, pos.getZ(i) + v.z);
       });
       pos.needsUpdate = true;
