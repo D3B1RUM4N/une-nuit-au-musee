@@ -95,7 +95,7 @@ l'existant (nouvelle classe + enregistrement dans le registre ou le conteneur).
   reste accepté (ancien pari).
 
 - Monnaie : neurones. Capital initial dans `config.ts`.
-- Caisses : bronze 1 souvenir, argent 3, or 6 (`quantite` dans config.ts).
+- Caisses : bronze 1 souvenir, argent 2, or 6 (`quantite` dans config.ts).
 - Doublon : détruit, remboursé à 50 % de sa valeur, plafonné à 50 % du prix payé
   pour ce souvenir (sinon les caisses pleines de doublons rapporteraient de
   l'argent). Garantie anti-doublons après N doublons d'affilée.
