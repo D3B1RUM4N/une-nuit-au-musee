@@ -8,16 +8,29 @@ import type { ActionScene, MuseeScene } from './scene/MuseeScene.ts';
 import { bip, effet } from './sons.ts';
 import { animerCaisse, animerJeu, annoncerMise, sceneDeFin } from './ui/animations.ts';
 import * as ui from './ui/panneaux.ts';
-import { doitRetenir, retenir } from './ui/retenue.ts';
+import { retenir } from './ui/retenue.ts';
 
-/** Pertes d'affilée, tous jeux confondus : à la troisième, le croupier surgit. */
-let pertesDAffilee = 0;
+/** Jeu dont le panneau est ouvert, et issue du dernier coup : qui quitte la table sur une défaite est retenu. */
+let jeuOuvert: NomJeu | null = null;
+let surUneDefaite = false;
+
+/** Le joueur quitte la table : sur une défaite, le croupier surgit et lui demande s'il est sûr. */
+function quitterTable(partir: () => void, jeu = jeuOuvert): void {
+  const p = etat.partie;
+  if (!surUneDefaite || !jeu || !p || p.fin || p.faillite) return partir();
+  surUneDefaite = false;
+  retenir({ rester: () => jouer(jeu), partir });
+}
 
 // La 3D (Three.js, le plus lourd) se charge en arrière-plan : l'accueil s'affiche tout de suite.
 let scene: MuseeScene;
 const chargementScene = import('./scene/MuseeScene.ts').then(({ MuseeScene }) => {
   scene = new MuseeScene($<HTMLCanvasElement>('#scene'), surAction);
-  ui.siFermeture(() => void scene.allerA('hall'));
+  ui.siFermeture(() => {
+    const jeu = jeuOuvert;
+    jeuOuvert = null;
+    quitterTable(() => void scene.allerA('hall'), jeu);
+  });
 });
 // L'échec est traité au clic sur « Entrer ».
 chargementScene.catch(() => {});
@@ -87,6 +100,7 @@ async function ouvrir(type: TypeCaisse): Promise<void> {
 }
 
 function jouer(jeu: NomJeu): void {
+  jeuOuvert = jeu;
   void scene.allerA(jeu);
   ui.panneauJeu(jeu, (pari) => void miser(jeu, pari));
 }
@@ -107,18 +121,8 @@ async function miser(jeu: NomJeu, pari: ui.Pari): Promise<void> {
     });
     const afficherRepliqueIa = repliqueIa(r.etat.id, r.croupier);
     await animerJeu(scene, r, zone);
-    pertesDAffilee = r.gagne ? 0 : pertesDAffilee + 1;
+    surUneDefaite = !r.gagne;
     appliquer(r);
-    // Troisième perte d'affilée : le croupier surgit pour retenir le joueur.
-    if (doitRetenir(pertesDAffilee) && !r.etat.fin && !r.etat.faillite) {
-      setTimeout(() => {
-        // Le joueur a déjà relancé : le croupier attendra la prochaine perte.
-        const bouton = document.querySelector<HTMLButtonElement>('#btn-miser');
-        if (!bouton || bouton.disabled) return;
-        pertesDAffilee = 0;
-        retenir({ rester: () => bouton.focus(), partir: () => ui.fermerPanneau() });
-      }, etat.calme ? 300 : 2700);
-    }
     ui.majMise(r.etat);
     afficherRepliqueIa();
   } catch (e) {
@@ -176,8 +180,9 @@ document.querySelectorAll<HTMLButtonElement>('[data-aller]').forEach((b) => b.ad
   if (!etat.partie) return;
   const lieu = b.dataset.aller;
   if (lieu === 'hall') ui.fermerPanneau();
-  else if (lieu === 'caisses') void comptoir();
+  else if (lieu === 'caisses') { jeuOuvert = null; void comptoir(); }
   else if (lieu === 'musee') {
+    jeuOuvert = null;
     void scene.allerA('musee');
     ui.panneauMusee(etat.partie.musee, etat.catalogue);
   }
@@ -200,7 +205,7 @@ function reglerCalme(calme: boolean): void {
 }
 reglerCalme(etat.calme);
 for (const id of ['#btn-calme', '#btn-calme-accueil']) $(id).addEventListener('click', () => reglerCalme(!etat.calme));
-$('#btn-arreter').addEventListener('click', () => void arreter());
+$('#btn-arreter').addEventListener('click', () => quitterTable(() => void arreter()));
 $<HTMLButtonElement>('#btn-jouer').addEventListener('click', async (e) => {
   const bouton = e.currentTarget as HTMLButtonElement;
   bouton.disabled = true;

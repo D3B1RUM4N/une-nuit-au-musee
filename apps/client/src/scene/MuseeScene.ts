@@ -238,14 +238,19 @@ export class MuseeScene {
   // ---------- Salle ----------
 
   private eclairer(): void {
-    this.scene.add(new THREE.AmbientLight(0xfff1dc, 0.9));
-    const centre = new THREE.PointLight(0xffd9a0, 70, 26);
-    centre.position.set(0, 9, 0);
+    // Lumière diffuse : ciel chaud / sol sombre, plus douce qu'une ambiante plate.
+    const diffuse = new THREE.HemisphereLight(0xfff1dc, 0x3a2416, 1.1);
+    this.scene.add(diffuse);
+    // Centre atténué, l'essentiel vient d'une couronne près des murs.
+    const centre = new THREE.PointLight(0xffd9a0, 22, 30);
+    centre.position.set(0, 10, 0);
+    centre.userData.base = centre.intensity;
     this.lumieres.push(centre);
     this.scene.add(centre);
-    for (const angle of [-60, 0, 60]) {
-      const l = new THREE.PointLight(0xffe6c4, 30, 16);
-      l.position.copy(surCercle(angle, 9, 6));
+    for (let angle = 0; angle < 360; angle += 45) {
+      const l = new THREE.PointLight(0xffe6c4, 26, 22, 1.5);
+      l.position.copy(surCercle(angle, RAYON_SALLE - 3.5, 7));
+      l.userData.base = l.intensity;
       this.lumieres.push(l);
       this.scene.add(l);
     }
@@ -965,7 +970,7 @@ export class MuseeScene {
 
   /** Intensité des lumières (0 à 1), pour éteindre le musée en cas de défaite. */
   lumiere(niveau: number): void {
-    for (const [i, l] of this.lumieres.entries()) l.intensity = (i === 0 ? 70 : 30) * niveau;
+    for (const l of this.lumieres) l.intensity = l.userData.base * niveau;
   }
 
   // ---------- Caméra ----------
