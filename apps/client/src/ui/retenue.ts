@@ -1,16 +1,16 @@
-// Le croupier retient le joueur qui veut partir après une perte : il surgit face à
-// lui, les mains sur ses épaules. Surprenant mais bon enfant (sourire, couleurs
-// chaudes, son léger), pour ne pas effrayer. Rare : 10 % des départs après une perte.
+// Après 3 pertes d'affilée, le croupier surgit face au joueur, les mains sur ses
+// épaules, pour l'empêcher d'arrêter. Surprenant mais bon enfant (sourire, couleurs
+// chaudes, son léger), pour ne pas effrayer.
 import { $, etat } from '../etat.ts';
 import { bip, effet } from '../sons.ts';
 
-export const PROBA_RETENUE = 0.1;
+export const PERTES_AVANT_RETENUE = 3;
 
-/** `?croupier` dans l'adresse force l'apparition (démonstration au jury). */
+/** `?croupier` dans l'adresse le fait venir dès la première perte (démonstration au jury). */
 const force = new URLSearchParams(location.search).has('croupier');
 
-export function tirerRetenue(): boolean {
-  return force || Math.random() < PROBA_RETENUE;
+export function doitRetenir(pertesDAffilee: number): boolean {
+  return pertesDAffilee >= (force ? 1 : PERTES_AVANT_RETENUE);
 }
 
 const VISAGE = `<svg viewBox="0 0 200 230" class="visage" aria-hidden="true">
@@ -47,7 +47,7 @@ export function retenir(actions: { rester: () => void; partir: () => void }): vo
   const ecran = $('#retenue');
   ecran.innerHTML = `<div class="main gauche">${MAIN}</div><div class="main droite">${MAIN}</div>
     <div class="croupier-proche">${VISAGE}</div>
-    <div class="replique"><p>« Hé, hé, hé… Tu vas pas t'arrêter <em>maintenant</em> ?! La chance allait tourner ! »</p>
+    <div class="replique"><p>« Hé, hé, hé… Trois de suite ?! Tu vas pas t'arrêter <em>maintenant</em>, la chance va tourner ! »</p>
       <div class="actions"><button class="principal" data-choix="rester">Bon… une dernière</button><button data-choix="partir">Si, je m'en vais</button></div></div>`;
   ecran.hidden = false;
   ecran.classList.toggle('calme', etat.calme);
