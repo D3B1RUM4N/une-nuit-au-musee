@@ -69,6 +69,9 @@ export interface InstantanePartie {
   id: string;
   debut: number;
   neurones: number;
+  /** Absents des sauvegardes antérieures au Hall of Fame. */
+  nom?: string | null;
+  record?: number;
   fin: Fin | null;
   finA: number | null;
   musee: string[];
@@ -84,6 +87,8 @@ export interface DependancesPartie {
   jeux: RegistreMiniJeux;
   rng: Rng;
   maintenant?: () => number;
+  /** Pseudonyme du Hall of Fame ; sans nom, la partie reste hors classement. */
+  nom?: string | null;
 }
 
 /** Une partie : état du joueur et règles qui le font évoluer. Aucune E/S. */
@@ -91,6 +96,9 @@ export class Partie {
   readonly id: string;
   debut: number;
   neurones: number;
+  readonly nom: string | null;
+  /** Plus haut solde atteint : le score du Hall of Fame. */
+  record: number;
   /** Bilan de fin, calculé une seule fois. */
   bilan: Bilan | null = null;
   fin: Fin | null = null;
@@ -116,12 +124,15 @@ export class Partie {
     this.maintenant = d.maintenant ?? Date.now;
     this.debut = this.maintenant();
     this.neurones = d.config.capitalInitial;
+    this.record = this.neurones;
+    this.nom = d.nom ?? null;
   }
 
   static restaurer(d: Omit<DependancesPartie, 'id'>, i: InstantanePartie): Partie {
-    const p = new Partie({ ...d, id: i.id });
+    const p = new Partie({ ...d, id: i.id, nom: i.nom ?? null });
     p.debut = i.debut;
     p.neurones = i.neurones;
+    p.record = Math.max(i.record ?? 0, i.neurones);
     p.fin = i.fin;
     p.finA = i.finA;
     p.bilan = i.bilan;
@@ -135,7 +146,7 @@ export class Partie {
 
   instantane(): InstantanePartie {
     return {
-      id: this.id, debut: this.debut, neurones: this.neurones, fin: this.fin, finA: this.finA, musee: [...this.musee],
+      id: this.id, debut: this.debut, neurones: this.neurones, nom: this.nom, record: this.record, fin: this.fin, finA: this.finA, musee: [...this.musee],
       doublonsDAffilee: this.doublonsDAffilee, telemetrie: structuredClone(this.telemetrie), bilan: this.bilan,
     };
   }
@@ -151,6 +162,7 @@ export class Partie {
   }
 
   private verifierFin(evenements: Evenement[]): void {
+    this.record = Math.max(this.record, this.neurones);
     if (this.musee.size === this.catalogue.length) this.fin = 'victoire';
     else if (this.neurones < this.config.miseMin && this.musee.size === 0) this.fin = 'defaite';
     else if (this.neurones < this.config.miseMin) {
@@ -323,6 +335,8 @@ export class Partie {
       faillite: !this.fin && this.neurones < this.config.miseMin,
       miseMin: this.config.miseMin,
       miseMax: this.config.miseMax,
+      nom: this.nom,
+      record: this.record,
     };
   }
 

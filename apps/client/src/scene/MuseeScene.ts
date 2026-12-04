@@ -2,7 +2,7 @@
 // tout autour, mur courbe des 40 souvenirs au fond. La caméra voyage d'un lieu à l'autre.
 // Ne connaît ni l'API ni l'interface : elle émet des actions et expose des effets.
 import * as THREE from 'three';
-import type { NomJeu, Souvenir } from '@musee/shared';
+import type { EntreeClassement, NomJeu, Souvenir } from '@musee/shared';
 import { RARETE_COULEUR, etat } from '../etat.ts';
 import { IMPACT_RETENUE } from '../ui/retenue.ts';
 import { construireCroupier, tendreBras } from './Croupier.ts';
@@ -14,7 +14,8 @@ export type ActionScene =
   | { type: 'caisses' }
   | { type: 'souvenir'; id: string }
   | { type: 'croupier' }
-  | { type: 'arcade' };
+  | { type: 'arcade' }
+  | { type: 'classement' };
 
 /** Points de vue de la caméra. */
 export type Lieu = 'hall' | 'caisses' | 'musee' | NomJeu;
@@ -41,7 +42,7 @@ const RAYON_JEUX = 9.5;
 /** Les jeux sont agrandis d'un tiers : bien visibles depuis le hall. */
 const ECHELLE_JEUX = 1.3;
 /** Angle de chaque lieu autour du centre (0 = fond de la salle, positif = à droite). */
-const ANGLES: Record<NomJeu | 'arcade', number> = { roulette: -80, roue: -30, machine: 30, grattage: 80, arcade: 130 };
+const ANGLES: Record<NomJeu | 'arcade' | 'classement', number> = { classement: -130, roulette: -80, roue: -30, machine: 30, grattage: 80, arcade: 130 };
 
 const OR = 0xc9a24b;
 const IVOIRE = 0xf4eee0;
@@ -360,6 +361,7 @@ export class MuseeScene {
   private machineEtat: { mode: 'attente' | 'tourne' | 'gain'; jusqua: number } = { mode: 'attente', jusqua: 0 };
   private readonly levier: THREE.Group;
   private readonly ticket: (cases: readonly string[]) => void;
+  private readonly tableauHonneur: (liste: readonly EntreeClassement[], monNom: string | null) => void;
   private readonly caisse: THREE.Mesh;
   private readonly croupier: THREE.Group;
   readonly positionComptoir = new THREE.Vector3(0, 1.9, 0);
@@ -378,6 +380,7 @@ export class MuseeScene {
     this.levier = this.construireMachine();
     this.ticket = this.construireGrattage();
     this.construireArcade();
+    this.tableauHonneur = this.construireHallOfFame();
     this.illuminer();
     this.definirVues();
     this.vue = this.copie(this.vues.get('hall')!);
@@ -485,7 +488,7 @@ export class MuseeScene {
   }
 
   /** Socle rond doré sous chaque jeu, tourné vers le centre. */
-  private station(jeu: NomJeu | 'arcade', couleurSocle: number): THREE.Group {
+  private station(jeu: keyof typeof ANGLES, couleurSocle: number): THREE.Group {
     const g = new THREE.Group();
     g.position.copy(surCercle(ANGLES[jeu], RAYON_JEUX));
     g.scale.setScalar(ECHELLE_JEUX);
@@ -1197,6 +1200,106 @@ export class MuseeScene {
     g.add(caisson, ecran);
     this.titre(g, 'Arcade', 'Casse-mémoire', 2.7);
     this.rendreCliquable(g, { type: 'arcade' });
+  }
+
+  // ---------- Gauche : Hall of Fame ----------
+
+  /** Stèle de marbre noir, coupe dorée au sommet : les meilleurs records de neurones. */
+  private construireHallOfFame(): (liste: readonly EntreeClassement[], monNom: string | null) => void {
+    const g = this.station('classement', 0x2a1018);
+    // Près de l'entrée : tournée vers la caméra du hall plutôt que vers le centre, pour être lue de face.
+    g.lookAt(1, 0, 14);
+    const stele = new THREE.Mesh(new THREE.BoxGeometry(1.9, 2.5, 0.22), mat(0x120b0c, 0.25));
+    stele.position.set(0, 1.5, -0.05);
+    const cadre = new THREE.Mesh(new THREE.BoxGeometry(2.02, 2.62, 0.16), metal());
+    cadre.position.set(0, 1.5, -0.1);
+    const canevas = document.createElement('canvas');
+    canevas.width = 512;
+    canevas.height = 680;
+    const texture = new THREE.CanvasTexture(canevas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.anisotropy = 4;
+    const tableau = new THREE.Mesh(new THREE.PlaneGeometry(1.76, 2.34), new THREE.MeshBasicMaterial({ map: texture }));
+    tableau.position.set(0, 1.5, 0.065);
+    // Coupe : profil tourné (pied, tige, vasque), deux anses.
+    const profil = [[0, 0], [0.24, 0], [0.24, 0.05], [0.07, 0.1], [0.05, 0.28], [0.1, 0.34], [0.26, 0.48], [0.3, 0.7], [0.27, 0.72], [0.2, 0.52], [0, 0.44]]
+      .map(([x, y]) => new THREE.Vector2(x, y));
+    const coupe = new THREE.Group();
+    coupe.add(new THREE.Mesh(new THREE.LatheGeometry(profil, 40), metal(0xe0b44a)));
+    for (const cote of [-1, 1]) {
+      const anse = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.022, 8, 24, Math.PI * 1.2), metal(0xe0b44a));
+      anse.position.set(cote * 0.3, 0.55, 0);
+      anse.rotation.z = cote > 0 ? -Math.PI * 0.6 : Math.PI * 1.6;
+      coupe.add(anse);
+    }
+    coupe.position.set(0, 2.84, 0);
+    coupe.scale.setScalar(0.8);
+    g.add(cadre, stele, tableau, coupe);
+    this.titre(g, 'Hall of Fame', 'Records de neurones', 3.95);
+    this.rendreCliquable(g, { type: 'classement' });
+    const dessiner = (liste: readonly EntreeClassement[], monNom: string | null) => {
+      const c = canevas.getContext('2d')!;
+      const fond = c.createLinearGradient(0, 0, 0, 680);
+      fond.addColorStop(0, '#24151a');
+      fond.addColorStop(1, '#0c0708');
+      c.fillStyle = fond;
+      c.fillRect(0, 0, 512, 680);
+      c.strokeStyle = '#c9a24b';
+      c.lineWidth = 3;
+      c.strokeRect(14, 14, 484, 652);
+      c.lineWidth = 1;
+      c.strokeRect(22, 22, 468, 636);
+      c.textAlign = 'center';
+      c.fillStyle = '#ecd9a0';
+      c.font = `bold 50px ${SERIF}`;
+      c.fillText('HALL OF FAME', 256, 86);
+      c.fillStyle = '#b9ae9a';
+      c.font = '22px system-ui, sans-serif';
+      c.fillText('Plus hauts soldes atteints', 256, 120);
+      c.fillStyle = '#c9a24b';
+      c.fillRect(156, 138, 200, 2);
+      if (!liste.length) {
+        c.fillStyle = '#ecd9a0';
+        c.font = `italic 30px ${SERIF}`;
+        c.fillText('Personne encore.', 256, 330);
+        c.fillStyle = '#b9ae9a';
+        c.font = '24px system-ui, sans-serif';
+        c.fillText('Le premier nom gravé ici', 256, 380);
+        c.fillText('pourrait être le tien.', 256, 412);
+      }
+      const MEDAILLES = ['#f1c95a', '#cfd3dc', '#cd8a50'];
+      liste.slice(0, 9).forEach((l, i) => {
+        const y = 186 + i * 54;
+        if (monNom && l.nom === monNom) {
+          c.fillStyle = '#c9a24b33';
+          c.fillRect(30, y - 24, 452, 46);
+        }
+        c.beginPath();
+        c.arc(62, y, 19, 0, Math.PI * 2);
+        c.fillStyle = MEDAILLES[i] ?? '#3a2a22';
+        c.fill();
+        c.fillStyle = i < 3 ? '#1b1310' : '#ecd9a0';
+        c.font = `bold 20px ${SERIF}`;
+        c.textAlign = 'center';
+        c.fillText(String(l.rang), 62, y + 7);
+        c.textAlign = 'left';
+        c.fillStyle = i < 3 ? '#f4eee0' : '#d8cfbf';
+        c.font = `${i < 3 ? 'bold ' : ''}27px system-ui, sans-serif`;
+        c.fillText(l.nom, 96, y + 9, 230);
+        c.textAlign = 'right';
+        c.fillStyle = MEDAILLES[i] ?? '#c9a24b';
+        c.font = `bold 26px ${SERIF}`;
+        c.fillText(l.neurones.toLocaleString('fr-FR'), 476, y + 9);
+      });
+      texture.needsUpdate = true;
+    };
+    dessiner([], null);
+    return dessiner;
+  }
+
+  /** Redessine la stèle du Hall of Fame. */
+  majClassement(liste: readonly EntreeClassement[], monNom: string | null): void {
+    this.tableauHonneur(liste, monNom);
   }
 
   /** Bandes LED, lustres, projecteurs, paillettes. */

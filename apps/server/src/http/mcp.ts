@@ -4,7 +4,7 @@ import type { FastifyInstance } from 'fastify';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { z } from 'zod';
-import { IdPartie, IdSouvenir, JEUX, NomJeu, TypeCaisse, TYPES_PARI, type TypePari } from '@musee/shared';
+import { IdPartie, IdSouvenir, JEUX, NomJeu, NomJoueur, TypeCaisse, TYPES_PARI, type TypePari } from '@musee/shared';
 import type { Conteneur } from '../application/conteneur.ts';
 import { ErreurJeu } from '../domain/erreurs.ts';
 
@@ -34,8 +34,14 @@ function creerMcp(c: Conteneur): McpServer {
   mcp.registerTool('nouvelle_partie', {
     title: 'Nouvelle partie',
     description: "Crée une partie d'« Une nuit au musée » et renvoie son identifiant et le solde de départ en neurones. À appeler en premier.",
+    inputSchema: { nom: NomJoueur.optional().describe('Pseudonyme facultatif pour le Hall of Fame (16 caractères au plus).') },
+  }, sur(({ nom }: { nom?: string }) => ok(resume(c.creerPartie.executer(nom).id))));
+
+  mcp.registerTool('hall_of_fame', {
+    title: 'Hall of Fame',
+    description: 'Lecture seule. Les dix meilleurs records de neurones des parties nommées.',
     inputSchema: {},
-  }, sur(() => ok(resume(c.creerPartie.executer().id))));
+  }, sur(() => ok({ classement: c.consulterClassement.executer(10) })));
 
   mcp.registerTool('voir_musee', {
     title: 'Voir le musée',

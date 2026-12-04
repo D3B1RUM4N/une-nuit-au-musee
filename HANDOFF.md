@@ -7,6 +7,18 @@
 > appellent `pnpm` directement, donc il faut un `pnpm` dans le PATH
 > (`corepack enable` ou petit script qui lance `corepack pnpm`).
 
+## Hall of Fame (branche `dev`, 4 déc. 2026)
+
+- Score = record de neurones (plus haut solde atteint), `Partie.record`. Seules les
+  parties nommées comptent, inscrites après chaque coup (`inscrire` dans cas-usage.ts).
+- Port `Classement` : `ClassementMemoire` ou `ClassementPostgres` (table
+  `musee_classement`, branché par `creerClassement` dans main.ts). Conservation 30 jours.
+- Nom : `/nouvelle?nom=Ada` (schéma `NomJoueur`, 16 car.), champ sur l'accueil,
+  outil MCP `nouvelle_partie { nom }` et `hall_of_fame`, route `/classement`.
+- Client : stèle à gauche du hall (angle -130, en face de l'arcade), cliquable,
+  bouton « Hall of Fame » dans la barre du bas, panneau `panneauClassement`.
+- Pas de modération des pseudonymes (seulement le format) : à surveiller le jour J.
+
 ## Effets de jeu et du musée (branche `dev`, 4 déc. 2026)
 
 - Bandeau du bas : jeux dans l'ordre du hall (gauche → droite), icônes SVG intégrées.
@@ -212,7 +224,8 @@ monorepo pnpm (apps/server, apps/client, packages/shared).
 ## Services externes (registre RGPD)
 
 - API Claude (Anthropic) : événements et résumé chiffré, sans donnée personnelle.
-- Umami de l'équipe (sans cookie). Postgres de l'équipe : parties en cours (si `DATABASE_URL` est défini).
+- Umami de l'équipe (sans cookie). Postgres de l'équipe : parties en cours et Hall of Fame (si `DATABASE_URL` est défini).
+- Hall of Fame : pseudonyme facultatif, public, gardé 30 jours (`conservationClassementMs`). Aucun service externe.
 
 ## Installation sur Ubuntu (postes de l'équipe et serveur)
 

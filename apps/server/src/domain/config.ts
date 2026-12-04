@@ -19,6 +19,8 @@ export interface ConfigEconomie {
   /** Après ce nombre de doublons d'affilée, la caisse suivante donne un souvenir manquant. */
   garantieAntiDoublons: number;
   dureePartieMaxMs: number;
+  /** Durée de conservation d'un pseudonyme au Hall of Fame (RGPD). */
+  conservationClassementMs: number;
   /** Nombre de coups de même issue d'affilée à partir duquel le croupier parle de série. */
   serieMin: number;
   /** Longueurs de série où le croupier fait appel à l'IA ; répliques écrites entre deux paliers. */
@@ -35,6 +37,7 @@ export const CONFIG: ConfigEconomie = {
   plafondRemboursement: 0.5,
   garantieAntiDoublons: 1,
   dureePartieMaxMs: 2 * 60 * 60 * 1000,
+  conservationClassementMs: 30 * 24 * 60 * 60 * 1000,
   serieMin: 3,
   paliersSerieIA: [3, 6],
   caisses: {
