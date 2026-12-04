@@ -108,6 +108,17 @@ export function caisses(liste: InfoCaisse[], st: Style): string {
     `${c.type.padEnd(8)} ${c.nom.padEnd(16)} ${String(c.prix).padStart(5)} neurones   ${c.quantite} souvenir(s)   légendaire ${Math.round(c.probas.legendaire * 100)} %`), st);
 }
 
+/** Fiche complète d'un souvenir : cartel, ce qui s'est passé, le vrai du faux. */
+export function souvenir(s: Souvenir, st: Style): string {
+  return cadre(`${s.titre.toUpperCase()}`, [
+    ...s.ascii.split('\n'), '',
+    rarete(st, s.rarete, `${s.annee} · ${s.categorie} · ${s.rarete} · ${s.valeur} neurones · ${s.reel ? 'FAIT RÉEL' : 'FICTION'}`), '',
+    s.description,
+    ...(s.recit ? ['', "CE QUI S'EST PASSÉ", s.recit] : []),
+    ...(s.anecdote ? ['', s.reel ? 'LE SAVIEZ-VOUS ?' : 'LE VRAI DU FAUX', s.anecdote] : []),
+  ], st, { rarete: s.rarete });
+}
+
 export function caisse(r: ResultatCaisse, base: string, st: Style): string {
   const s = r.souvenir;
   const e = r.etat;

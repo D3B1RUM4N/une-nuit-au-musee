@@ -61,6 +61,10 @@ export function panneauSouvenir(id: string): void {
     ouvrirPanneau(`<h2>Emplacement vide</h2><p>Ce souvenir n'a pas encore été retrouvé. Ouvre des caisses au comptoir.</p>${boutonFermer}`, true);
     return;
   }
+  // Feuilleter sa collection : souvenirs possédés, dans l'ordre du mur.
+  const possedes = etat.catalogue.filter((x) => etat.partie?.musee.includes(x.id));
+  const i = possedes.findIndex((x) => x.id === id);
+  const voisin = (d: number) => possedes[(i + d + possedes.length) % possedes.length]!.id;
   // Même langage que l'ouverture des caisses : rayons, onde, bandeau, reflet holographique.
   const rang = ['commun', 'rare', 'epique', 'legendaire'].indexOf(s.rarete);
   ouvrirPanneau(`<div class="fiche-carte fiche-${s.rarete} drop-${s.rarete} ouverte" style="--teinte: var(--${s.rarete})">
@@ -70,7 +74,12 @@ export function panneauSouvenir(id: string): void {
       <h2>${echapper(s.titre)}</h2><p class="r-${s.rarete}">${RARETE_NOM[s.rarete]} — ${s.valeur} neurones — ${s.annee}</p>
     </div>
     <p><span class="badge-${s.reel ? 'reel' : 'fiction'}">${s.reel ? 'Fait réel' : 'Fiction'}</span> ${echapper(s.description)}</p>
-    ${s.anecdote ? `<aside class="anecdote"><b>${s.reel ? 'Le saviez-vous ?' : 'Le vrai du faux'}</b>${echapper(s.anecdote)}</aside>` : ''}${boutonFermer}`, true);
+    ${s.recit ? `<section class="recit"><h3>Ce qui s'est passé</h3><p>${echapper(s.recit)}</p></section>` : ''}
+    ${s.anecdote ? `<aside class="anecdote"><b>${s.reel ? 'Le saviez-vous ?' : 'Le vrai du faux'}</b>${echapper(s.anecdote)}</aside>` : ''}
+    <div class="actions feuilleter">${possedes.length > 1 ? `<button data-voisin="${voisin(-1)}" aria-label="Souvenir précédent">‹ Précédent</button><span>${i + 1} / ${possedes.length}</span><button data-voisin="${voisin(1)}" aria-label="Souvenir suivant">Suivant ›</button>` : ''}</div>
+    ${boutonFermer}`, true);
+  surClic('[data-voisin]', (b) => panneauSouvenir(b.dataset.voisin!));
+  $('#panneau').scrollTop = 0;
   const image = document.querySelector<HTMLImageElement>('#panneau img');
   image?.addEventListener('error', () => image.remove());
   const fiche = document.querySelector<HTMLElement>('#panneau .fiche-carte');

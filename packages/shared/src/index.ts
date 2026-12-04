@@ -28,6 +28,8 @@ export const Souvenir = z.object({
   description: z.string().min(1).max(280),
   /** Vrai fait de 2026 (sinon, fiction du futur). */
   reel: z.boolean().optional(),
+  /** Ce qui s'est passé : le récit complet, affiché sur la fiche du souvenir. */
+  recit: z.string().max(1000).optional(),
   /** Le fait réel qui inspire le souvenir (ou une anecdote vraie sur lui). */
   anecdote: z.string().max(280).optional(),
   replique_croupier: z.string().min(1),
