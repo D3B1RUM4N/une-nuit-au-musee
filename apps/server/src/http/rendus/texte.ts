@@ -77,7 +77,7 @@ function aide(base: string, id: string, st: Style): string[] {
 }
 
 export function accueil(base: string, st: Style): string {
-  return cadre('UNE NUIT AU MUSÉE — 2046', [
+  return cadre('UNE NUIT AU MUSÉE · 2046', [
     "En 2046, les souvenirs de l'humanité (2026-2046) se sont effacés. Reconstitue le musée en ouvrant des caisses... et en jouant au casino du croupier holographique.",
     '', "Jeu sérieux sur les mécanismes d'addiction aux jeux d'argent. Aucun argent réel.", '',
     `Commencer :      curl -sL "${base}/nouvelle"`,
@@ -161,7 +161,7 @@ export function caisse(r: ResultatCaisse, base: string, st: Style): string {
   return cadre(`CAISSE ${r.caisse.toUpperCase()}`, [
     `... ${r.defilement.slice(-4).join(' ... ')} ...`, '',
     ...etincelles, ...s.ascii.split('\n'), ...etincelles,
-    rarete(st, s.rarete, `>> ${s.titre} (${s.annee}) — ${s.rarete.toUpperCase()}, ${s.valeur} neurones`),
+    rarete(st, s.rarete, `>> ${s.titre} (${s.annee}) · ${s.rarete.toUpperCase()} · ${s.valeur} neurones`),
     `${s.reel ? '[FAIT RÉEL] ' : '[FICTION] '}${s.description}`,
     ...(s.anecdote ? [`${s.reel ? 'Le saviez-vous ?' : 'Le vrai du faux :'} ${s.anecdote}`] : []),
     ...(r.tirages.length > 1
@@ -221,7 +221,7 @@ export function verite(v: Verite, st: Style): string {
 
 export function fin(r: ResultatFin, st: Style): string {
   const b = r.bilan.resume;
-  const titre = { victoire: 'VICTOIRE — MUSÉE COMPLET', defaite: 'GAME OVER — TOUT EST PERDU', abandon: 'TU AS ARRÊTÉ' }[b.fin ?? 'abandon'];
+  const titre = { victoire: 'VICTOIRE : MUSÉE COMPLET', defaite: 'GAME OVER : TOUT EST PERDU', abandon: 'TU AS ARRÊTÉ' }[b.fin ?? 'abandon'];
   return cadre(titre, [
     `Durée : ${Math.round(b.dureeSecondes / 60)} min   Paris : ${b.paris}   Caisses : ${b.caisses}`,
     `Souvenirs : ${b.souvenirs}/${b.totalSouvenirs}   Neurones restants : ${b.soldeFinal}`,
