@@ -192,6 +192,19 @@ async function arreter(): Promise<void> {
   await afficherFin();
 }
 
+/** Pastille discrète : l'id de la partie, et au clic la commande curl pour la jouer au terminal. */
+function montrerCurl(id: string): void {
+  const b = $<HTMLButtonElement>('#btn-curl');
+  const commande = `curl -sL "${location.origin}/p/${id}"`;
+  b.textContent = `>_ ${id}`;
+  b.hidden = false;
+  b.onclick = () => {
+    void navigator.clipboard?.writeText(commande).catch(() => {});
+    b.textContent = 'copié';
+    setTimeout(() => { b.textContent = `>_ ${id}`; }, 1500);
+  };
+}
+
 async function entrer(): Promise<void> {
   await chargementScene;
   if (!etat.catalogue.length) {
@@ -209,6 +222,9 @@ async function entrer(): Promise<void> {
     mesurer('partie-commencee', {});
   }
   sessionStorage.setItem('partie', etat.partie.id);
+  // L'adresse devient celle de curl : `/p/<id>` marche dans le navigateur et au terminal.
+  history.replaceState(null, '', `/p/${etat.partie.id}`);
+  montrerCurl(etat.partie.id);
   rafraichir();
   $('#accueil').hidden = true;
   // Mini tuto une fois par session (bouton « ? » pour le revoir).
@@ -290,12 +306,12 @@ $<HTMLButtonElement>('#btn-jouer').addEventListener('click', async (e) => {
     bouton.onclick = () => location.reload();
   }
 });
-// Retour de l'arcade, ou lien du terminal (`/?partie=<id>`, partie jouée avec curl) :
+// Retour de l'arcade, ou lien du terminal (`/p/<id>` ou `/?partie=<id>`) :
 // on rentre directement dans le hall, avec la partie en cours.
 const recu = new URLSearchParams(location.search);
-const lien = recu.get('partie');
+const lien = recu.get('partie') ?? /^\/p\/([\w-]{1,64})\/?$/.exec(location.pathname)?.[1] ?? null;
 if (lien && /^[\w-]{1,64}$/.test(lien)) sessionStorage.setItem('partie', lien);
 if (recu.has('retour') || lien) {
-  history.replaceState(null, '', '/');
   if (sessionStorage.getItem('partie')) $<HTMLButtonElement>('#btn-jouer').click();
+  else history.replaceState(null, '', '/');
 }

@@ -1,4 +1,6 @@
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { creerConteneur } from '../src/application/conteneur.ts';
 import { construireApp } from '../src/http/app.ts';
@@ -61,7 +63,7 @@ describe('rendu texte ANSI', () => {
     for (const u of ['/nouvelle', `/p/${id}`]) {
       const t = await get(`${u}${u.includes('?') ? '&' : '?'}ansi=0&anim=0`);
       expect(t).toContain('Vois ta partie dans le navigateur :');
-      expect(t).toMatch(/http:\/\/localhost:3000\/\?partie=[\w-]+/);
+      expect(t).toMatch(/http:\/\/localhost:3000\/p\/[\w-]+/);
       expect(t.split('\n').every((l) => largeur(l) <= 80)).toBe(true);
     }
   });
@@ -74,6 +76,29 @@ describe('rendu texte ANSI', () => {
       expect(t.split('\n').every((l) => largeur(l) <= 80), u).toBe(true);
     }
     expect(await get('/verite?ansi=0')).toContain('le musée garde la mémoire, le casino la vend');
+  });
+
+  it('curl -d (form-urlencoded) agit comme le JSON', async () => {
+    const id = await nouvelle();
+    const post = (url: string, payload: string) => app.inject({ method: 'POST', url, payload, headers: { ...h, 'content-type': 'application/x-www-form-urlencoded' } });
+    const r = await post(`/p/${id}/jouer/roulette?ansi=0&anim=0`, 'mise=50&pari=rouge');
+    expect(r.statusCode).toBe(200);
+    expect(r.body).toContain('ROULETTE');
+    expect((await post(`/p/${id}/caisse/bronze?ansi=0&anim=0`, '')).statusCode).toBe(200);
+    expect((await post('/nouvelle?ansi=0&anim=0', 'nom=Ada')).statusCode).toBe(200);
+  });
+
+  it('/p/<id> : HTML (client 3D) au navigateur, texte à curl, JSON au client', async () => {
+    const dossier = mkdtempSync(join(tmpdir(), 'client-'));
+    writeFileSync(join(dossier, 'index.html'), '<!doctype html><title>client</title>');
+    const a = await construireApp(creerConteneur({ env: {} }), { dossierClient: dossier, dossierImages: '/inexistant' });
+    const id = (await a.inject({ url: '/nouvelle?format=json' })).json().id as string;
+    const nav = await a.inject({ url: `/p/${id}`, headers: { accept: 'text/html', 'user-agent': 'Mozilla/5.0' } });
+    expect(nav.headers['content-type']).toContain('text/html');
+    expect(nav.body).toContain('<title>client</title>');
+    expect((await a.inject({ url: `/p/${id}?ansi=0`, headers: h })).body).toContain(`PARTIE ${id}`);
+    expect((await a.inject({ url: `/p/${id}`, headers: { accept: 'application/json' } })).json().id).toBe(id);
+    await a.close();
   });
 
   it('une réplique de 300 caractères reste dans 80 colonnes', () => {

@@ -20,6 +20,8 @@ h1, h2, h3 { font-family: var(--titres); font-weight: 700; }
 #hud .compteur img { height: 1.6em; width: auto; image-rendering: pixelated; }
 #hud .discret { margin-left: auto; }
 #hud .discret + .discret { margin-left: 0; }
+#btn-curl { font-family: ui-monospace, monospace; font-size: .7rem; opacity: .45; }
+#btn-curl:hover, #btn-curl:focus-visible { opacity: 1; }
 
 button { font: inherit; color: var(--texte); background: #1b1613; border: 1px solid #c9a24b80;
   border-radius: 4px; padding: .45rem .95rem; cursor: pointer; transition: background .15s, border-color .15s; }
