@@ -9,6 +9,7 @@ import { bip, effet } from './sons.ts';
 import { animerCaisse, animerJeu, annoncerMise, sceneDeFin } from './ui/animations.ts';
 import * as ui from './ui/panneaux.ts';
 import { retenir } from './ui/retenue.ts';
+import { lancerTuto } from './ui/tuto.ts';
 import { ouvrirCasseMemoire } from './ui/casseMemoire.ts';
 
 /** Jeu dont le panneau est ouvert, et issue du dernier coup : qui quitte la table sur une défaite est retenu. */
@@ -210,6 +211,14 @@ async function entrer(): Promise<void> {
   sessionStorage.setItem('partie', etat.partie.id);
   rafraichir();
   $('#accueil').hidden = true;
+  // Mini tuto une fois par session (bouton « ? » pour le revoir).
+  if (!sessionStorage.getItem('tuto-vu')) tuto();
+}
+
+function tuto(): void {
+  ui.fermerPanneau();
+  jeuOuvert = null;
+  lancerTuto((lieu) => void scene.allerA(lieu), () => sessionStorage.setItem('tuto-vu', '1'));
 }
 
 // Raccourcis accessibles au clavier (mêmes actions que le clic dans la scène).
@@ -252,6 +261,7 @@ function reglerCalme(calme: boolean): void {
 reglerCalme(etat.calme);
 for (const id of ['#btn-calme', '#btn-calme-accueil']) $(id).addEventListener('click', () => reglerCalme(!etat.calme));
 $('#btn-arreter').addEventListener('click', () => quitterTable(() => void arreter()));
+$('#btn-tuto').addEventListener('click', tuto);
 /** Même règle que le serveur (NomJoueur) : 16 caractères, lettres, chiffres, espaces et . _ ' - */
 const NOM_VALIDE = /^[\p{L}\p{N}][\p{L}\p{N} _.'-]{0,15}$/u;
 const champNom = $<HTMLInputElement>('#nom-joueur');
