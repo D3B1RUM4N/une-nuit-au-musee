@@ -129,6 +129,9 @@ monorepo pnpm (apps/server, apps/client, packages/shared).
   depuis son poste sur le joueur, bras tendus, et la caméra tremble une demi-seconde
   quand il l'attrape (`MuseeScene.sauterSurJoueur`) ; flash et son à l'arrivée. Mode calme : il est
   déjà face au joueur, sans saut ni son.
+- Souvenirs réécrits : 7 faits réels de 2026 (`reel: true`, à revérifier : mes
+  connaissances s'arrêtent vers mi-2026, ex. Artemis II en avril 2026) et 33 fictions
+  2027-2046 accrochées à un fait vrai (champ `anecdote`, « Le vrai du faux »). 4 mèmes.
 - Commits sans aucune mention de Claude.
 
 ## Services externes (registre RGPD)

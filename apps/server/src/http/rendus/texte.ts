@@ -103,7 +103,8 @@ export function caisse(r: ResultatCaisse, base: string, st: Style): string {
     `... ${r.defilement.slice(-4).join(' ... ')} ...`, '',
     ...s.ascii.split('\n'),
     rarete(st, s.rarete, `>> ${s.titre} (${s.annee}) — ${s.rarete.toUpperCase()}, ${s.valeur} neurones`),
-    s.description,
+    `${s.reel ? '[FAIT RÉEL] ' : '[FICTION] '}${s.description}`,
+    ...(s.anecdote ? [`${s.reel ? 'Le saviez-vous ?' : 'Le vrai du faux :'} ${s.anecdote}`] : []),
     ...(r.tirages.length > 1
       ? ['', `CONTENU DE LA CAISSE (${r.tirages.length} souvenirs)`, ...r.tirages.map((t) =>
         `  ${t.doublon ? 'doublon' : 'NOUVEAU'}  ${rarete(st, t.souvenir.rarete, t.souvenir.titre)} (${t.souvenir.rarete})${t.doublon ? ` +${t.remboursement}` : ''}`)]

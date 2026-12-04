@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="500" viewBox="0 0 512 500">
+<defs><radialGradient id="f" cx="50%" cy="45%" r="75%"><stop offset="0" stop-color="#5a1a24"/><stop offset="1" stop-color="#1c080c"/></radialGradient>
+<radialGradient id="h"><stop offset="0" stop-color="#aeb2b8" stop-opacity=".2"/><stop offset="1" stop-color="#aeb2b8" stop-opacity="0"/></radialGradient></defs>
+<rect width="512" height="500" fill="url(#f)"/><circle cx="256" cy="245" r="240" fill="url(#h)"/>
+<path d="M40 430L200 160L300 320L360 230L472 430Z" fill="#3b4a5c"/><path d="M200 160L240 228L218 220L200 236L180 222L162 225Z" fill="#f4eee0"/><path d="M360 230L392 288L372 280L352 292L336 270Z" fill="#f4eee0"/><path d="M110 420l70 -40 -50 -32 80 -40 -45 -30 60 -38" fill="none" stroke="#c4455a" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M300 175l40 -14M306 192l40 -14" fill="none" stroke="#f4eee0" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="330" cy="140" r="14" fill="#f4eee0"/><path d="M330 156v26l-14 22M330 182l16 20M318 168l-16 -8M342 168l18 -14" fill="none" stroke="#f4eee0" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><text x="110" y="110" fill="#e6cd8c" font-family="monospace" font-weight="bold" font-size="40" text-anchor="middle">2026</text>
+<rect x="8" y="8" width="496" height="484" rx="6" fill="none" stroke="#aeb2b8" stroke-width="8"/>
+<rect x="24" y="24" width="464" height="452" rx="3" fill="none" stroke="#c9a24b" stroke-width="2" opacity=".7"/>
+</svg>

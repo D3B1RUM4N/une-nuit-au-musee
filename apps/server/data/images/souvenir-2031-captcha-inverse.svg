@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="500" viewBox="0 0 512 500">
+<defs><radialGradient id="f" cx="50%" cy="45%" r="75%"><stop offset="0" stop-color="#4a3a17"/><stop offset="1" stop-color="#171208"/></radialGradient>
+<radialGradient id="h"><stop offset="0" stop-color="#aeb2b8" stop-opacity=".2"/><stop offset="1" stop-color="#aeb2b8" stop-opacity="0"/></radialGradient></defs>
+<rect width="512" height="500" fill="url(#f)"/><circle cx="256" cy="245" r="240" fill="url(#h)"/>
+<rect x="70" y="150" width="372" height="170" rx="16" fill="none" stroke="#f4eee0" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><rect x="105" y="200" width="72" height="72" rx="8" fill="none" stroke="#e6cd8c" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="M118 236l18 20 34 -44" fill="none" stroke="#c4455a" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/><text x="320" y="252" fill="#f4eee0" font-family="monospace" font-weight="bold" font-size="52" text-anchor="middle">robot</text><text x="256" y="395" fill="#e6cd8c" font-family="monospace" font-weight="bold" font-size="40" text-anchor="middle">7489×312 = ?</text><circle cx="420" cy="100" r="30" fill="none" stroke="#9a9082" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M420 84v18l12 8" fill="none" stroke="#9a9082" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="8" y="8" width="496" height="484" rx="6" fill="none" stroke="#aeb2b8" stroke-width="8"/>
+<rect x="24" y="24" width="464" height="452" rx="3" fill="none" stroke="#c9a24b" stroke-width="2" opacity=".7"/>
+</svg>

@@ -10,9 +10,9 @@
 |                                    =====                                     |
 |                                                                              |
 | 3 brique(s) cassée(s) : des souvenirs tombent du plafond !                   |
-|   * Traité du Sanctuaire Continents-Océans                                   |
-|   * Interface Acoustique Cétacés-Humains                                     |
-|   * Dirigeable Stratosphérique Zéro-Émission                                 |
+|   * Traité du sanctuaire planétaire                                          |
+|   * Interface acoustique cétacés-humains                                     |
+|   * Écusson de l'équipage d'Artemis II                                       |
 | (clin d'œil au musée : sans effet sur ta partie)                             |
 | Rejouer : curl -sL "http://localhost:3000/casse-briques?angle=70&force=8"    |
 +------------------------------------------------------------------------------+
