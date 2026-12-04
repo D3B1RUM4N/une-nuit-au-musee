@@ -2,6 +2,7 @@
 // elle affiche ce que le serveur renvoie.
 import type { EtatPartie, InfoCaisse, NomJeu, ResultatFin, Souvenir, TypeCaisse } from '@musee/shared';
 import { $, RARETE_NOM, echapper, etat } from '../etat.ts';
+import { coffre } from './coffres.ts';
 
 const NOMS_JEUX: Record<NomJeu, string> = { roulette: 'Roulette', machine: 'Machine à sous', roue: 'Roue de la fortune', grattage: 'Ticket à gratter' };
 const JEUX = Object.keys(NOMS_JEUX) as NomJeu[];
@@ -66,11 +67,26 @@ export function panneauSouvenir(id: string): void {
 }
 
 export function panneauCaisses(caisses: InfoCaisse[], ouvrir: (type: TypeCaisse) => void): void {
+  const solde = etat.partie?.neurones ?? 0;
+  const barre = (c: InfoCaisse) => (['commun', 'rare', 'epique', 'legendaire'] as const)
+    .map((r) => `<span class="part-${r}" style="flex:${c.probas[r]}" title="${RARETE_NOM[r]} : ${Math.round(c.probas[r] * 100)} %"></span>`).join('');
   ouvrirPanneau(`<h2>Comptoir des caisses</h2>
-    <div class="actions">${caisses.map((c) => `<button class="principal" data-caisse="${c.type}">${echapper(c.nom)} — ${c.prix} (${c.quantite} souvenir${c.quantite > 1 ? 's' : ''})</button>`).join('')}</div>
+    <div class="coffres">${caisses.map((c) => `<button class="coffret coffret-${c.type}" data-caisse="${c.type}" data-prix="${c.prix}" ${solde < c.prix ? 'disabled' : ''}>
+      ${coffre(c.type)}
+      <span class="infos"><b>${echapper(c.nom)}</b>
+        <span class="quantite">${c.quantite} souvenir${c.quantite > 1 ? 's' : ''}</span>
+        <span class="repartition">${barre(c)}</span>
+        <small>Épique ${Math.round(c.probas.epique * 100)} % · Légendaire ${Math.round(c.probas.legendaire * 100)} %</small></span>
+      <span class="prix">${c.prix}<small>neurones</small></span></button>`).join('')}</div>
     <p id="res-caisse" class="resultat" aria-live="polite"></p>
     ${boutonFermer}`, true);
   surClic('[data-caisse]', (b) => ouvrir(b.dataset.caisse as TypeCaisse));
+}
+
+/** Après une ouverture, les coffrets trop chers pour le solde se grisent. */
+export function majCaisses(): void {
+  const solde = etat.partie?.neurones ?? 0;
+  document.querySelectorAll<HTMLButtonElement>('[data-caisse]').forEach((b) => { b.disabled = solde < Number(b.dataset.prix); });
 }
 
 export interface Pari {

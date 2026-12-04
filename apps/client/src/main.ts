@@ -8,23 +8,46 @@ import type { ActionScene, MuseeScene } from './scene/MuseeScene.ts';
 import { bip, effet } from './sons.ts';
 import { animerCaisse, animerJeu, annoncerMise, sceneDeFin } from './ui/animations.ts';
 import * as ui from './ui/panneaux.ts';
+import { retenir, tirerRetenue } from './ui/retenue.ts';
+
+/** Dernier jeu ouvert et issue du dernier pari : le croupier retient qui part après une perte. */
+let jeuOuvert: NomJeu | null = null;
+let dernierJeu: NomJeu | null = null;
+let vientDePerdre = false;
+
+/** Le croupier tente (rarement) de retenir le joueur ; sinon `partir` s'exécute tout de suite. */
+function peutPartir(partir: () => void): void {
+  const jeu = dernierJeu;
+  if (!vientDePerdre || !jeu || !etat.partie || etat.partie.fin || !tirerRetenue()) return partir();
+  vientDePerdre = false;
+  retenir({ rester: () => jouer(jeu), partir });
+}
 
 // La 3D (Three.js, le plus lourd) se charge en arrière-plan : l'accueil s'affiche tout de suite.
 let scene: MuseeScene;
 const chargementScene = import('./scene/MuseeScene.ts').then(({ MuseeScene }) => {
   scene = new MuseeScene($<HTMLCanvasElement>('#scene'), surAction);
-  ui.siFermeture(() => void scene.allerA('hall'));
+  ui.siFermeture(() => {
+    const quitteUnJeu = jeuOuvert !== null;
+    jeuOuvert = null;
+    if (quitteUnJeu) peutPartir(() => void scene.allerA('hall'));
+    else void scene.allerA('hall');
+  });
 });
 // L'échec est traité au clic sur « Entrer ».
 chargementScene.catch(() => {});
 
 function surAction(a: ActionScene): void {
-  if (ui.panneauOuvert() || !etat.partie) return;
+  if (!etat.partie) return;
+  // Une fiche de souvenir peut en remplacer une autre sans fermer ; le reste attend.
+  const occupe = !$('#ouverture').hidden || document.querySelector<HTMLButtonElement>('#btn-miser')?.disabled;
+  if (ui.panneauOuvert() && (a.type !== 'souvenir' || occupe)) return;
   bip(660, 0.04);
   switch (a.type) {
     case 'jeu': return jouer(a.jeu);
     case 'caisses': return void comptoir();
     case 'souvenir':
+      jeuOuvert = null;
       void scene.allerA('musee');
       return ui.panneauSouvenir(a.id);
     case 'arcade': return location.assign('/casse-briques');
@@ -59,6 +82,7 @@ function erreur(zone: HTMLElement, e: unknown): void {
 
 async function comptoir(): Promise<void> {
   if (!etat.partie) return;
+  jeuOuvert = null;
   void scene.allerA('caisses');
   ui.panneauCaisses(await api.caisses(etat.partie.id), (type) => void ouvrir(type));
 }
@@ -72,6 +96,7 @@ async function ouvrir(type: TypeCaisse): Promise<void> {
     const afficherRepliqueIa = repliqueIa(r.etat.id, r.croupier);
     await animerCaisse(scene, r, zone);
     appliquer(r);
+    ui.majCaisses();
     afficherRepliqueIa();
   } catch (e) {
     erreur(zone, e);
@@ -79,6 +104,8 @@ async function ouvrir(type: TypeCaisse): Promise<void> {
 }
 
 function jouer(jeu: NomJeu): void {
+  jeuOuvert = jeu;
+  dernierJeu = jeu;
   void scene.allerA(jeu);
   ui.panneauJeu(jeu, (pari) => void miser(jeu, pari));
 }
@@ -99,6 +126,7 @@ async function miser(jeu: NomJeu, pari: ui.Pari): Promise<void> {
     });
     const afficherRepliqueIa = repliqueIa(r.etat.id, r.croupier);
     await animerJeu(scene, r, zone);
+    vientDePerdre = !r.gagne;
     appliquer(r);
     ui.majMise(r.etat);
     afficherRepliqueIa();
@@ -159,6 +187,7 @@ document.querySelectorAll<HTMLButtonElement>('[data-aller]').forEach((b) => b.ad
   if (lieu === 'hall') ui.fermerPanneau();
   else if (lieu === 'caisses') void comptoir();
   else if (lieu === 'musee') {
+    jeuOuvert = null;
     void scene.allerA('musee');
     ui.panneauMusee(etat.partie.musee, etat.catalogue);
   }
@@ -181,7 +210,7 @@ function reglerCalme(calme: boolean): void {
 }
 reglerCalme(etat.calme);
 for (const id of ['#btn-calme', '#btn-calme-accueil']) $(id).addEventListener('click', () => reglerCalme(!etat.calme));
-$('#btn-arreter').addEventListener('click', () => void arreter());
+$('#btn-arreter').addEventListener('click', () => peutPartir(() => void arreter()));
 $<HTMLButtonElement>('#btn-jouer').addEventListener('click', async (e) => {
   const bouton = e.currentTarget as HTMLButtonElement;
   bouton.disabled = true;
