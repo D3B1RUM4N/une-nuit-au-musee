@@ -17,10 +17,12 @@ function distance(a: string, b: string): number {
 const decouper = (c: string) => c.split('/').filter((x) => x !== '');
 
 /** Segment corrigé et sa distance, ou null si trop éloigné. Ne renvoie que du texte connu. */
+type Corrige = { texte: string; d: number };
+
 function corriger(saisi: string, attendu: string, valeurs: Readonly<Record<string, readonly string[]>>) {
   if (attendu === ':id') return ID.test(saisi) ? { texte: saisi, d: 0 } : null;
   const candidats = attendu.startsWith(':') ? (valeurs[attendu] ?? []) : [attendu];
-  let meilleur: { texte: string; d: number } | null = null;
+  let meilleur: Corrige | null = null;
   for (const v of candidats) {
     const d = distance(saisi, v);
     if (d <= (v.length < 5 ? 1 : 2) && (!meilleur || d < meilleur.d)) meilleur = { texte: v, d };
@@ -28,6 +30,7 @@ function corriger(saisi: string, attendu: string, valeurs: Readonly<Record<strin
   return meilleur;
 }
 
+// `chemin` = pathname sans query ni fragment, sans décodage %. '' et '//' donnent '/'.
 export function suggerer(
   chemin: string,
   motifs: readonly string[],
