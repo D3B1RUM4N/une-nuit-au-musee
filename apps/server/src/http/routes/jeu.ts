@@ -1,7 +1,9 @@
 import type { FastifyInstance } from 'fastify';
-import { CorpsCaisse, CorpsCasse, CorpsJeu, ParamsCaisse, ParamsJeu, ParamsPartie, RARETES, TYPES_CAISSE, type InfoCaisse } from '@musee/shared';
+import { z } from 'zod';
+import { CorpsCaisse, CorpsCasse, CorpsJeu, IdSouvenir, ParamsCaisse, ParamsJeu, ParamsPartie, RARETES, TYPES_CAISSE, type InfoCaisse } from '@musee/shared';
 import type { Conteneur } from '../../application/conteneur.ts';
 import { tirer } from '../../domain/casse.ts';
+import { ErreurJeu } from '../../domain/erreurs.ts';
 import { baseUrl, entree, repondre, styleDe } from '../negociation.ts';
 import { imagesCaisse, imagesJeu } from '../rendus/animation.ts';
 import * as texte from '../rendus/texte.ts';
@@ -72,7 +74,14 @@ export async function routesJeu(app: FastifyInstance, c: Conteneur): Promise<voi
   });
 
   app.get('/souvenirs', (req, reply) =>
-    repondre(req, reply, souvenirs(), () => souvenirs().map((s) => `${s.id} : ${s.titre}`).join('\n') + '\n'));
+    repondre(req, reply, souvenirs(), () => souvenirs().map((s) => `${s.id} : ${s.titre}`).join('\n') + `\n\nFiche complète : curl -sL "${baseUrl(req)}/souvenirs/<id>"\n`));
+
+  app.get('/souvenirs/:souvenir', (req, reply) => {
+    const { souvenir } = z.object({ souvenir: IdSouvenir }).parse(req.params);
+    const s = souvenirs().find((x) => x.id === souvenir);
+    if (!s) throw new ErreurJeu(`Souvenir inconnu : ${souvenir}.`, 'introuvable');
+    return repondre(req, reply, s, () => texte.souvenir(s));
+  });
 
   app.get('/casse-briques', (req, reply) => {
     const { angle, force } = CorpsCasse.parse(req.query);

@@ -184,6 +184,12 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 .anecdote { margin: .6rem 0; padding: .6rem .8rem; border-left: 3px solid var(--or); background: #ffffff0a; border-radius: 0 8px 8px 0; font-size: .9rem; }
 .anecdote b { display: block; color: var(--or-clair); font-size: .8rem; text-transform: uppercase; letter-spacing: .05em; margin-bottom: .2rem; }
 
+.recit { margin: .7rem 0; }
+.recit h3 { margin: 0 0 .3rem; font: 600 1rem var(--titres); color: var(--or-clair); letter-spacing: .03em; }
+.recit p { margin: 0; line-height: 1.55; font-size: .95rem; }
+.feuilleter { align-items: center; justify-content: space-between; }
+.feuilleter span { color: var(--doux); font-size: .85rem; }
+
 /* Comptoir : trois coffrets, du plus modeste au plus précieux. */
 .coffres { display: flex; flex-direction: column; gap: .55rem; }
 .coffret { display: grid; grid-template-columns: 86px 1fr auto; align-items: center; gap: .6rem; padding: .5rem .7rem; text-align: left;

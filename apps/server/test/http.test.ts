@@ -40,6 +40,16 @@ describe('HTTP', () => {
     expect(texte.split('\n').every((l) => largeur(l) <= 80)).toBe(true);
   });
 
+  it('fiche complète d\'un souvenir : récit en JSON et en texte de 80 colonnes', async () => {
+    const id = 'souvenir-2038-bug-an-2038';
+    const j = (await app.inject({ url: `/souvenirs/${id}?format=json` })).json();
+    expect(j.recit).toMatch(/2 147 483 647/);
+    const t = (await app.inject({ url: `/souvenirs/${id}`, headers: curl })).body;
+    expect(t).toContain("CE QUI S'EST PASSÉ");
+    expect(t.split('\n').every((l) => [...l].length <= 80)).toBe(true);
+    expect((await app.inject({ url: '/souvenirs/inconnu?format=json' })).statusCode).toBe(404);
+  });
+
   it('erreurs : 400 pour une entrée invalide, 404 pour une partie inconnue', async () => {
     expect((await app.inject({ url: '/p/abcdef?format=json' })).statusCode).toBe(404);
     const { id } = (await app.inject({ url: '/nouvelle?format=json' })).json();

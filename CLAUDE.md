@@ -75,6 +75,7 @@ l'existant (nouvelle classe + enregistrement dans le registre ou le conteneur).
 | `/verite` | probabilités et espérances réelles |
 | `/p/:id/croupier` | réplique IA du dernier événement (le client 3D l'appelle en différé avec `ia=async`) |
 | `/souvenirs` | catalogue des souvenirs |
+| `/souvenirs/:id` | fiche complète d'un souvenir (récit, le vrai du faux) |
 | `/casse-briques?angle=&force=` | casse-briques (page canvas au navigateur, tir en un coup au terminal) |
 | `/mcp` | serveur MCP (POST, Streamable HTTP sans état) |
 
@@ -120,7 +121,8 @@ l'existant (nouvelle classe + enregistrement dans le registre ou le conteneur).
 ## Format des souvenirs (`apps/server/data/souvenirs.json`, schéma `Souvenir` de `@musee/shared`)
 
 Liste d'objets : `id`, `titre` (≤ 60 car.), `annee` (2026-2046 ; 2026 = faits réels,
-au-delà = fiction), `reel` (booléen), `anecdote` (≤ 280 car. : le fait vrai qui
+au-delà = fiction), `reel` (booléen), `recit` (≤ 1000 car. : « Ce qui s'est passé »,
+affiché sur la fiche et par `/souvenirs/:id`), `anecdote` (≤ 280 car. : le fait vrai qui
 inspire la fiction, ou un « saviez-vous » pour un fait réel), `categorie`
 (exploit, decouverte, invention, culture, meme, ecologie, societe), `rarete` (commun, rare, epique,
 legendaire), `valeur` (commun 50-99, rare 100-249, epique 250-499, legendaire 500-1000), `description` (≤ 280 car.),
